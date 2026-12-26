@@ -78,6 +78,23 @@ jobs:
           path: build/package
           if-no-files-found: error
 
+  # by hand only: what the installer downloads for a PC without tools, really installed on a fresh machine
+  installer-tools:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\setup.ps1 -Do get -Force python,compiler
+      - shell: powershell
+        run: |
+          & "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" --version; if ($LASTEXITCODE) { exit 1 }
+          $w = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $t = & $w -products Microsoft.VisualStudio.Product.BuildTools -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath
+          "Build Tools: $t"; if (-not $t -or -not (Test-Path "$t\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe")) { exit 1 }
+
   draft-release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [instructions, build]
