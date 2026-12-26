@@ -464,6 +464,18 @@ This is an alpha, and more is coming soon:
 | `tests` | the tests |
 | `docs`, `include` | notes on the original program and on the file formats used here |
 
+### The PC it was made on
+The remaster was made and tested on this PC, mostly at 2560x1440. These are not the minimum requirements: slower PCs have not been tried yet.
+
+| Part | |
+|---|---|
+| Processor | Intel Core i9-12900K, 16 cores, 24 threads |
+| Graphics card | NVIDIA GeForce RTX 3080, 10 GB |
+| Memory | 32 GB DDR4-3600 (2 x 16 GB) |
+| Mainboard | MSI PRO Z690-A WIFI DDR4 |
+| Drives | Samsung 970 EVO Plus 2 TB and SPCC 2 TB, both NVMe |
+| System | Windows 11 Home |
+
 ### Automatic builds and tests
 GitHub builds and tests every change on Windows (`.github/workflows/build.yml`). It has no game, so `tests/standin.py` writes a small program of our own that
 takes the place of `LED.exe`. The game program itself is only ever made on your PC. To do the same yourself:
