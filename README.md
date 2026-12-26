@@ -509,3 +509,5 @@ open to you as well.
 The port was made by [glhj2814](https://github.com/glhj2814) with
 [Claude Code](https://claude.com/claude-code), using Ghidra, Capstone, Python, Visual C++, CMake and Ninja, and optionally 4x-SGI, 4x-FSDedither-Riven,
 UniverSR and PyTorch. **[LICENSE.md](LICENSE.md)** names every tool, its authors and its licence.
+
+The project's own code is under the MIT licence: use it, change it and share it. That does not cover the original game, or a `ledwars.exe` built from it.

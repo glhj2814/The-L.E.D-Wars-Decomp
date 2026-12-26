@@ -7,14 +7,23 @@ copy: keep it to yourself.
 
 This is an unofficial fan project. It is not connected with, or approved by, Larian Studios, Ionos, Arrakis N.V. or anyone named below.
 
-## This project
-Copyright (c) 2026 [glhj2814](https://github.com/glhj2814). This covers the project's own work: the native layer, the launcher, the translator, the tools, the
-tests and the notes.
+## This project: MIT License
+Copyright (c) 2026 [glhj2814](https://github.com/glhj2814)
 
-No open licence has been chosen yet, so all rights are reserved for now. You are welcome to read the code and to build it for yourself with your own copy of
-the game. Please ask before you publish it elsewhere or use it in another project.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The software comes without any warranty. Use it at your own risk.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+**What "the Software" means here:** the project's own work in this repository, which is the native layer, the launcher, the translator, the tools, the tests and
+the notes. It does not cover the original game, or anything made from it on your PC, such as a finished `ledwars.exe` or HD art. Those stay with the owners of
+the game and are not ours to license.
 
 ## Tools used to make it
 None of these are included in this repository. Each stays under its own licence.
