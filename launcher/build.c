@@ -86,7 +86,7 @@ static int gl_ok(const Pc *p) { return (p->gl_major > 4 || (p->gl_major == 4 && 
 static int always(const Pc *p) { (void)p; return 1; }
 /* the rules: the first that holds is the recommendation */
 static const struct { int (*when)(const Pc *); int renderer, software; const wchar_t *why; } g_rules[] = {
-    {d3d_card, R_D3D11, 0, L"Your graphics card runs Direct3D 11, the port's main renderer."},
+    {d3d_card, R_D3D11, 0, L"Your graphics card runs Direct3D 11, the rebuild's main renderer."},
     {d3d12_ok, R_D3D12, 0, L"Your graphics card cannot run Direct3D 11 here, but it can run Direct3D 12."},
     {gl_ok, R_OPENGL, 0, L"Neither Direct3D can run on your graphics card, but OpenGL 4.3 can."},
     {always, R_D3D11, 1, L"No graphics card here can run any of them, so Direct3D 11 in software is the choice; it is slower."},

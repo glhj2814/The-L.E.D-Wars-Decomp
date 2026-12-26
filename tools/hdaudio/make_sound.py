@@ -10,7 +10,7 @@ EXPORTS = ('open_memory', 'close', 'info', 'decode_frame', 'audio')
 
 def progress(p, text): print(f'progress {p}% {text}', flush=True)
 
-# ---- film sound, decoded by the port's own src/smk.c built as a small DLL ----
+# ---- film sound, decoded by the rebuild's own src/smk.c built as a small DLL ----
 class Info(C.Structure):
     _fields_ = [('width', C.c_int), ('height', C.c_int), ('frames', C.c_int), ('ms', C.c_double), ('y_scale', C.c_int), ('audio', (C.c_int * 6) * 7)]
 

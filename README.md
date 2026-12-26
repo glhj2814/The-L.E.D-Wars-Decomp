@@ -1,6 +1,7 @@
-# The L.E.D. Wars, native Windows port and HD remaster (unofficial)
+# The L.E.D. Wars: full decompile, recompile and HD remaster (unofficial)
 
-*The L.E.D. Wars* is a real-time strategy game from 1997, developed by Larian Studios and published by Ionos. This project runs it as a real 64-bit program on
+*The L.E.D. Wars* is a real-time strategy game from 1997, developed by Larian Studios and published by Ionos. This project decompiles the original PC
+game and recompiles it as a 64-bit program for
 modern Windows, with the same missions, rules and speed, sharper pictures, and the problems of modern PCs fixed.
 
 **No game files are included. You need your own copy of the game.** The game's code is translated on your PC from your own `LED.exe`. The program you
@@ -92,7 +93,7 @@ Not in multiplayer, where all PCs must stay in step.
 **New Game > War of Attrition** is a new mode with large battles: great maps of 1000 x 1000 cells (about 60 times the area of the largest original map, 128 x 128) with rivers, bridges, winding roads, woods and cliffs, or smaller ones of 248 x 248 cells; 2 or 4 armies and about 60 or 150
 units each from the start, more or fewer by the cause of the war. With 4 armies everyone fights everyone. The enemies are smarter than in 1997: they gather and attack together
 from changing directions, pick valuable and weakly guarded targets, turn back when they are losing, defend their bases, hunt harvesters and send badly damaged units
-for repair. The campaign keeps the original enemy unless you turn on "Smarter enemy" in PC Settings > System. The ground was laid out for this port; units and buildings come from your own game files.
+for repair. The campaign keeps the original enemy unless you turn on "Smarter enemy" in PC Settings > System. The ground was laid out for this rebuild; units and buildings come from your own game files.
 
 **Armies that learn:** before every wave a computer army chooses between one great attack, quick raids, building up first, waiting for an opening and taking the LED fields. The situation, the character
 of its leader and its own memory decide: afterwards it compares what it destroyed with what it lost, repeats what worked, and after a bad defeat wants better odds. In battle its units fire together
@@ -119,9 +120,9 @@ When the time begins to run your enemies know it, and turn on you.
 
 **Every side has its own fire:** in War of Attrition, from the middle of the slider upwards, zealots shoot in purple, mercenaries in acid green with gold, everybody else in the colour of the uniform, so you can tell whose shots cross a large battle.
 
-**Signs, flags and logos:** the turning "Ledus" sign of the original stands in every base and shows the emblem and the name of its owner: a worn flag for a country, a clean logo for a company, a badge with a price tag for a band, a crest for zealots, and for rebels the sign they left with a fist sprayed over it. There are 80, drawn for this port by `tools/emblems/make_emblems.py`.
+**Signs, flags and logos:** the turning "Ledus" sign of the original stands in every base and shows the emblem and the name of its owner: a worn flag for a country, a clean logo for a company, a badge with a price tag for a band, a crest for zealots, and for rebels the sign they left with a fist sprayed over it. There are 80, drawn for this rebuild by `tools/emblems/make_emblems.py`.
 
-**Banners:** the menu shows who fights whom. Zealots carry a crowned, winged sword with a halo above a praying crowd, mercenaries a skull struck on a coin with rifles and a profit chart made of cartridges, countries a fortress in a wreath, companies a drop of LED in a gear. They are drawn by the port itself.
+**Banners:** the menu shows who fights whom. Zealots carry a crowned, winged sword with a halo above a praying crowd, mercenaries a skull struck on a coin with rifles and a profit chart made of cartridges, countries a fortress in a wreath, companies a drop of LED in a gear. They are drawn by the rebuild itself.
 
 **You choose what counts:** the **Victory** button in the briefing, before you press "To war", offers every way (the default), war only, one of the goals of your role alone, or holding out for twenty minutes.
 Beating everybody always ends the war, whatever you choose. The choice is saved with the game.
@@ -443,7 +444,7 @@ type the address of the host's PC. The lobby that follows is still a window of i
 ## Ideas for later
 * **A Vulkan renderer.** Not started. The game draws with Direct3D 11, Direct3D 12 or OpenGL today.
 * **War of Attrition online.** The mode is for one player for now. Network games run the original multiplayer maps.
-* **Your own faction name** in online War of Attrition, with a filter against slurs in as many languages as possible.
+* **Your own faction name** in online War of Attrition.
 
 ## How it is made
 1. **Study.** The program was taken apart with Ghidra. `docs/architecture_map.md`, `docs/symbols.json` and `include/game_structs.h` describe what was found.
@@ -505,8 +506,8 @@ Please do not post game files, or a `ledwars.exe` you built, in issues, pull req
 an issue and it will be dealt with promptly. GitHub's [DMCA process](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy) is
 open to you as well.
 
-### The port
-The port was made by [glhj2814](https://github.com/glhj2814) with
+### The rebuild
+The rebuild was made by [glhj2814](https://github.com/glhj2814) with
 [Claude Code](https://claude.com/claude-code), using Ghidra, Capstone, Python, Visual C++, CMake and Ninja, and optionally 4x-SGI, 4x-FSDedither-Riven,
 UniverSR and PyTorch. **[LICENSE.md](LICENSE.md)** names every tool, its authors and its licence.
 

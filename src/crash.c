@@ -68,7 +68,7 @@ static void write_report(void) {
     for (i = 0; i < 20 && g_f == INVALID_HANDLE_VALUE; i++) { n = _snprintf(g_path, MAX_PATH - 1, "%s\\crash-%04d%02d%02d-%02d%02d%02d%s%.0d.txt", d, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, i ? "-" : "", i); if (n < 0) break; g_f = CreateFileA(g_path, GENERIC_WRITE, FILE_SHARE_READ, NULL, CREATE_NEW, 0, NULL); if (g_f == INVALID_HANDLE_VALUE && GetLastError() != ERROR_FILE_EXISTS) break; }
     if (g_f == INVALID_HANDLE_VALUE) { g_path[0] = 0; return; }
     if (ver) ver(&v); GlobalMemoryStatusEx(&mem);
-    out("L.E.D. Wars port, crash report\r\nWhat: %s at %08X\r\nProgram: version %s, build %08x\r\nWhen: %04d-%02d-%02d %02d:%02d, %lu seconds after the start\r\n", g_bad.why, g_bad.at, LEDWARS_VERSION, build_id(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, (GetTickCount() - g_started) / 1000);
+    out("L.E.D. Wars rebuild, crash report\r\nWhat: %s at %08X\r\nProgram: version %s, build %08x\r\nWhen: %04d-%02d-%02d %02d:%02d, %lu seconds after the start\r\n", g_bad.why, g_bad.at, LEDWARS_VERSION, build_id(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, (GetTickCount() - g_started) / 1000);
     out("Windows: %lu.%lu.%lu, %llu GB memory, %llu GB free\r\n", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, (mem.ullTotalPhys + (1 << 29)) >> 30, mem.ullAvailPhys >> 30);
     if (g_mem) __try { out("Game: mission %d, step %u, %s, %s, %d units, %d buildings, picture %d wide\r\n", (int)M32(0x45881c), M32(0x4585cc), M32(0x458778) ? "briefing" : M32(0x45856c) ? "playing" : "menus", M32(0x4587d4) ? "network" : "single player", (int)M32(0x4585fc), (int)M32(0x4586bc), g_w); } __except (EXCEPTION_EXECUTE_HANDLER) { }
     for (n = i = 0; i < S_COUNT; i++) if (g_set[i] != g_defs[i].def) out("%s%s=%d", n++ ? ", " : "Settings changed: ", g_defs[i].name, g_set[i]); out(n ? "\r\n" : "Settings changed: none\r\n");
@@ -104,7 +104,7 @@ void crash_report(Cpu *c, const char *why, u32 at, EXCEPTION_POINTERS *e) {
 }
 static LONG WINAPI on_crash(EXCEPTION_POINTERS *e) {
     EXCEPTION_RECORD *r = e->ExceptionRecord; ULONG_PTR a = r->NumberParameters > 1 ? r->ExceptionInformation[1] : 0, g = a - (ULONG_PTR)g_mem; int in = g_mem && g < 0x100000000ull;
-    crash_report(cur_cpu(), r->ExceptionCode == EXCEPTION_STACK_OVERFLOW ? "stack overflow" : r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION ? "unexpected error" : in ? "memory access error in the game" : "memory access error in the port", in ? (u32)g : (u32)a, e); return EXCEPTION_EXECUTE_HANDLER;
+    crash_report(cur_cpu(), r->ExceptionCode == EXCEPTION_STACK_OVERFLOW ? "stack overflow" : r->ExceptionCode != EXCEPTION_ACCESS_VIOLATION ? "unexpected error" : in ? "memory access error in the game" : "memory access error in the rebuild", in ? (u32)g : (u32)a, e); return EXCEPTION_EXECUTE_HANDLER;
 }
 static void on_abort(int s) { (void)s; crash_report(cur_cpu(), "abort", 0, NULL); }
 static void on_param(const wchar_t *a, const wchar_t *b, const wchar_t *c, unsigned d, uintptr_t e) { (void)a; (void)b; (void)c; (void)d; (void)e; crash_report(cur_cpu(), "invalid parameter", 0, NULL); }

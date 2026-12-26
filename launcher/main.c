@@ -98,11 +98,11 @@ static void page_game(void) {
     button(A_FIND, 0, "Looks next to the launcher for a folder with LED.exe.", L"Look again");
     if (g_gameok) button(A_GAMEDIR, 0, "Shows the game folder in Explorer.", L"Open game folder");
     game_exe(exe);
-    HEADER(L"The port");
+    HEADER(L"The rebuild");
     t = item(I_INFO, 0, 0, NULL, L"ledwars.exe"); val(t, L"%s", file_exists(exe) ? exe : L"Not built yet."); t->id = file_exists(exe) ? 0 : 2;
     button(A_BUILDPAGE, 0, "Makes ledwars.exe on this PC from your own game.", L"Build the game...");
     t = item(I_INFO, 0, 0, NULL, L"Settings and saves"); val(t, L"%s", g_userdir);
-    NOTE(L"The launcher and the port never write into the game's own files. Saves, settings and upscaled files go into the folder above.");
+    NOTE(L"The launcher and the rebuild never write into the game's own files. Saves, settings and upscaled files go into the folder above.");
 }
 static void page_rows(int page) {
     const Row *r; wchar_t v[128]; Item *t;
@@ -338,7 +338,7 @@ static void page_build(void) {
     source = source_find(src); python = python_here();
     t = item(I_INFO, 0, 0, NULL, L"Source folder"); val(t, L"%s", source ? src : L"Not found"); t->id = source ? 0 : 2;
     if (!source) NOTE(L"A release holds it in a folder named \"source\" next to the launcher. If yours is somewhere else, choose it here.");
-    button(A_SOURCE, 0, "Choose the folder with the port's source code, the one that holds CMakeLists.txt.", L"Choose source folder...");
+    button(A_SOURCE, 0, "Choose the folder with the rebuild's source code, the one that holds CMakeLists.txt.", L"Choose source folder...");
 
     HEADER(L"Build");
     NOTE(L"The game program is made on this PC from your own LED.exe. It needs Visual Studio 2022 with C++, CMake, Ninja, Python 3.10 or newer and the Python package capstone. Nothing is installed or downloaded for you.");
@@ -429,7 +429,7 @@ static int pick_folder(const wchar_t *title, wchar_t *out) {
 }
 static void choose_folder(void) { wchar_t p[PATHN]; if (pick_folder(L"Choose the folder with LED.exe", p)) { game_set(p); if (g_gameok) config_save(); } load_picture(); }
 static void choose_source(void) {
-    wchar_t p[PATHN]; if (!pick_folder(L"Choose the folder with the port's source code", p)) return;
+    wchar_t p[PATHN]; if (!pick_folder(L"Choose the folder with the rebuild's source code", p)) return;
     if (!source_valid(p)) wcscpy(g_msg, L"This folder does not hold the source: it needs CMakeLists.txt, tools\\recomp and tools\\build_game.py.");
     else { wcscpy(g_source, p); config_save(); }
 }
@@ -490,7 +490,7 @@ static void activate(Item *t) {
     case A_CLOSE: g_close_on_play = !g_close_on_play; config_save(); break;
     case A_UPDATE: g_newer = (int)update_check(g_update, 200); break;
 #ifdef LEDWARS_UPDATES
-    case A_RELEASES: { wchar_t u[300]; _snwprintf(u, 299, L"https://github.com/%hs/releases/latest", LEDWARS_REPO); u[299] = 0; open_path(u); } break;
+    case A_RELEASES: { wchar_t u[300]; _snwprintf(u, 299, L"https://github.com/%hs/releases", LEDWARS_REPO); u[299] = 0; open_path(u); } break;
 #endif
     }
     refresh();
@@ -612,8 +612,8 @@ static void paint_all(HDC dc, int W, int H) {
     }
     shade(dc, 0, 0, W, HEAD, C_BG, 105); shade(dc, 0, HEAD, SIDE, H - HEAD - FOOT, C_BG, 195); shade(dc, SIDE, HEAD, W - SIDE, H - HEAD - FOOT, C_PANEL, 205); shade(dc, 0, H - FOOT, W, FOOT, C_BG, 215);
     fill(dc, 0, HEAD - 2, W, 2, C_LINE); fill(dc, 0, H - FOOT, W, 2, C_LINE); fill(dc, SIDE, HEAD, 1, H - HEAD - FOOT, C_LINE);
-    if (look_logo(dc, S(18), S(3), S(HEAD - 8), &i)) text(dc, F_HEAD, C_ORANGE, 30 + U(i), 30, 240, 18, LINE, L"PC port launcher");
-    else { text(dc, F_TITLE, C_GOLD, 22, 8, 320, 44, LINE, L"L.E.D. WARS"); text(dc, F_SMALL, C_ORANGE, 24, 50, 300, 18, LINE, L"PC port launcher"); }
+    if (look_logo(dc, S(18), S(3), S(HEAD - 8), &i)) text(dc, F_HEAD, C_ORANGE, 30 + U(i), 30, 240, 18, LINE, L"Rebuild launcher");
+    else { text(dc, F_TITLE, C_GOLD, 22, 8, 320, 44, LINE, L"L.E.D. WARS"); text(dc, F_SMALL, C_ORANGE, 24, 50, 300, 18, LINE, L"Rebuild launcher"); }
     text(dc, F_HEAD, g_gameok ? C_GREEN : C_WARN, W - 460, 22, 438, 18, LINE | DT_RIGHT, g_gameok ? L"Game ready" : L"Game not set up");
     text(dc, F_SMALL, C_DIM, W - 460, 42, 438, 18, DT_SINGLELINE | DT_VCENTER | DT_PATH_ELLIPSIS | DT_RIGHT, *g_gamedir ? g_gamedir : L"Choose your game folder on the Game page");
     for (i = 0; i < PAGES; i++) {

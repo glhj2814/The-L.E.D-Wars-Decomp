@@ -130,7 +130,7 @@ def running(exe):
 def check_game(game):
     exe = game / 'LED.exe'
     if not exe.is_file(): raise Stop(f'There is no LED.exe in {game}.')
-    if hashlib.sha256(exe.read_bytes()).hexdigest() != SHA256: raise Stop('This LED.exe is a different version. The port needs version 1.15b, 394,752 bytes.')
+    if hashlib.sha256(exe.read_bytes()).hexdigest() != SHA256: raise Stop('This LED.exe is a different version. The rebuild needs version 1.15b, 394,752 bytes.')
     if running(game / 'ledwars.exe'): raise Stop('The game is running. Close it first.')
     return exe
 
@@ -191,7 +191,7 @@ def install(build, game):
 
 def build_game(a):
     source = Path(a.source or Path(__file__).resolve().parent.parent).resolve()
-    if not (source / 'CMakeLists.txt').is_file() or not (source / 'tools' / 'recomp' / 'recomp.py').is_file(): raise Stop(f'{source} is not the source folder of the port.')
+    if not (source / 'CMakeLists.txt').is_file() or not (source / 'tools' / 'recomp' / 'recomp.py').is_file(): raise Stop(f'{source} is not the source folder of the rebuild.')
     game = Path(a.game).resolve()
     say(0, 'Checking...')
     led = check_game(game)

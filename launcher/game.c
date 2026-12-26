@@ -55,7 +55,7 @@ int game_check(const wchar_t *dir, wchar_t *why, int room) {
     join(p, dir, L"LED.exe");
     if (!file_exists(p)) { _snwprintf(why, room - 1, L"There is no LED.exe in this folder. Choose the folder where L.E.D. Wars is installed."); return 0; }
     if (!GetFileAttributesExW(p, GetFileExInfoStandard, &d) || !sha256(p, hex)) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
-    if (strcmp(hex, GAME_SHA256)) { _snwprintf(why, room - 1, L"This LED.exe is a different version (%lu bytes, SHA-256 starts %.12hs). The port needs version 1.15b, 394,752 bytes.", d.nFileSizeLow, hex); return 0; }
+    if (strcmp(hex, GAME_SHA256)) { _snwprintf(why, room - 1, L"This LED.exe is a different version (%lu bytes, SHA-256 starts %.12hs). The rebuild needs version 1.15b, 394,752 bytes.", d.nFileSizeLow, hex); return 0; }
     for (i = 0; i < (int)(sizeof need / sizeof *need); i++) { join(p, dir, need[i]); if (!file_exists(p)) { if (n++ < 6) { if (*missing) wcscat(missing, L", "); wcscat(missing, need[i]); } } }
     if (n) { _snwprintf(why, room - 1, L"%d needed files are missing, for example %s. Install the game again or choose another folder.", n, missing); why[room - 1] = 0; return 0; }
     return 1;
@@ -179,7 +179,7 @@ no: err[room - 1] = 0; return 0;
 unsigned long update_check(wchar_t *text, int room) {
     HINTERNET s, c = NULL, r = NULL; wchar_t path[300]; static char body[65536]; DWORD got, n = 0, code = 0, len = sizeof code; char *t, tag[64] = ""; unsigned long newer = 0;
     _snwprintf(text, room - 1, L"Could not look for a new version."); text[room - 1] = 0;
-    if (!*LEDWARS_REPO) return 0; _snwprintf(path, 299, L"/repos/%hs/releases/latest", LEDWARS_REPO); path[299] = 0;
+    if (!*LEDWARS_REPO) return 0; _snwprintf(path, 299, L"/repos/%hs/releases?per_page=1", LEDWARS_REPO); path[299] = 0;
     s = WinHttpOpen(L"ledwars-launcher", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0); if (!s) return 0;
     WinHttpSetTimeouts(s, 5000, 5000, 5000, 5000);
     if ((c = WinHttpConnect(s, L"api.github.com", INTERNET_DEFAULT_HTTPS_PORT, 0)) != NULL) r = WinHttpOpenRequest(c, L"GET", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
