@@ -55,7 +55,7 @@ int game_check(const wchar_t *dir, wchar_t *why, int room) {
     join(p, dir, L"LED.exe");
     if (!file_exists(p)) { _snwprintf(why, room - 1, L"There is no LED.exe in this folder. Choose the folder where L.E.D. Wars is installed."); return 0; }
     if (!GetFileAttributesExW(p, GetFileExInfoStandard, &d) || !sha256(p, hex)) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
-    if (strcmp(hex, GAME_SHA256)) { _snwprintf(why, room - 1, L"This LED.exe is a different version (%lu bytes, SHA-256 starts %.12hs). The rebuild needs version 1.15b, 394,752 bytes.", d.nFileSizeLow, hex); return 0; }
+    if (strcmp(hex, GAME_SHA256)) { _snwprintf(why, room - 1, L"This LED.exe is a different version (%lu bytes, SHA-256 starts %.12hs). The remaster needs version 1.15b, 394,752 bytes.", d.nFileSizeLow, hex); return 0; }
     for (i = 0; i < (int)(sizeof need / sizeof *need); i++) { join(p, dir, need[i]); if (!file_exists(p)) { if (n++ < 6) { if (*missing) wcscat(missing, L", "); wcscat(missing, need[i]); } } }
     if (n) { _snwprintf(why, room - 1, L"%d needed files are missing, for example %s. Install the game again or choose another folder.", n, missing); why[room - 1] = 0; return 0; }
     return 1;

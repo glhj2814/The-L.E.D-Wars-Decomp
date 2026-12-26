@@ -194,7 +194,7 @@ class Setup:
             say(100, 'Everything ticked is already installed.'); return
         self.check_path(); self.check_room(comps)
         (self.dir / 'dl').mkdir(parents=True, exist_ok=True)
-        (self.dir / MARK).write_text('AI tools for the L.E.D. Wars rebuild. Remove them with the button in the launcher.\n')
+        (self.dir / MARK).write_text('AI tools for the L.E.D. Wars remaster. Remove them with the button in the launcher.\n')
 
         jobs = [(c, f, self.local(f)) for c in comps for f in self.files(c)]
         total = sum(f['size'] for _, f, src in jobs if not src) or 1

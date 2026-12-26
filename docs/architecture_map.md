@@ -31,7 +31,7 @@ mode functions poll and clear them:
 | Buttons held | 0x48823c | bit 0 left, bit 1 right |
 | Click | 0x48822c | 1 left released, 2 right released |
 | Double click | 0x488238 | |
-| Application inactive | 0x458920 | set by WM_ACTIVATEAPP (0x1c) when another program comes to the front; modes then return to the title. The rebuild does not pass that message on |
+| Application inactive | 0x458920 | set by WM_ACTIVATEAPP (0x1c) when another program comes to the front; modes then return to the title. The remaster does not pass that message on |
 
 ## 2. Modes
 
@@ -174,7 +174,7 @@ briefing text are paced by Smacker or by `timeGetTime` / 66.
 
 `game_rand` 0x40ee4c always advances a counter (0x45880c). In single player it returns
 the C library `rand()`; in network games it returns the counter itself. It is reseeded
-with `srand(1)` at every start (0x40ee88). A rebuild must keep the call order and the Watcom
+with `srand(1)` at every start (0x40ee88). A remaster must keep the call order and the Watcom
 `rand()` sequence for replays to match. Weapon visuals use a separate generator
 (0x422be4).
 
@@ -252,7 +252,7 @@ y 360-448, between the two button columns. Suggested approach:
 in the options handler, after the four buttons:
     draw "PC SETTINGS" in the free area with draw_text_format 0x43056c
     if left click inside it: clear the click (0x48822c), set port_page = 1
-if port_page: draw the rebuild's own page and skip the original controls
+if port_page: draw the remaster's own page and skip the original controls
 ```
 
 Keep the new settings out of the order stream, because they are local to one computer.
@@ -390,7 +390,7 @@ groups, `animt.000` animations, `luplist.000` translucency tables, `gamepal` 256
 colours. Pictures come from three files with separate indexes; file 2 holds 32x32 ground
 tiles.
 
-## 8. Notes for the rebuild
+## 8. Notes for the remaster
 
 * Keep `Unit`, `Building` and `UnitExtra` as file records and convert them when loading;
   they contain 32-bit pointers that mean nothing in a file.
@@ -421,7 +421,7 @@ Saved games: the game trusts every count in a `.map`, so `save_ok` (`src/files.c
 Kept as in the original: loading adds `difficulty_choice * 2000` LED with the difficulty of now; `handicap=` is read from the wrong place (0x42586a), so the
 difficulty is 0 after a load; movement paths, selection, groups, camera, tick counter, random state and some counters are not saved.
 
-### How the rebuild does it
+### How the remaster does it
 
 * `src/tutorial.c` writes the tutorial map (ground from `src/tutorial_map.h`, made by `tools/tutorial/make_ground.py`) and opens it through command 0x66. The hook of `load_map` 0x4121ac
   knows the map by its ground, places units and buildings with 0x437e7c and 0x406cbc and uncovers the fog; `ai_step` 0x436120 is skipped there. The lessons run in the hook of 0x43cf34.
@@ -487,12 +487,12 @@ difficulty is 0 after a load; movement paths, selection, groups, camera, tick co
 * `src/rts.c` has the modern selection and mouse. It changes the selection marks (unit +0x236, 0x458604, 0x458608) and clicks (0x48822c) before the game
   looks at them; in a network game marks are sent as order 0xdd. `controls_version` in the settings file says that groups moved to the number keys.
 * The title's WM_PAINT first presents a cleared picture. `g_hold` keeps that off the screen.
-* The original only ever calls ClipCursor(NULL). The rebuild locks the pointer itself (`clip_want()` in `host_win.c`): to the picture in a
+* The original only ever calls ClipCursor(NULL). The remaster locks the pointer itself (`clip_want()` in `host_win.c`): to the picture in a
   mission, to the window in fullscreen elsewhere, and not at all in a window while Options or pause is open.
 * Test script commands for whole missions: `wipe P` destroys everything of player P (-1: of all enemies) with the game's own damage routines, so
   that the game itself finds the mission won or lost; `status`, `pick TYPE`, `until ADDRESS VALUE` and `battle N` go with it.
 * Test script commands `reveal` (no fog) and `mapdump FILE` (regions, collision bytes and units) are for checking map edges.
-* The rebuild lets the view go to where a big unit on the last free tile ends, 16 pixels before the edge of the map, 4 at the bottom (PATCH 0x41756d and 0x4175b1 in `tools/recomp/recomp.py`, and `hook_0043F730`
+* The remaster lets the view go to where a big unit on the last free tile ends, 16 pixels before the edge of the map, 4 at the bottom (PATCH 0x41756d and 0x4175b1 in `tools/recomp/recomp.py`, and `hook_0043F730`
   in `src/settings_ui.c`), because large vehicles on the last free tile were cut off. The outermost ring of tiles is still blocked for
   units. In drawing only, `edged()` in `src/hdart.c` shows it with tiles chosen to fit their neighbours, from an enlarged copy of the map,
   because the original ones are often leftovers of the map editor. H, C and minimap clicks go to the same edge (more PATCH lines).

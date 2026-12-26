@@ -1,5 +1,5 @@
 """Makes HD versions (4x) of the game's Smacker films on the player's PC: films/NAME.hdv (see docs/hdfilm_format.md).
-The films are decoded by the rebuild's own src/smk.c, built as a small DLL."""
+The films are decoded by the remaster's own src/smk.c, built as a small DLL."""
 import argparse, ctypes as C, io, os, shutil, struct, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path

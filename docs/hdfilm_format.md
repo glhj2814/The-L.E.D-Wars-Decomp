@@ -5,7 +5,7 @@ One file per film: `<hd_dir()>\films\NAME.hdv`, NAME being the upper-case name o
 
     python tools/hdart/make_films.py --game <game folder> --models <folder with sgi.pth> --out <hd folder> [--smkdll F] [--only NAME]
 
-The films are decoded by the rebuild's `src/smk.c`, built as a DLL with the Visual C compiler (`cl`) unless `--smkdll` gives a ready one (the launcher
+The films are decoded by the remaster's `src/smk.c`, built as a DLL with the Visual C compiler (`cl`) unless `--smkdll` gives a ready one (the launcher
 passes its `ledwars-smk.dll`, so players need no compiler). `--only NAME` makes one film.
 
 In the launcher this is "Create HD films": about 140 MB, about 4 minutes on one PC with an RTX 3080 while other work ran.
