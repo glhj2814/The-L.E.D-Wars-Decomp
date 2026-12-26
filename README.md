@@ -7,7 +7,7 @@ modern Windows, with the same missions, rules and speed, sharper pictures, and t
 **No game files are included. You need your own copy of the game.** The game's code is translated on your PC from your own `LED.exe`. The program you
 build contains that translated code, so please do not share it. This is a fan project, not connected with Larian Studios, Ionos or Arrakis N.V.
 
-**This is an alpha.** Everything below works on the PC it was made on, but it has not been tried on others yet. Please report what goes wrong under Issues; the game writes a log and, after a crash, a report that you can attach.
+**This is an alpha.** Everything below works on the PC it was made on, but it has not been tried on others yet. Suggested features and tweaks, new chapters of the story and versions for other platforms are planned, see [What's next](#whats-next). Please report what goes wrong under Issues; the game writes a log and, after a crash, a report that you can attach.
 
 ## What works
 * All 14 missions, the films, the briefings, saving and loading, victory and defeat screens, and the credits.
@@ -441,7 +441,11 @@ type the address of the host's PC. The lobby that follows is still a window of i
 * The multiplayer lobby and the windows for opening and saving files are still ordinary Windows dialogs.
 * There is no Linux or Steam Deck version.
 
-## Ideas for later
+## What's next
+This is an alpha, and more is coming soon:
+* **Your suggestions:** features and tweaks that players ask for. Post yours under Issues.
+* **Story updates:** War of Attrition has one long story, and updates will carry it on.
+* **Other platforms**, such as Linux and Steam Deck. Nothing is ready to try yet.
 * **A Vulkan renderer.** Not started. The game draws with Direct3D 11, Direct3D 12 or OpenGL today.
 * **War of Attrition online.** The mode is for one player for now. Network games run the original multiplayer maps.
 * **Your own faction name** in online War of Attrition.
