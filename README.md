@@ -445,6 +445,7 @@ type the address of the host's PC. The lobby that follows is still a window of i
 This is an alpha, and more is coming soon:
 * **Your suggestions:** features and tweaks that players ask for. Post yours under Issues.
 * **Story updates:** War of Attrition has one long story, and updates will carry it on.
+* **A single installer** that sets up everything in one go, in place of installing the build tools yourself. You will still need your own copy of the game.
 * **Other platforms**, such as Linux and Steam Deck. Nothing is ready to try yet.
 * **A Vulkan renderer.** Not started. The game draws with Direct3D 11, Direct3D 12 or OpenGL today.
 * **War of Attrition online.** The mode is for one player for now. Network games run the original multiplayer maps.
