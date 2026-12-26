@@ -103,6 +103,7 @@ def tools(source):
 
 def running(exe):
     """Is this very program running?"""
+    exe = Path(os.path.realpath(exe))                 # Windows names the real file, not the link it was started by
     k = ctypes.WinDLL('kernel32', use_last_error=True)
     class Entry(ctypes.Structure):
         _fields_ = [('size', wintypes.DWORD), ('usage', wintypes.DWORD), ('pid', wintypes.DWORD), ('heap', ctypes.c_size_t), ('module', wintypes.DWORD), ('threads', wintypes.DWORD),
