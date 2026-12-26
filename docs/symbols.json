@@ -1,0 +1,4186 @@
+{
+ "functions": {
+  "0x00401194": {
+   "name": "find_path",
+   "confidence": "high",
+   "note": "bidirectional A* search over the area map; returns a malloc'd list of cells"
+  },
+  "0x004018e0": {
+   "name": "reset_path_search",
+   "confidence": "medium",
+   "note": "clears the A* state when the area map is rebuilt"
+  },
+  "0x00401900": {
+   "name": "debug_draw_path_stats",
+   "confidence": "high",
+   "note": "prints current search id and iteration totals"
+  },
+  "0x00401958": {
+   "name": "start_unit_path",
+   "confidence": "high",
+   "note": "turns the unit's destination cell into a path list; can suspend a search across ticks"
+  },
+  "0x00401bbc": {
+   "name": "check_next_path_step",
+   "confidence": "high",
+   "note": "if the next cell is blocked, waits or re-plans"
+  },
+  "0x00401e40": {
+   "name": "unit_step_along_path",
+   "confidence": "high",
+   "note": "moves the unit to the next cell of its path"
+  },
+  "0x00401fd4": {
+   "name": "set_move_destination",
+   "confidence": "high",
+   "note": "unit, x, y in cells"
+  },
+  "0x00402058": {
+   "name": "follow_unit_step",
+   "confidence": "high",
+   "note": "command 0xe: keep position beside the followed unit"
+  },
+  "0x004026b0": {
+   "name": "set_move_destination_thunk",
+   "confidence": "medium",
+   "note": "jump to set_move_destination"
+  },
+  "0x004026b8": {
+   "name": "aircraft_step",
+   "confidence": "high",
+   "note": "take-off, landing and flight of air units (altitude 0..0x40)"
+  },
+  "0x004029f0": {
+   "name": "read_animation",
+   "confidence": "high",
+   "note": "reads one animation from the animation files"
+  },
+  "0x00402e30": {
+   "name": "find_loaded_animation",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00402ffc": {
+   "name": "take_queued_animation",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040309c": {
+   "name": "load_animation",
+   "confidence": "high",
+   "note": "cached load; returns animation index"
+  },
+  "0x004031fc": {
+   "name": "retain_animation",
+   "confidence": "medium",
+   "note": "touches the images of an animation after loading"
+  },
+  "0x004032e0": {
+   "name": "animator_draw",
+   "confidence": "medium",
+   "note": "animation editor"
+  },
+  "0x004033b0": {
+   "name": "save_animation_table",
+   "confidence": "high",
+   "note": "writes static\\animt.000"
+  },
+  "0x0040346c": {
+   "name": "load_animation_table",
+   "confidence": "high",
+   "note": "reads static\\animt.000"
+  },
+  "0x004035e8": {
+   "name": "animator_draw_list",
+   "confidence": "medium",
+   "note": "animation editor list mode"
+  },
+  "0x004039e4": {
+   "name": "animator_mode",
+   "confidence": "high",
+   "note": "animation editor main loop body (editor, not reachable from the shipped menu)"
+  },
+  "0x00403fe0": {
+   "name": "stub_noop",
+   "confidence": "high",
+   "note": "empty"
+  },
+  "0x00403fe8": {
+   "name": "stub_target_check",
+   "confidence": "high",
+   "note": "always returns 1; called with two map positions when a target is chosen"
+  },
+  "0x00404000": {
+   "name": "save_building_types",
+   "confidence": "high",
+   "note": "writes static\\building.000"
+  },
+  "0x00404150": {
+   "name": "write_building",
+   "confidence": "high",
+   "note": "one building record plus its lists"
+  },
+  "0x00404230": {
+   "name": "load_building_types",
+   "confidence": "high",
+   "note": "reads static\\building.000"
+  },
+  "0x00404458": {
+   "name": "read_building",
+   "confidence": "high",
+   "note": "one building record plus its lists"
+  },
+  "0x00404584": {
+   "name": "copy_building",
+   "confidence": "high",
+   "note": "deep copy of a building record"
+  },
+  "0x004046e8": {
+   "name": "free_building_lists",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00404764": {
+   "name": "init_default_building_type",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004047d8": {
+   "name": "new_building_type",
+   "confidence": "medium",
+   "note": "building editor"
+  },
+  "0x00404850": {
+   "name": "draw_building_type",
+   "confidence": "medium",
+   "note": "building editor"
+  },
+  "0x00404b08": {
+   "name": "building_dialog_fill",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00404ccc": {
+   "name": "building_dialog_read",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00404e74": {
+   "name": "list_select_dialog_proc",
+   "confidence": "high",
+   "note": "uncalled"
+  },
+  "0x00404fa4": {
+   "name": "add_lists_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00405220": {
+   "name": "run_add_lists_dialog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040535c": {
+   "name": "resource_dialog_fill",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004055a0": {
+   "name": "resource_dialog_read",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004056d4": {
+   "name": "resource_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00405768": {
+   "name": "building_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00405f34": {
+   "name": "building_editor_draw_list",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00406148": {
+   "name": "building_editor_mode",
+   "confidence": "high",
+   "note": "building type editor"
+  },
+  "0x00406790": {
+   "name": "reveal_around_building",
+   "confidence": "high",
+   "note": "clears fog round a building"
+  },
+  "0x004069c0": {
+   "name": "apply_exist_function",
+   "confidence": "high",
+   "note": "building \"exist function\" on/off: radar, +100 influence"
+  },
+  "0x00406b08": {
+   "name": "add_building",
+   "confidence": "high",
+   "note": "puts a building record in a free slot"
+  },
+  "0x00406bf4": {
+   "name": "group_frame_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00406c44": {
+   "name": "map_position_ok",
+   "confidence": "low",
+   "note": "stub check used by spawn_unit"
+  },
+  "0x00406c4c": {
+   "name": "set_building_state",
+   "confidence": "high",
+   "note": "state 0-4 selects the image group"
+  },
+  "0x00406cbc": {
+   "name": "place_building",
+   "confidence": "high",
+   "note": "creates a building on the map, returns index"
+  },
+  "0x00406ebc": {
+   "name": "update_damage_stage",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00406f94": {
+   "name": "damage_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00407220": {
+   "name": "animate_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004072e4": {
+   "name": "start_unit_production",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004073f4": {
+   "name": "finish_unit_production",
+   "confidence": "high",
+   "note": "spawns the finished unit"
+  },
+  "0x004075e8": {
+   "name": "generate_resource",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00407724": {
+   "name": "extract_ground_resource",
+   "confidence": "high",
+   "note": "takes oil from the cells under the building"
+  },
+  "0x00407938": {
+   "name": "consume_running_needs",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00407a00": {
+   "name": "building_production_tick",
+   "confidence": "medium",
+   "note": "per-tick resource generation and needs"
+  },
+  "0x00407ac0": {
+   "name": "transform_building_to_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00407bf0": {
+   "name": "update_buildings",
+   "confidence": "high",
+   "note": "building part of the simulation tick"
+  },
+  "0x00407edc": {
+   "name": "queue_building_sprites",
+   "confidence": "high",
+   "note": "also finds the building under the mouse"
+  },
+  "0x004081e0": {
+   "name": "can_afford_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040820c": {
+   "name": "can_afford_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00408248": {
+   "name": "ai_count_building_add",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040827c": {
+   "name": "ai_count_building_remove",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004082b0": {
+   "name": "ai_count_production_add",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004082cc": {
+   "name": "ai_count_production_remove",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004082e8": {
+   "name": "ai_count_unit_remove",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00408378": {
+   "name": "ai_set_low_power",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00408390": {
+   "name": "ai_max_rival_unit_count",
+   "confidence": "high",
+   "note": "highest count of one unit type among the other players"
+  },
+  "0x004083cc": {
+   "name": "ai_update_unit_goals",
+   "confidence": "high",
+   "note": "wanted count per unit type, about 1.5 times the strongest rival, capped by the difficulty value"
+  },
+  "0x00408a64": {
+   "name": "ai_assign_attack_role",
+   "confidence": "medium",
+   "note": "sets unit flag 0x40 so the unit joins attacks, keeps the rest as guards"
+  },
+  "0x00408be4": {
+   "name": "ai_init",
+   "confidence": "high",
+   "note": "clears and recounts the per-player AI tables at map load"
+  },
+  "0x00408e48": {
+   "name": "ai_max_rival_building_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00408e80": {
+   "name": "ai_update_building_goals",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00408f80": {
+   "name": "ai_pick_wanted_building",
+   "confidence": "high",
+   "note": "type with the largest shortage that can be paid for"
+  },
+  "0x00409054": {
+   "name": "ai_choose_building",
+   "confidence": "medium",
+   "note": "picks the next building to construct"
+  },
+  "0x004093e0": {
+   "name": "ai_tick_build_delays",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040941c": {
+   "name": "ai_delay_building_type",
+   "confidence": "high",
+   "note": "blocks a building type for 0x41 AI steps after a failure"
+  },
+  "0x00409440": {
+   "name": "ai_constructor_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004095b4": {
+   "name": "ai_oil_transport_step",
+   "confidence": "high",
+   "note": "builds oil platforms (type 13)"
+  },
+  "0x004096a4": {
+   "name": "ai_seeder_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004096dc": {
+   "name": "ai_harvester_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040976c": {
+   "name": "ai_idle_unit_step",
+   "confidence": "high",
+   "note": "dispatches on unit type"
+  },
+  "0x004097b0": {
+   "name": "production_slot_of_type",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004097e4": {
+   "name": "ai_try_produce",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409880": {
+   "name": "ai_seed_factory_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004098d8": {
+   "name": "ai_barracks_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409908": {
+   "name": "ai_vehicle_factory_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409944": {
+   "name": "ai_advanced_vehicle_factory_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409994": {
+   "name": "ai_advanced_barracks_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004099c4": {
+   "name": "ai_airport_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409a14": {
+   "name": "ai_morph_centre_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409a2c": {
+   "name": "ai_shipyard_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00409ab4": {
+   "name": "ai_building_step",
+   "confidence": "high",
+   "note": "dispatches on building type"
+  },
+  "0x00409b64": {
+   "name": "ai_send_to_target",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00409c94": {
+   "name": "ai_choose_target_building",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00409e74": {
+   "name": "ai_choose_enemy",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040a0e0": {
+   "name": "init_fog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040a1d0": {
+   "name": "alloc_area_map",
+   "confidence": "high",
+   "note": "also writes the 0x47 border"
+  },
+  "0x0040a2e8": {
+   "name": "mark_building_area",
+   "confidence": "high",
+   "note": "sets the building bits in the area map"
+  },
+  "0x0040a3fc": {
+   "name": "find_exit_cell",
+   "confidence": "medium",
+   "note": "free cell next to a building"
+  },
+  "0x0040a678": {
+   "name": "find_building_cell",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040a79c": {
+   "name": "can_place_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040aa38": {
+   "name": "build_area_map",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040abcc": {
+   "name": "mark_unit_area",
+   "confidence": "high",
+   "note": "occupies the unit's cells in the area map"
+  },
+  "0x0040acdc": {
+   "name": "unmark_unit_area",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040adec": {
+   "name": "unmark_building_area",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040af10": {
+   "name": "area_is_free",
+   "confidence": "high",
+   "note": "footprint test against a collision mask"
+  },
+  "0x0040afbc": {
+   "name": "area_is_free_no_resource",
+   "confidence": "medium",
+   "note": "as above, also rejects resource cells"
+  },
+  "0x0040b0e4": {
+   "name": "find_free_cell_near",
+   "confidence": "high",
+   "note": "nudges x,y to the nearest cell the unit can enter"
+  },
+  "0x0040b380": {
+   "name": "find_free_cell_in_range",
+   "confidence": "medium",
+   "note": "same with a range limit"
+  },
+  "0x0040b9e0": {
+   "name": "set_build_command",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040ba4c": {
+   "name": "construct_building_step",
+   "confidence": "high",
+   "note": "command 3"
+  },
+  "0x0040bec0": {
+   "name": "add_scorch_mark",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040c088": {
+   "name": "add_crater",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040c170": {
+   "name": "load_scorch_images",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040c1b0": {
+   "name": "clear_scorch",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040c1c4": {
+   "name": "draw_scorch",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040c270": {
+   "name": "draw_credits_text",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040c354": {
+   "name": "credits_screen",
+   "confidence": "high",
+   "note": "idle-loop mode"
+  },
+  "0x0040c690": {
+   "name": "cutter_select_pcx",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0040c9bc": {
+   "name": "save_collision_table",
+   "confidence": "high",
+   "note": "static\\col.000"
+  },
+  "0x0040ca84": {
+   "name": "load_collision_file",
+   "confidence": "high",
+   "note": "static\\col.000"
+  },
+  "0x0040cb64": {
+   "name": "load_collision_table",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040e01c": {
+   "name": "cutter_mode",
+   "confidence": "high",
+   "note": "tile and collision editor"
+  },
+  "0x0040e790": {
+   "name": "fatal_error",
+   "confidence": "high",
+   "note": "message box and exit"
+  },
+  "0x0040eb44": {
+   "name": "debug_log",
+   "confidence": "high",
+   "note": "printf-style"
+  },
+  "0x0040ecb4": {
+   "name": "close_debug_log",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040ed78": {
+   "name": "debug_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040ee24": {
+   "name": "show_debug_dialog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040ee4c": {
+   "name": "game_rand",
+   "confidence": "high",
+   "note": "simulation random number; C rand() in single player, counter in network games"
+  },
+  "0x0040ee70": {
+   "name": "log_net_random",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040ee88": {
+   "name": "seed_game_rand",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040eea0": {
+   "name": "compute_sync_checksum",
+   "confidence": "high",
+   "note": "sums unit state; compared between network players"
+  },
+  "0x0040efb8": {
+   "name": "dump_area_map",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040f00c": {
+   "name": "dump_region_map",
+   "confidence": "high",
+   "note": "reads 26 bytes per cell from a 2-byte map: original bug"
+  },
+  "0x0040f1b8": {
+   "name": "dump_desync_state",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040f340": {
+   "name": "timer_test",
+   "confidence": "medium",
+   "note": "uncalled"
+  },
+  "0x0040f408": {
+   "name": "replay_open_write",
+   "confidence": "high",
+   "note": "uncalled"
+  },
+  "0x0040f4ac": {
+   "name": "replay_open_read",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040f55c": {
+   "name": "replay_write_frame",
+   "confidence": "high",
+   "note": "32-byte record"
+  },
+  "0x0040f5fc": {
+   "name": "replay_read_frame",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040f728": {
+   "name": "replay_close",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040fb10": {
+   "name": "ddraw_shutdown",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040fb50": {
+   "name": "ddraw_init",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040fc24": {
+   "name": "draw_cursor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0040fdd0": {
+   "name": "present_with_cursor",
+   "confidence": "high",
+   "note": "480 rows of 160 dwords"
+  },
+  "0x0040fec0": {
+   "name": "present_no_cursor",
+   "confidence": "high",
+   "note": "480 rows of 160 dwords"
+  },
+  "0x0040ffac": {
+   "name": "lock_draw_surface",
+   "confidence": "high",
+   "note": "page-flip path, disabled by static flag"
+  },
+  "0x00410060": {
+   "name": "unlock_draw_surface",
+   "confidence": "high",
+   "note": "page-flip path"
+  },
+  "0x0041008c": {
+   "name": "flip_surfaces",
+   "confidence": "high",
+   "note": "page-flip path"
+  },
+  "0x004100f4": {
+   "name": "flip_to_front",
+   "confidence": "high",
+   "note": "page-flip path"
+  },
+  "0x00410174": {
+   "name": "voice_for_sound_group",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041018c": {
+   "name": "report_dsound_error",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041029c": {
+   "name": "create_sound_buffer",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041031c": {
+   "name": "dsound_init",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004104e0": {
+   "name": "debug_draw_sound_state",
+   "confidence": "low",
+   "note": "uncalled"
+  },
+  "0x004106e4": {
+   "name": "dsound_shutdown",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00410790": {
+   "name": "fill_sound_buffer",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00410890": {
+   "name": "silence_sound_buffer",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041097c": {
+   "name": "start_sound_channel",
+   "confidence": "medium",
+   "note": "13 channels"
+  },
+  "0x00410c00": {
+   "name": "load_sound_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00410d34": {
+   "name": "play_sound_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00410f34": {
+   "name": "load_sounds",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004110b4": {
+   "name": "play_sample_unused",
+   "confidence": "low",
+   "note": "uncalled"
+  },
+  "0x00411530": {
+   "name": "sound_volume_pan",
+   "confidence": "high",
+   "note": "distance based volume and pan"
+  },
+  "0x004116b8": {
+   "name": "play_sound_at",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00411708": {
+   "name": "play_voice",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00411754": {
+   "name": "stop_all_sounds",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00411d48": {
+   "name": "play_cd_track",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00411e60": {
+   "name": "alloc_map_cells",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00411ecc": {
+   "name": "save_map",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041205c": {
+   "name": "free_map_objects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004121ac": {
+   "name": "load_map",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004123d0": {
+   "name": "map_file_dialog",
+   "confidence": "high",
+   "note": "open and save dialogs"
+  },
+  "0x00412490": {
+   "name": "strip_extension",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00413020": {
+   "name": "map_editor_mode",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004142d0": {
+   "name": "draw_player_stats",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004144c8": {
+   "name": "stats_screen",
+   "confidence": "high",
+   "note": "idle-loop mode"
+  },
+  "0x00415078": {
+   "name": "convert_sprite_spans",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00415158": {
+   "name": "blit_transparent",
+   "confidence": "high",
+   "note": "skips to the RLE variant when the image starts with 0"
+  },
+  "0x0041518c": {
+   "name": "blit_flipped",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00415348": {
+   "name": "blit_recoloured",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x00415408": {
+   "name": "blit_blend",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004154b0": {
+   "name": "can_attack_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00415528": {
+   "name": "find_nearest_enemy_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004156e0": {
+   "name": "find_nearest_enemy_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004158b4": {
+   "name": "target_unit_in_range",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00415984": {
+   "name": "target_building_in_range",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00415a60": {
+   "name": "attack_unit_step",
+   "confidence": "high",
+   "note": "command 2"
+  },
+  "0x00415ddc": {
+   "name": "attack_building_step",
+   "confidence": "high",
+   "note": "command 0xb"
+  },
+  "0x00416010": {
+   "name": "clear_refuel_list",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00416028": {
+   "name": "add_refuel_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004160f4": {
+   "name": "collect_refuel_buildings",
+   "confidence": "high",
+   "note": "buildings with oil capacity, per player"
+  },
+  "0x00416148": {
+   "name": "find_refuel_building",
+   "confidence": "high",
+   "note": "nearest, or the one in reach"
+  },
+  "0x00416258": {
+   "name": "refuel_step",
+   "confidence": "high",
+   "note": "command 0x10"
+  },
+  "0x00416340": {
+   "name": "go_refuel",
+   "confidence": "high",
+   "note": "sent when aircraft fuel drops below 1000"
+  },
+  "0x004164d0": {
+   "name": "draw_terrain",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004167e0": {
+   "name": "draw_field_resources",
+   "confidence": "high",
+   "note": "LED and oil fields"
+  },
+  "0x00416ab4": {
+   "name": "grow_led_fields",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00416b78": {
+   "name": "tick_network",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00416cec": {
+   "name": "tick_single_player",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00416d6c": {
+   "name": "reset_window_after_dialog",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00416e0c": {
+   "name": "end_mission",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00416f44": {
+   "name": "save_game_dialog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00417044": {
+   "name": "load_game_dialog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004170f4": {
+   "name": "game_frame",
+   "confidence": "high",
+   "note": "idle-loop mode: gameplay"
+  },
+  "0x00418d14": {
+   "name": "load_pcx",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041923c": {
+   "name": "clip_line",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004194c0": {
+   "name": "draw_line",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00419648": {
+   "name": "draw_line_clipped",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00419698": {
+   "name": "decode_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004199f0": {
+   "name": "draw_rect_outline",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00419a58": {
+   "name": "alloc_back_buffer",
+   "confidence": "high",
+   "note": "scrW*scrH bytes"
+  },
+  "0x00419cc8": {
+   "name": "draw_health_bar",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00419ed8": {
+   "name": "draw_bar",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ab08": {
+   "name": "load_pcx_alt",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041ab34": {
+   "name": "load_pcx_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ac08": {
+   "name": "draw_tile_group",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041ad9c": {
+   "name": "draw_tile_group_blend",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041b460": {
+   "name": "point_in_tile_group",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041b4d4": {
+   "name": "show_pcx_screen",
+   "confidence": "high",
+   "note": "uncalled"
+  },
+  "0x0041b6e0": {
+   "name": "draw_title_picture",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041b90c": {
+   "name": "plot_circle_points",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041bb38": {
+   "name": "draw_circle",
+   "confidence": "high",
+   "note": "uses its own 640x480 clip variables"
+  },
+  "0x0041c570": {
+   "name": "save_tile_groups",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041c6b0": {
+   "name": "load_tile_groups",
+   "confidence": "high",
+   "note": "static\\groups.000"
+  },
+  "0x0041cc60": {
+   "name": "build_placement_cursor",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041d4d4": {
+   "name": "grouper_mode",
+   "confidence": "high",
+   "note": "tile group editor"
+  },
+  "0x0041dd80": {
+   "name": "harvester_on_led_field",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041ddd8": {
+   "name": "harvester_find_led_cell",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0041e350": {
+   "name": "harvester_go_home",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041e510": {
+   "name": "harvester_unload",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041e798": {
+   "name": "harvest_step",
+   "confidence": "high",
+   "note": "command 4"
+  },
+  "0x0041ea74": {
+   "name": "harvester_return_step",
+   "confidence": "high",
+   "note": "command 7"
+  },
+  "0x0041eae8": {
+   "name": "set_harvest_target",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041eb30": {
+   "name": "count_images",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041eba4": {
+   "name": "read_image_pixels",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ed24": {
+   "name": "get_image_size",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ef20": {
+   "name": "compute_image_bounds",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041f014": {
+   "name": "load_image",
+   "confidence": "high",
+   "note": "reference-counted cache"
+  },
+  "0x0041f204": {
+   "name": "load_image_range",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x0041f3c0": {
+   "name": "release_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041fe60": {
+   "name": "build_oil_cell_list",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ff04": {
+   "name": "find_oil_build_site",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0041ffdc": {
+   "name": "find_building_site",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00420658": {
+   "name": "find_building_site_near",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00420ab8": {
+   "name": "seed_fill",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00420e10": {
+   "name": "compute_regions",
+   "confidence": "high",
+   "note": "land and sea regions"
+  },
+  "0x00420f9c": {
+   "name": "debug_draw_regions",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004210b4": {
+   "name": "region_reachable",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004210e8": {
+   "name": "find_meeting_cells",
+   "confidence": "medium",
+   "note": "transport and passenger meeting point"
+  },
+  "0x00421e98": {
+   "name": "find_shore_build_site",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x004227b0": {
+   "name": "open_image_files",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004228fc": {
+   "name": "load_palette_tables",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00422a18": {
+   "name": "load_game_data",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00422b60": {
+   "name": "r250_seed",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00422be4": {
+   "name": "r250_next",
+   "confidence": "medium",
+   "note": "shift-register random numbers, visual only"
+  },
+  "0x00422ca4": {
+   "name": "draw_lightning",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004239b0": {
+   "name": "waveout_stop",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00423a54": {
+   "name": "waveout_play",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00423f34": {
+   "name": "load_translucency_tables",
+   "confidence": "medium",
+   "note": "luplist.000"
+  },
+  "0x00423f68": {
+   "name": "make_data_path",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00423ff0": {
+   "name": "hide_title_menu",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004240f4": {
+   "name": "show_title_menu",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00424388": {
+   "name": "handle_menu_command",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042492c": {
+   "name": "handle_mouse_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00424a84": {
+   "name": "main_wndproc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00424dc8": {
+   "name": "create_main_window",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00424e14": {
+   "name": "register_window_classes",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00424eec": {
+   "name": "init_timer_tables",
+   "confidence": "low",
+   "note": "reads the performance counter frequency and fills a 1024 entry table; no later use of the frequency was found"
+  },
+  "0x00424f5c": {
+   "name": "WinMain",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425270": {
+   "name": "dat_match_number",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004252dc": {
+   "name": "dat_match_text",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00425470": {
+   "name": "dat_match_template",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004255d4": {
+   "name": "parse_dat_line",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425888": {
+   "name": "load_mission_dat",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425940": {
+   "name": "save_mission_dat",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425b6c": {
+   "name": "reset_loaded_units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425c00": {
+   "name": "log_order",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425c7c": {
+   "name": "clear_chat",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425c94": {
+   "name": "defer_orders_on",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425ca0": {
+   "name": "defer_orders_off",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425cac": {
+   "name": "queue_order",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425d6c": {
+   "name": "flush_deferred_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425ddc": {
+   "name": "is_new_order",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425e44": {
+   "name": "sort_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00425f5c": {
+   "name": "order_box_select",
+   "confidence": "high",
+   "note": "0xd4"
+  },
+  "0x00426208": {
+   "name": "order_toggle_select",
+   "confidence": "high",
+   "note": "0xdd"
+  },
+  "0x00426280": {
+   "name": "order_deselect_all",
+   "confidence": "high",
+   "note": "0xd5"
+  },
+  "0x00426300": {
+   "name": "order_game_speed",
+   "confidence": "high",
+   "note": "0xd9"
+  },
+  "0x00426348": {
+   "name": "order_toggle_alliance",
+   "confidence": "high",
+   "note": "0xdf"
+  },
+  "0x00426438": {
+   "name": "order_move",
+   "confidence": "high",
+   "note": "0xc8"
+  },
+  "0x00426694": {
+   "name": "order_attack_unit",
+   "confidence": "high",
+   "note": "0xc9"
+  },
+  "0x00426a04": {
+   "name": "order_attack_building",
+   "confidence": "high",
+   "note": "0xd3"
+  },
+  "0x00426d30": {
+   "name": "set_follow_command",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00426e1c": {
+   "name": "order_follow_unit",
+   "confidence": "high",
+   "note": "0xe0"
+  },
+  "0x00426fd8": {
+   "name": "order_enter_transport",
+   "confidence": "high",
+   "note": "0xd1"
+  },
+  "0x00427158": {
+   "name": "order_build",
+   "confidence": "high",
+   "note": "0xca"
+  },
+  "0x0042727c": {
+   "name": "order_produce_unit",
+   "confidence": "high",
+   "note": "0xcb"
+  },
+  "0x00427374": {
+   "name": "order_seed",
+   "confidence": "high",
+   "note": "0xcd"
+  },
+  "0x00427490": {
+   "name": "order_harvest",
+   "confidence": "high",
+   "note": "0xcc"
+  },
+  "0x004275b4": {
+   "name": "order_seeder_home",
+   "confidence": "high",
+   "note": "0xce"
+  },
+  "0x00427644": {
+   "name": "order_harvester_home",
+   "confidence": "high",
+   "note": "0xcf"
+  },
+  "0x004276d4": {
+   "name": "order_repair",
+   "confidence": "high",
+   "note": "0xd6"
+  },
+  "0x00427750": {
+   "name": "order_sabotage",
+   "confidence": "high",
+   "note": "0xd8"
+  },
+  "0x004277cc": {
+   "name": "order_unload",
+   "confidence": "high",
+   "note": "0xd2"
+  },
+  "0x0042782c": {
+   "name": "order_chat_char",
+   "confidence": "high",
+   "note": "0xd7"
+  },
+  "0x00427994": {
+   "name": "draw_chat",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00427a20": {
+   "name": "order_sell_building",
+   "confidence": "high",
+   "note": "0xda"
+  },
+  "0x00427cc8": {
+   "name": "order_cancel_construction",
+   "confidence": "high",
+   "note": "0xdc"
+  },
+  "0x00427f00": {
+   "name": "order_cancel_production",
+   "confidence": "high",
+   "note": "0xdb"
+  },
+  "0x00427f7c": {
+   "name": "order_stance",
+   "confidence": "high",
+   "note": "0xe3"
+  },
+  "0x00428050": {
+   "name": "order_pause",
+   "confidence": "high",
+   "note": "0xe4"
+  },
+  "0x004280e4": {
+   "name": "process_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428294": {
+   "name": "store_advanced_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428340": {
+   "name": "reset_net_counters",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004283fc": {
+   "name": "send_ready_again",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004284d8": {
+   "name": "handle_net_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428938": {
+   "name": "notify_server_left",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428974": {
+   "name": "notify_player_left",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004289b0": {
+   "name": "send_ready",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004289f8": {
+   "name": "send_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428ad8": {
+   "name": "stamp_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428b20": {
+   "name": "take_advanced_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428c14": {
+   "name": "reset_net_timeouts",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428c50": {
+   "name": "receive_net_messages",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428ed4": {
+   "name": "reset_net_state",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00428f10": {
+   "name": "tick_count_probe",
+   "confidence": "low",
+   "note": "uncalled"
+  },
+  "0x00428f38": {
+   "name": "add_draw_sprite",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429058": {
+   "name": "free_draw_sprites",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429078": {
+   "name": "init_draw_sprites",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004290bc": {
+   "name": "collect_draw_list",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00429300": {
+   "name": "draw_image_blended",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042939c": {
+   "name": "draw_selection_corners",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042948c": {
+   "name": "render_sprite_list",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429aa0": {
+   "name": "dplay_close",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00429b04": {
+   "name": "dplay_provider_callback",
+   "confidence": "medium",
+   "note": "fills combo box 0x67"
+  },
+  "0x00429b58": {
+   "name": "dplay_session_callback",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00429bc4": {
+   "name": "lobby_disable_controls",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429c34": {
+   "name": "lobby_enable_session_controls",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429c8c": {
+   "name": "lobby_refresh_players",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429e48": {
+   "name": "lobby_show_map_description",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00429fdc": {
+   "name": "dplay_send",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042a03c": {
+   "name": "dplay_send_all",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0042a0ac": {
+   "name": "lobby_send_join",
+   "confidence": "high",
+   "note": "message 100"
+  },
+  "0x0042a100": {
+   "name": "lobby_send_kick",
+   "confidence": "high",
+   "note": "message 0x67"
+  },
+  "0x0042a13c": {
+   "name": "lobby_send_player_slot",
+   "confidence": "high",
+   "note": "message 0x68"
+  },
+  "0x0042a184": {
+   "name": "lobby_send_map_name",
+   "confidence": "high",
+   "note": "message 0x69"
+  },
+  "0x0042a1d4": {
+   "name": "send_begin_game",
+   "confidence": "high",
+   "note": "seeds srand and sends message 0x6a"
+  },
+  "0x0042a210": {
+   "name": "reset_game_globals",
+   "confidence": "high",
+   "note": "defaults for a new game (tick 50 ms and so on)"
+  },
+  "0x0042a3b4": {
+   "name": "start_network_game",
+   "confidence": "high",
+   "note": "loads the map and sets the gameplay flag"
+  },
+  "0x0042a764": {
+   "name": "lobby_toggle_player_slot",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042a824": {
+   "name": "game_dialog_class_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042a884": {
+   "name": "multiplayer_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042b740": {
+   "name": "handle_lobby_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042beb8": {
+   "name": "poll_lobby",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042bf70": {
+   "name": "check_256_colour_mode",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c028": {
+   "name": "read_palette_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c178": {
+   "name": "create_ddraw_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c2b4": {
+   "name": "scale_palette_rgb",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c360": {
+   "name": "adjust_palette_saturation",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0042c444": {
+   "name": "build_nearest_colour_table",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c530": {
+   "name": "make_tint_table",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c5cc": {
+   "name": "scale_palette_brightness",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c62c": {
+   "name": "init_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042c69c": {
+   "name": "cycle_palette",
+   "confidence": "high",
+   "note": "rotates five colours from palette index 0xb6"
+  },
+  "0x0042c8d8": {
+   "name": "set_game_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042ca30": {
+   "name": "init_tech_limits",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042cb40": {
+   "name": "unlock_tech",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042cc0c": {
+   "name": "init_players",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042cda4": {
+   "name": "free_player_tables",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042ce10": {
+   "name": "reset_players",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042cf98": {
+   "name": "spend_resource",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d00c": {
+   "name": "add_resource",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d098": {
+   "name": "storage_space_left",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d0c8": {
+   "name": "check_unit_cost",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d194": {
+   "name": "pay_unit_cost",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d1d4": {
+   "name": "refund_unit_cost",
+   "confidence": "high",
+   "note": "three quarters"
+  },
+  "0x0042d228": {
+   "name": "check_building_cost",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d2cc": {
+   "name": "pay_building_cost",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d308": {
+   "name": "refund_building",
+   "confidence": "high",
+   "note": "two thirds"
+  },
+  "0x0042d38c": {
+   "name": "clear_alive_flags",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d3a8": {
+   "name": "check_game_result",
+   "confidence": "high",
+   "note": "0 defeat, 1 continue, 2 victory"
+  },
+  "0x0042d424": {
+   "name": "remove_storage_capacity",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d4cc": {
+   "name": "add_storage_capacity",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d514": {
+   "name": "storage_fill_percent",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d588": {
+   "name": "declare_war",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d5fc": {
+   "name": "make_ally",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d66c": {
+   "name": "is_ally",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d6b8": {
+   "name": "define_font_glyph",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0042d7b8": {
+   "name": "load_font",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004303dc": {
+   "name": "free_font",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043042c": {
+   "name": "draw_text_colour",
+   "confidence": "medium",
+   "note": "font, x, y, colour, format"
+  },
+  "0x0043056c": {
+   "name": "draw_text_format",
+   "confidence": "high",
+   "note": "font, x, y, unused, format"
+  },
+  "0x0043069c": {
+   "name": "draw_text_variant",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x0043073c": {
+   "name": "draw_char",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00430790": {
+   "name": "alloc_radar_buffers",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00430810": {
+   "name": "update_radar_terrain",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00430984": {
+   "name": "update_radar_units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00430a74": {
+   "name": "draw_radar",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00430f80": {
+   "name": "go_to_repair",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00431054": {
+   "name": "repair_step",
+   "confidence": "high",
+   "note": "command 0xc"
+  },
+  "0x004313d0": {
+   "name": "load_cursors",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043143c": {
+   "name": "animate_cursor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004314d4": {
+   "name": "choose_cursor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00431784": {
+   "name": "spawn_click_marker",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004317a0": {
+   "name": "go_sabotage",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00431864": {
+   "name": "sabotage_step",
+   "confidence": "high",
+   "note": "command 0xd"
+  },
+  "0x00431a50": {
+   "name": "mark_harvestable_cells",
+   "confidence": "high",
+   "note": "sets area flag 0x80 for 12 ground tile images"
+  },
+  "0x00431ae0": {
+   "name": "build_led_block_index",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00431c58": {
+   "name": "seeder_at_target",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00431cd8": {
+   "name": "can_seed_cell",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00431d18": {
+   "name": "find_seed_cell",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00432330": {
+   "name": "seeder_go_home",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004324e0": {
+   "name": "seeder_refill",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004327dc": {
+   "name": "seed_step",
+   "confidence": "high",
+   "note": "command 5"
+  },
+  "0x00432ab0": {
+   "name": "seeder_return_step",
+   "confidence": "high",
+   "note": "command 6"
+  },
+  "0x00432b24": {
+   "name": "set_seed_target",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433444": {
+   "name": "draw_fog_edge",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004334f8": {
+   "name": "draw_fog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433770": {
+   "name": "draw_briefing_text",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433824": {
+   "name": "wrap_description_text_a",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00433a3c": {
+   "name": "wrap_description_text_b",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00433c50": {
+   "name": "set_mission_description",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433cf4": {
+   "name": "load_mission",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433e54": {
+   "name": "close_briefing_videos",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00433f54": {
+   "name": "briefing_screen",
+   "confidence": "high",
+   "note": "idle-loop mode"
+  },
+  "0x00434ca0": {
+   "name": "init_effects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00434d18": {
+   "name": "free_dead_effects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00434d80": {
+   "name": "clear_effects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00434de0": {
+   "name": "alloc_effect_slot",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00434e84": {
+   "name": "spawn_effect",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00434f84": {
+   "name": "update_effects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435130": {
+   "name": "smk_open",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004352b4": {
+   "name": "smk_close",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435330": {
+   "name": "smk_set_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435408": {
+   "name": "smk_show_frame",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004355b4": {
+   "name": "read_key_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435684": {
+   "name": "key_message_pending",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043570c": {
+   "name": "play_smk",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435784": {
+   "name": "smk_advance",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004357b0": {
+   "name": "mark_sector_presence",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00435990": {
+   "name": "init_sector_map",
+   "confidence": "medium",
+   "note": "8x8 sector grid used by the AI"
+  },
+  "0x00435a4c": {
+   "name": "add_unit_to_sector",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00435c88": {
+   "name": "sector_enemy_strength",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00435d04": {
+   "name": "add_building_to_sector",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00435d74": {
+   "name": "spread_sector_influence",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00435fbc": {
+   "name": "add_sector_influence",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00436120": {
+   "name": "ai_step",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004362a0": {
+   "name": "ai_combat_unit_step",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00436c60": {
+   "name": "transport_wait_step",
+   "confidence": "high",
+   "note": "command 8"
+  },
+  "0x00436c9c": {
+   "name": "can_board_transport",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00436d2c": {
+   "name": "any_selected_can_board",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00436dd0": {
+   "name": "board_transport_step",
+   "confidence": "high",
+   "note": "command 0xa"
+  },
+  "0x0043704c": {
+   "name": "unload_transport_step",
+   "confidence": "high",
+   "note": "command 9"
+  },
+  "0x004371ec": {
+   "name": "order_unit_to_transport",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437388": {
+   "name": "transport_load_used",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004373d0": {
+   "name": "editor_add_overlay",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043750c": {
+   "name": "mark_overlay_cells",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437590": {
+   "name": "clear_overlays",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043759c": {
+   "name": "queue_overlays",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437660": {
+   "name": "read_overlays",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004377b0": {
+   "name": "write_overlays",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437874": {
+   "name": "editor_place_unit",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004379a0": {
+   "name": "reveal_around_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437bc0": {
+   "name": "add_unit_to_list",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437d18": {
+   "name": "set_unit_animation",
+   "confidence": "high",
+   "note": "unit, animation 0-3, layer 0 or 1"
+  },
+  "0x00437e14": {
+   "name": "stop_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00437e7c": {
+   "name": "spawn_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043807c": {
+   "name": "step_aside",
+   "confidence": "medium",
+   "note": "looks for a free neighbouring cell"
+  },
+  "0x0043822c": {
+   "name": "kill_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043850c": {
+   "name": "damage_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00438694": {
+   "name": "convert_unit",
+   "confidence": "high",
+   "note": "propaganda; unit changes owner"
+  },
+  "0x0043893c": {
+   "name": "angle_to_point",
+   "confidence": "high",
+   "note": "degrees"
+  },
+  "0x00438a08": {
+   "name": "angle_to_direction",
+   "confidence": "high",
+   "note": "tenths of a degree to one of 8 directions"
+  },
+  "0x00438a54": {
+   "name": "face_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00438ae4": {
+   "name": "face_point",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00438b50": {
+   "name": "begin_cell_move",
+   "confidence": "high",
+   "note": "starts the 32-pixel move to the next cell"
+  },
+  "0x00438e60": {
+   "name": "turn_towards_direction",
+   "confidence": "high",
+   "note": "one step per call"
+  },
+  "0x00438f74": {
+   "name": "animate_unit_move",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00439108": {
+   "name": "update_unit",
+   "confidence": "high",
+   "note": "one unit, one tick"
+  },
+  "0x004397c8": {
+   "name": "update_units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043984c": {
+   "name": "animate_units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004398bc": {
+   "name": "queue_unit_sprites",
+   "confidence": "high",
+   "note": "also finds the unit under the mouse"
+  },
+  "0x00439ea8": {
+   "name": "alert_units_near_unit",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043a12c": {
+   "name": "alert_units_near_building",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043a3b0": {
+   "name": "react_to_attack",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043a6fc": {
+   "name": "unit_idle_step",
+   "confidence": "medium",
+   "note": "looks for something to do"
+  },
+  "0x0043a990": {
+   "name": "sentry_acquire_target",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043aa00": {
+   "name": "save_unit_types",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043ab18": {
+   "name": "write_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043abc4": {
+   "name": "read_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043ad48": {
+   "name": "load_unit_types",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043afd8": {
+   "name": "copy_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043b0f0": {
+   "name": "free_unit_lists",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043b154": {
+   "name": "init_default_unit",
+   "confidence": "high",
+   "note": "fills a record with defaults, name \"Default\""
+  },
+  "0x0043b80c": {
+   "name": "unit_dialog_fill",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043bb10": {
+   "name": "unit_dialog_read",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043bdd4": {
+   "name": "unit_dialog_proc",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043c0fc": {
+   "name": "unit_editor_mode",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043c800": {
+   "name": "init_groups",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043c850": {
+   "name": "free_groups",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043c89c": {
+   "name": "lock_group",
+   "confidence": "high",
+   "note": "order 0xe1"
+  },
+  "0x0043ca40": {
+   "name": "activate_group",
+   "confidence": "high",
+   "note": "order 0xe2"
+  },
+  "0x0043cc28": {
+   "name": "centre_on_group",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043cd98": {
+   "name": "group_lock_key",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043cdf4": {
+   "name": "group_activate_key",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043cf18": {
+   "name": "clear_message_log",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043cf34": {
+   "name": "draw_message_log",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043cfd0": {
+   "name": "log_message",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043d074": {
+   "name": "draw_arrow_right",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043d0dc": {
+   "name": "draw_arrow_left",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043d148": {
+   "name": "draw_resource_panel",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043d4d4": {
+   "name": "load_options_images",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043d544": {
+   "name": "options_slider",
+   "confidence": "high",
+   "note": "x, y, label, value, max; returns the new value"
+  },
+  "0x0043d718": {
+   "name": "open_options",
+   "confidence": "high",
+   "note": "loads gfx\\options.pcx"
+  },
+  "0x0043d744": {
+   "name": "close_options",
+   "confidence": "high",
+   "note": "empty"
+  },
+  "0x0043d748": {
+   "name": "options_menu",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043de4c": {
+   "name": "draw_drag_box",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043de80": {
+   "name": "update_drag_box",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043df2c": {
+   "name": "load_icon_cached",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043df9c": {
+   "name": "preload_icons",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043e02c": {
+   "name": "build_icon_button",
+   "confidence": "high",
+   "note": "two-column icon grid at scrW-128"
+  },
+  "0x0043e1e4": {
+   "name": "panel_image_button",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0043e344": {
+   "name": "draw_build_options_title",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043e368": {
+   "name": "draw_unit_production_progress",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043e4d8": {
+   "name": "draw_construction_progress",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043e5e8": {
+   "name": "draw_building_panel",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043ee20": {
+   "name": "draw_unit_panel",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043f544": {
+   "name": "draw_hud",
+   "confidence": "high",
+   "note": "calls the options menu when it is open"
+  },
+  "0x0043f640": {
+   "name": "building_placement_cursor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0043f730": {
+   "name": "handle_game_ui",
+   "confidence": "high",
+   "note": "HUD, mouse input and edge scroll"
+  },
+  "0x00440ce0": {
+   "name": "wave_open",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00440eb4": {
+   "name": "wave_seek_data",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00440ee8": {
+   "name": "wave_read",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00441490": {
+   "name": "load_wave_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0044164c": {
+   "name": "load_projectile_images",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004416ac": {
+   "name": "update_unit_smoke",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004417b0": {
+   "name": "spawn_impact_effect",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00441854": {
+   "name": "spawn_unit_death_effect",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004418e0": {
+   "name": "spawn_building_explosion",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00441a90": {
+   "name": "alloc_projectile",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00441bb4": {
+   "name": "projectiles_forget_unit",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00441f54": {
+   "name": "build_projectile_path",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0044206c": {
+   "name": "fire_at_unit",
+   "confidence": "high",
+   "note": "also triggers the target's reaction"
+  },
+  "0x004424d0": {
+   "name": "fire_at_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0044273c": {
+   "name": "fire_at_point",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00442c20": {
+   "name": "projectile_splash_damage",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00442d58": {
+   "name": "clear_projectiles",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00442d94": {
+   "name": "update_projectiles",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004435d8": {
+   "name": "draw_projectiles",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00443de0": {
+   "name": "grab_screenshot",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00443f80": {
+   "name": "save_bmp",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0044457c": {
+   "name": "abs_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00444599": {
+   "name": "malloc_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00444686": {
+   "name": "free_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004447e1": {
+   "name": "fseek_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004448f1": {
+   "name": "fread_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00444af6": {
+   "name": "realloc_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00444db5": {
+   "name": "fopen_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00444eb0": {
+   "name": "fwrite_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004450b6": {
+   "name": "fclose_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004452bf": {
+   "name": "copy_rect",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x004481f1": {
+   "name": "memset_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448252": {
+   "name": "itoa_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x0044826d": {
+   "name": "atoi_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004482c4": {
+   "name": "ftell_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448330": {
+   "name": "vsprintf_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448519": {
+   "name": "fprintf_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x0044853a": {
+   "name": "fflush_",
+   "confidence": "medium",
+   "note": "C runtime"
+  },
+  "0x00448554": {
+   "name": "rand_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448578": {
+   "name": "srand_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448588": {
+   "name": "sprintf_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004485b0": {
+   "name": "blit_opaque_rect",
+   "confidence": "high",
+   "note": "assembler"
+  },
+  "0x00448633": {
+   "name": "fill_black_rect",
+   "confidence": "high",
+   "note": "assembler"
+  },
+  "0x0044869f": {
+   "name": "blit_colorkey_rect",
+   "confidence": "high",
+   "note": "assembler"
+  },
+  "0x004487b7": {
+   "name": "blit_cursor_blend",
+   "confidence": "medium",
+   "note": "assembler"
+  },
+  "0x00448a4d": {
+   "name": "blit_tile_32",
+   "confidence": "high",
+   "note": "assembler"
+  },
+  "0x00448ba1": {
+   "name": "fill_black_tile_32",
+   "confidence": "high",
+   "note": "assembler"
+  },
+  "0x00448cf7": {
+   "name": "stricmp_",
+   "confidence": "medium",
+   "note": "C runtime"
+  },
+  "0x00448d32": {
+   "name": "acos_",
+   "confidence": "medium",
+   "note": "C runtime"
+  },
+  "0x00448d7b": {
+   "name": "strrev_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448db2": {
+   "name": "strchr_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00448dd0": {
+   "name": "blit_rle",
+   "confidence": "medium",
+   "note": "assembler wrapper"
+  },
+  "0x00448dd7": {
+   "name": "blit_rle_asm",
+   "confidence": "medium",
+   "note": "assembler"
+  },
+  "0x00448fd4": {
+   "name": "calloc_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x00449194": {
+   "name": "watcom_start",
+   "confidence": "high",
+   "note": "program entry"
+  },
+  "0x00449287": {
+   "name": "qsort_",
+   "confidence": "high",
+   "note": "C runtime"
+  },
+  "0x004515ae": {
+   "name": "GetSaveFileNameA_thunk",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004515c6": {
+   "name": "DirectDrawCreate_thunk",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004515cc": {
+   "name": "GetOpenFileNameA_thunk",
+   "confidence": "high",
+   "note": ""
+  }
+ },
+ "globals": {
+  "0x00457b5c": {
+   "name": "path_search_id",
+   "confidence": "high",
+   "note": "stamp written into searched area cells"
+  },
+  "0x00457b60": {
+   "name": "path_avoid_units",
+   "confidence": "medium",
+   "note": "re-plan around units"
+  },
+  "0x00457c30": {
+   "name": "scorch_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00457c34": {
+   "name": "scorch_next",
+   "confidence": "high",
+   "note": "ring index, 256 entries"
+  },
+  "0x00457e7c": {
+   "name": "credits_scroll_speed",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00457e84": {
+   "name": "credits_entered",
+   "confidence": "high",
+   "note": "0 until the mode has initialised itself"
+  },
+  "0x00457ed4": {
+   "name": "debug_log_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00457ee0": {
+   "name": "replay_file",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00457eec": {
+   "name": "blit_row_pitch",
+   "confidence": "high",
+   "note": "static 640; used by the assembler blitters"
+  },
+  "0x00457ef0": {
+   "name": "blit_row_skip_base",
+   "confidence": "medium",
+   "note": "static 640"
+  },
+  "0x00457ef4": {
+   "name": "flip_parity",
+   "confidence": "medium",
+   "note": "page-flip path"
+  },
+  "0x004580f0": {
+   "name": "dsound_object",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004580f8": {
+   "name": "sound_table",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004580fc": {
+   "name": "sound_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458124": {
+   "name": "map_file_name",
+   "confidence": "medium",
+   "note": "starts as default.map"
+  },
+  "0x004583e4": {
+   "name": "stats_player",
+   "confidence": "high",
+   "note": "player shown on the stats screen"
+  },
+  "0x004583e8": {
+   "name": "stats_entered",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458400": {
+   "name": "refuel_lists",
+   "confidence": "high",
+   "note": "per player list pointers"
+  },
+  "0x00458420": {
+   "name": "refuel_counts",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458440": {
+   "name": "refuel_capacity",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458460": {
+   "name": "led_grow_speed",
+   "confidence": "high",
+   "note": "Options slider, default 19"
+  },
+  "0x0045847c": {
+   "name": "game_result",
+   "confidence": "high",
+   "note": "0 none, 1 defeat, 2 victory"
+  },
+  "0x00458484": {
+   "name": "camera_x",
+   "confidence": "high",
+   "note": "pixels"
+  },
+  "0x00458488": {
+   "name": "camera_y",
+   "confidence": "high",
+   "note": "pixels"
+  },
+  "0x00458498": {
+   "name": "palette_cycle_wait",
+   "confidence": "high",
+   "note": "frames until the next palette step"
+  },
+  "0x004584a4": {
+   "name": "circle_clip_w",
+   "confidence": "high",
+   "note": "static 640"
+  },
+  "0x004584a8": {
+   "name": "circle_clip_h",
+   "confidence": "high",
+   "note": "static 480"
+  },
+  "0x004584d4": {
+   "name": "oil_cells",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004584d8": {
+   "name": "region_ids",
+   "confidence": "high",
+   "note": "int16 per map cell"
+  },
+  "0x00458534": {
+   "name": "images",
+   "confidence": "high",
+   "note": "array of Image pointers"
+  },
+  "0x00458538": {
+   "name": "image_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045853c": {
+   "name": "tile_image_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458540": {
+   "name": "draw_list",
+   "confidence": "high",
+   "note": "sorted sprite pointers"
+  },
+  "0x00458544": {
+   "name": "animations",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045854c": {
+   "name": "loaded_animations",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458550": {
+   "name": "loaded_animation_count",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458554": {
+   "name": "animation_table",
+   "confidence": "medium",
+   "note": "static\\animt.000"
+  },
+  "0x00458558": {
+   "name": "animation_table_count",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0045855c": {
+   "name": "tile_groups",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458560": {
+   "name": "tile_group_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458564": {
+   "name": "main_window",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458568": {
+   "name": "last_char",
+   "confidence": "high",
+   "note": "last WM_CHAR code, cleared by the consumer"
+  },
+  "0x0045856c": {
+   "name": "mode_game",
+   "confidence": "high",
+   "note": "gameplay flag"
+  },
+  "0x00458574": {
+   "name": "frame_counter",
+   "confidence": "medium",
+   "note": "also used as image age"
+  },
+  "0x00458578": {
+   "name": "ddraw_object",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045857c": {
+   "name": "ddraw_primary",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458580": {
+   "name": "ddraw_palette",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458584": {
+   "name": "dplay_enum_object",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458588": {
+   "name": "dplay_object",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045858c": {
+   "name": "dplay_provider_open",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458594": {
+   "name": "net_bytes_received",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0045859c": {
+   "name": "screen_width",
+   "confidence": "high",
+   "note": "static 640, never written by game code"
+  },
+  "0x004585a0": {
+   "name": "screen_height",
+   "confidence": "high",
+   "note": "static 480, never changed by game code"
+  },
+  "0x004585a4": {
+   "name": "back_buffer",
+   "confidence": "high",
+   "note": "malloc'd, 8 bits per pixel"
+  },
+  "0x004585ac": {
+   "name": "player_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585b0": {
+   "name": "is_server",
+   "confidence": "high",
+   "note": "set when hosting the DirectPlay session"
+  },
+  "0x004585b4": {
+   "name": "my_player",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585c0": {
+   "name": "order_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585c4": {
+   "name": "pending_order_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585c8": {
+   "name": "order_history_index",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585cc": {
+   "name": "game_tick",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585d0": {
+   "name": "orders_deferred",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585d4": {
+   "name": "map_width",
+   "confidence": "high",
+   "note": "cells"
+  },
+  "0x004585d8": {
+   "name": "map_height",
+   "confidence": "high",
+   "note": "cells"
+  },
+  "0x004585dc": {
+   "name": "map_cells",
+   "confidence": "high",
+   "note": "8 bytes per cell"
+  },
+  "0x004585e8": {
+   "name": "area_cells",
+   "confidence": "high",
+   "note": "26 bytes per cell"
+  },
+  "0x004585ec": {
+   "name": "fog_cells",
+   "confidence": "high",
+   "note": "1 byte per cell"
+  },
+  "0x004585f0": {
+   "name": "unit_types",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585f4": {
+   "name": "unit_type_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585f8": {
+   "name": "units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004585fc": {
+   "name": "unit_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458600": {
+   "name": "hover_unit",
+   "confidence": "high",
+   "note": "index or -1"
+  },
+  "0x00458604": {
+   "name": "selection_mode",
+   "confidence": "medium",
+   "note": "2 = several units"
+  },
+  "0x00458608": {
+   "name": "selected_unit",
+   "confidence": "high",
+   "note": "index or -1"
+  },
+  "0x0045860c": {
+   "name": "direction_offsets",
+   "confidence": "high",
+   "note": "eight dx,dy pairs"
+  },
+  "0x004586b0": {
+   "name": "building_types",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586b4": {
+   "name": "building_type_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586b8": {
+   "name": "buildings",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586bc": {
+   "name": "building_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586c0": {
+   "name": "hover_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586c4": {
+   "name": "selected_building",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586c8": {
+   "name": "build_time_divisor",
+   "confidence": "high",
+   "note": "static 10; the asset loader sets 4, the network game reset sets 10"
+  },
+  "0x004586cc": {
+   "name": "ctrl_down",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586d0": {
+   "name": "shift_down",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586d4": {
+   "name": "drag_x0",
+   "confidence": "high",
+   "note": "-1 = no drag box"
+  },
+  "0x004586d8": {
+   "name": "drag_x1",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586e4": {
+   "name": "cursor_mode",
+   "confidence": "high",
+   "note": "3 = placing a building"
+  },
+  "0x004586e8": {
+   "name": "cursor_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586ec": {
+   "name": "cursor_changed",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004586f0": {
+   "name": "cursor_animation",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004586f4": {
+   "name": "debug_overlay",
+   "confidence": "high",
+   "note": "debug text over the game"
+  },
+  "0x004586f8": {
+   "name": "resource_names",
+   "confidence": "high",
+   "note": "five string pointers"
+  },
+  "0x0045870c": {
+   "name": "net_run_unpaced",
+   "confidence": "low",
+   "note": "toggled by a hidden menu command; keeps the network tick loop running"
+  },
+  "0x00458710": {
+   "name": "replay_mode",
+   "confidence": "high",
+   "note": "1 record, 2 replay"
+  },
+  "0x00458714": {
+   "name": "tick_interval_ms",
+   "confidence": "high",
+   "note": "default 50"
+  },
+  "0x00458718": {
+   "name": "tick_interval_option",
+   "confidence": "high",
+   "note": "value shown by the slider"
+  },
+  "0x0045871c": {
+   "name": "game_paused",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458720": {
+   "name": "led_grow_period",
+   "confidence": "high",
+   "note": "20 ticks"
+  },
+  "0x00458724": {
+   "name": "tick_counter",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458728": {
+   "name": "tick_happened",
+   "confidence": "high",
+   "note": "set by a tick, consumed by per-frame animation"
+  },
+  "0x0045872c": {
+   "name": "camera_request_x",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458730": {
+   "name": "camera_request_y",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458734": {
+   "name": "last_attack_cell",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045873c": {
+   "name": "camera_request",
+   "confidence": "medium",
+   "note": "set to 1 when a jump is requested"
+  },
+  "0x00458740": {
+   "name": "start_delay",
+   "confidence": "medium",
+   "note": "counts down before the simulation starts"
+  },
+  "0x0045874c": {
+   "name": "tick_every_frame",
+   "confidence": "medium",
+   "note": "forces one tick per frame"
+  },
+  "0x00458750": {
+   "name": "game_duration_ms",
+   "confidence": "high",
+   "note": "shown on the stats screen"
+  },
+  "0x00458754": {
+   "name": "cd_track_extra",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458758": {
+   "name": "music_enabled",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045875c": {
+   "name": "sound_bits",
+   "confidence": "high",
+   "note": "8 or 16"
+  },
+  "0x00458760": {
+   "name": "mode_cutter",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458764": {
+   "name": "mode_grouper",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458768": {
+   "name": "mode_map_editor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045876c": {
+   "name": "mode_animator",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458770": {
+   "name": "mode_building_editor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458774": {
+   "name": "mode_unit_editor",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458778": {
+   "name": "mode_briefing",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045877c": {
+   "name": "mode_stats",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004587b0": {
+   "name": "high_priority",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004587b4": {
+   "name": "no_page_flip",
+   "confidence": "high",
+   "note": "static 1, never written; selects the copy-to-primary path"
+  },
+  "0x004587b8": {
+   "name": "fullscreen_mode_active",
+   "confidence": "high",
+   "note": "set while the title menu is hidden"
+  },
+  "0x004587cc": {
+   "name": "lobby_dialog",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004587d0": {
+   "name": "lobby_active",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004587d4": {
+   "name": "is_network_game",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004587dc": {
+   "name": "local_player_name",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004587e8": {
+   "name": "net_map_name",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458808": {
+   "name": "last_key_up",
+   "confidence": "high",
+   "note": "virtual key code"
+  },
+  "0x0045880c": {
+   "name": "rand_counter",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458810": {
+   "name": "debug_log_enabled",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458814": {
+   "name": "description_text",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458818": {
+   "name": "description_length",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0045881c": {
+   "name": "current_mission",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458820": {
+   "name": "sound_present",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458824": {
+   "name": "sound_active",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045882c": {
+   "name": "radar_available",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458834": {
+   "name": "power_produced",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458838": {
+   "name": "power_used",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0045883c": {
+   "name": "ui_blocked",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x00458840": {
+   "name": "options_open",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458844": {
+   "name": "scroll_speed",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458860": {
+   "name": "radar_terrain",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458864": {
+   "name": "radar_units",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458870": {
+   "name": "player_colours",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x004588b0": {
+   "name": "radar_colours",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004588f0": {
+   "name": "radar_width",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004588f4": {
+   "name": "radar_height",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004588f8": {
+   "name": "sfx_volume",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458908": {
+   "name": "abort_frame",
+   "confidence": "medium",
+   "note": "set after a game was loaded"
+  },
+  "0x0045890c": {
+   "name": "path_suspended_unit",
+   "confidence": "high",
+   "note": "unit whose path search continues next tick, or -1"
+  },
+  "0x00458910": {
+   "name": "path_budget",
+   "confidence": "high",
+   "note": "0x800 iterations per tick"
+  },
+  "0x00458914": {
+   "name": "path_iterations",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458918": {
+   "name": "difficulty_value",
+   "confidence": "high",
+   "note": "caps the AI unit goals; default 16"
+  },
+  "0x0045891c": {
+   "name": "difficulty_choice",
+   "confidence": "high",
+   "note": "2 easy, 1 medium, 0 hard; adds 2000 LED each to player 0"
+  },
+  "0x00458920": {
+   "name": "app_inactive",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458968": {
+   "name": "trace_file",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0045896c": {
+   "name": "net_wait_state",
+   "confidence": "medium",
+   "note": "non-zero shows the waiting or timed-out banner"
+  },
+  "0x00458974": {
+   "name": "advanced_messages",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458978": {
+   "name": "advanced_message_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004589a8": {
+   "name": "palette_cycle_step",
+   "confidence": "high",
+   "note": "0-4"
+  },
+  "0x004589fc": {
+   "name": "font_glyphs",
+   "confidence": "high",
+   "note": "per font glyph table pointer"
+  },
+  "0x00458a14": {
+   "name": "font_space_width",
+   "confidence": "high",
+   "note": "per font"
+  },
+  "0x00458a2c": {
+   "name": "cursor_frame",
+   "confidence": "high",
+   "note": "advances once per drawn frame"
+  },
+  "0x00458adc": {
+   "name": "briefing_entered",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458af0": {
+   "name": "effect_capacity",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458af4": {
+   "name": "smk_handle",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458b20": {
+   "name": "ai_step_countdown",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458b6c": {
+   "name": "overlay_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458ba8": {
+   "name": "unit_serial_counter",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458bd0": {
+   "name": "edited_unit_type",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458bf8": {
+   "name": "console_lines",
+   "confidence": "high",
+   "note": "Options slider"
+  },
+  "0x00458c04": {
+   "name": "slider_groove_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458c08": {
+   "name": "slider_knob_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458c0c": {
+   "name": "options_picture",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458c14": {
+   "name": "placing_building_type",
+   "confidence": "high",
+   "note": "-1 = none"
+  },
+  "0x00458c18": {
+   "name": "clicked_slot",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458c20": {
+   "name": "clicked_cancel",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458c38": {
+   "name": "clicked_sell",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00458c5c": {
+   "name": "projectiles",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00458c60": {
+   "name": "projectile_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0045a010": {
+   "name": "path_open_lists",
+   "confidence": "medium",
+   "note": "two search fronts"
+  },
+  "0x0045a060": {
+   "name": "ai_players",
+   "confidence": "high",
+   "note": "8 records of 0x308 bytes"
+  },
+  "0x0045b8d0": {
+   "name": "scorch_marks",
+   "confidence": "high",
+   "note": "8 bytes each"
+  },
+  "0x0045c514": {
+   "name": "credits_start_time",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00460780": {
+   "name": "back_surface",
+   "confidence": "medium",
+   "note": "page-flip path"
+  },
+  "0x00460804": {
+   "name": "sound_channels",
+   "confidence": "high",
+   "note": "13 DirectSound buffers"
+  },
+  "0x00462358": {
+   "name": "last_tick_time",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0046235c": {
+   "name": "frame_had_tick",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0046a6b0": {
+   "name": "oil_cell_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0046ad50": {
+   "name": "group_members",
+   "confidence": "high",
+   "note": "per player and slot"
+  },
+  "0x0046ae50": {
+   "name": "group_counts",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0046af50": {
+   "name": "data_path_prefix",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0046b050": {
+   "name": "clip_rect",
+   "confidence": "high",
+   "note": "client rectangle"
+  },
+  "0x0046b060": {
+   "name": "data_path_buffer",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00473268": {
+   "name": "collision_classes",
+   "confidence": "high",
+   "note": "one byte per tile image"
+  },
+  "0x00475268": {
+   "name": "sorted_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00475468": {
+   "name": "chat_text",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00475648": {
+   "name": "pending_orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00476048": {
+   "name": "orders",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00476a48": {
+   "name": "net_receive_buffer",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00477248": {
+   "name": "chat_lengths",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00477288": {
+   "name": "players",
+   "confidence": "high",
+   "note": "8 records of 0x8e bytes"
+  },
+  "0x00477718": {
+   "name": "order_history",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00480208": {
+   "name": "tile_pixels",
+   "confidence": "medium",
+   "note": "pointer per tile image; 0 = not loaded"
+  },
+  "0x00488208": {
+   "name": "mode_credits",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0048820c": {
+   "name": "process_handle",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488210": {
+   "name": "perf_frequency_ptr",
+   "confidence": "low",
+   "note": ""
+  },
+  "0x00488214": {
+   "name": "drag_y0",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488218": {
+   "name": "drag_y1",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0048821c": {
+   "name": "cursor_pixels",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488220": {
+   "name": "mouse_x",
+   "confidence": "high",
+   "note": "minus the hotspot"
+  },
+  "0x00488224": {
+   "name": "cursor_width",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488228": {
+   "name": "cursor_height",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0048822c": {
+   "name": "mouse_click",
+   "confidence": "high",
+   "note": "1 left, 2 right; cleared by the consumer"
+  },
+  "0x00488230": {
+   "name": "cursor_hot_x",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488234": {
+   "name": "cursor_hot_y",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488238": {
+   "name": "mouse_double_click",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0048823c": {
+   "name": "mouse_buttons",
+   "confidence": "high",
+   "note": "bit 0 left, bit 1 right"
+  },
+  "0x00488240": {
+   "name": "mouse_y",
+   "confidence": "high",
+   "note": "minus the hotspot"
+  },
+  "0x00488244": {
+   "name": "area_height",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488248": {
+   "name": "area_width",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x0048824c": {
+   "name": "sync_checksum",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488250": {
+   "name": "app_instance",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488254": {
+   "name": "palette_rgb",
+   "confidence": "high",
+   "note": "256 six-bit triples"
+  },
+  "0x00488258": {
+   "name": "fog_tint_table",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x0048825c": {
+   "name": "translucency_table",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488260": {
+   "name": "dplay_player_id",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488274": {
+   "name": "draw_list_count",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488288": {
+   "name": "draw_node_ring",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488290": {
+   "name": "start_directory",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488400": {
+   "name": "cursor_animations",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x004889f4": {
+   "name": "briefing_start_time",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00488a00": {
+   "name": "effects",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00488e30": {
+   "name": "ai_sectors",
+   "confidence": "high",
+   "note": "8x8 sectors of 0x1c4 bytes"
+  },
+  "0x0048ff30": {
+   "name": "sector_width",
+   "confidence": "high",
+   "note": "cells"
+  },
+  "0x0048ff34": {
+   "name": "sector_height",
+   "confidence": "high",
+   "note": "cells"
+  },
+  "0x0048ff50": {
+   "name": "overlays",
+   "confidence": "high",
+   "note": "16 bytes each"
+  },
+  "0x004914f0": {
+   "name": "message_log",
+   "confidence": "high",
+   "note": "nine lines of 256 bytes"
+  },
+  "0x00491df8": {
+   "name": "options_picture_h",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00491dfc": {
+   "name": "options_picture_w",
+   "confidence": "medium",
+   "note": ""
+  },
+  "0x00491e00": {
+   "name": "button_resume_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00491e04": {
+   "name": "button_save_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00491e08": {
+   "name": "button_load_image",
+   "confidence": "high",
+   "note": ""
+  },
+  "0x00491e0c": {
+   "name": "button_quit_image",
+   "confidence": "high",
+   "note": ""
+  }
+ }
+}

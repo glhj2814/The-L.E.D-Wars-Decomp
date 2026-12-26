@@ -1,0 +1,22 @@
+YOUR OWN BATTLE SOUNDS FOR WAR OF ATTRITION
+
+The game plays the original sounds until you add clips. They are not part of this
+download, because other people made them. The launcher has a button for every page
+(page "Build", section "Optional: battle sounds"). By hand it goes like this:
+
+1. Make a folder "woa_sounds" next to ledwars.exe.
+2. Open these pages, download the clips and put them in that folder. You need not
+   rename them.
+
+   fah                  https://www.myinstants.com/en/instant/original-fah-91906/
+   guha                 https://www.101soundboards.com/sounds/23987221-guha-calebcity
+   oah                  https://www.101soundboards.com/sounds/24021346-oah
+   calebcityj           https://www.101soundboards.com/sounds/23987222-calebcityj
+   he needs some milk   https://www.101soundboards.com/sounds/31294196-he-needs-some-milk-sound-effect-hd
+
+3. Start War of Attrition. The campaign always keeps the original sounds.
+
+A fallen soldier plays one of the clips at random. When an enemy surrenders or is
+destroyed, you hear the clip with "fah" in its name. To choose another one for that,
+name it defeat.mp3. Any clips work: mp3, wav, m4a or wma, up to 16. To get the
+original cry back, take the files out of the folder.

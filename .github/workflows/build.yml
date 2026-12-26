@@ -1,0 +1,100 @@
+# Builds and tests everything on Windows without the game: tests/standin.py writes a small program that takes the place of LED.exe.
+# The finished game program is never made or uploaded here, because it contains code translated from the player's own copy.
+# A tag such as v1.0 also prepares a release as a draft. Somebody has to look at it and publish it by hand.
+name: Windows build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+defaults:
+  run:
+    shell: cmd
+jobs:
+  no-game-files:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python tests/check_repo.py
+
+  instructions:
+    needs: no-game-files
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/recomp/requirements.txt
+      - name: Compare translated instructions with the processor
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvarsall.bat" x64_x86 || exit /b 1
+          python tests/standin.py standin.exe || exit /b 1
+          python tests/run_insn.py standin.exe build\insn
+
+  build:
+    needs: no-game-files
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tools/recomp/requirements.txt
+      - name: Build, test and collect
+        env:
+          REPO: ${{ github.repository }}
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'test build' }}
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
+          cmake -G Ninja -B build/ci -DCMAKE_BUILD_TYPE=Release -DLEDWARS_STANDIN=ON -DLEDWARS_UPDATES=ON "-DLEDWARS_REPO=%REPO%" "-DLEDWARS_VERSION=%VERSION%" || exit /b 1
+          cmake --build build/ci || exit /b 1
+          for %%r in (d3d12 opengl) do (
+            cmake -G Ninja -B build/%%r -DCMAKE_BUILD_TYPE=Release -DLEDWARS_STANDIN=ON -DLEDWARS_RENDERERS=%%r -DLEDWARS_ATTRITION=OFF || exit /b 1
+            cmake --build build/%%r --target ledwars || exit /b 1
+          )
+          ctest --test-dir build/ci --output-on-failure --no-tests=error || exit /b 1
+          python -m compileall -q tools tests || exit /b 1
+          cmake --install build/ci --prefix build/package || exit /b 1
+          if exist build\package\ledwars.exe (echo The package must not hold the game program & exit /b 1)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ledwars-launcher-windows-x64
+          path: build/package
+          if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [instructions, build]
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ledwars-launcher-windows-x64
+          path: ledwars-launcher
+      - name: Prepare a draft for a person to check and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cmake -E tar cf ledwars-launcher-windows-x64.zip --format=zip ledwars-launcher || exit /b 1
+          gh release create "%TAG%" ledwars-launcher-windows-x64.zip --repo "%REPO%" --draft --verify-tag --title "%TAG%" --notes "Launcher and tools. No game files are included: build the game program from the source with your own LED.exe, see README.md."

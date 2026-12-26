@@ -1,0 +1,571 @@
+{
+ "version": 1,
+ "python": [
+  "3.10",
+  "3.11",
+  "3.12",
+  "3.13"
+ ],
+ "features": [
+  {
+   "id": "sound",
+   "name": "Enhanced sound, no AI",
+   "what": "Cleans up the sounds and film speech. Uses no AI model; only the number library NumPy is needed.",
+   "comps": [
+    "numpy"
+   ]
+  },
+  {
+   "id": "art",
+   "name": "HD art",
+   "what": "Makes sharper versions of the pictures with two AI picture models. The added detail is invented by the AI, it was not in the original.",
+   "comps": [
+    "numpy",
+    "torch",
+    "spandrel",
+    "einops",
+    "riven",
+    "sgi"
+   ]
+  },
+  {
+   "id": "films",
+   "name": "HD films",
+   "what": "Makes sharper versions of the films with an AI picture model. The added detail is invented by the AI, it was not in the original.",
+   "comps": [
+    "numpy",
+    "torch",
+    "spandrel",
+    "einops",
+    "sgi"
+   ]
+  },
+  {
+   "id": "voices",
+   "name": "AI voices",
+   "what": "Adds missing high tones to voices and film speech with an AI sound model. What it adds is invented, it was not recorded.",
+   "comps": [
+    "numpy",
+    "torch",
+    "einops",
+    "universr_code",
+    "universr_weights"
+   ]
+  }
+ ],
+ "components": {
+  "numpy": {
+   "title": "NumPy, number library",
+   "licence": "BSD-3-Clause",
+   "disk": {
+    "any": 80000000
+   }
+  },
+  "torch": {
+   "title": "PyTorch 2.14.1, the AI engine, with the libraries it needs",
+   "licence": "BSD-3-Clause and others. The NVIDIA build also holds NVIDIA CUDA libraries under NVIDIA licence terms",
+   "licence_cpu": "BSD-3-Clause and others",
+   "disk": {
+    "cu126": 4400000000,
+    "cpu": 800000000
+   }
+  },
+  "spandrel": {
+   "title": "spandrel, torchvision, safetensors, Pillow: load the picture models",
+   "licence": "MIT, BSD-3-Clause, Apache-2.0, MIT-CMU",
+   "disk": {
+    "any": 45000000
+   }
+  },
+  "einops": {
+   "title": "einops, a small helper library",
+   "licence": "MIT",
+   "disk": {
+    "any": 1000000
+   }
+  },
+  "riven": {
+   "title": "4x-FSDedither-Riven picture model",
+   "licence": "GPL-3.0",
+   "disk": {
+    "any": 66958607
+   }
+  },
+  "sgi": {
+   "title": "4x-SGI picture model",
+   "licence": "GPL-3.0",
+   "disk": {
+    "any": 66961958
+   }
+  },
+  "universr_code": {
+   "title": "UniverSR program code",
+   "licence": "MIT",
+   "disk": {
+    "any": 1000000
+   }
+  },
+  "universr_weights": {
+   "title": "UniverSR sound model weights",
+   "licence": "CC BY 4.0",
+   "disk": {
+    "any": 229072395
+   }
+  }
+ },
+ "files": [
+  {
+   "comp": "torch",
+   "py": "cp310",
+   "variant": "cu126",
+   "name": "torch-2.14.1+cu126-cp310-cp310-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp310-cp310-win_amd64.whl",
+   "size": 2602753858,
+   "sha256": "f3ec1126a975ac573f691e8cf1001051a96a14f8d27a75365f56173d801424d7"
+  },
+  {
+   "comp": "torch",
+   "py": "cp311",
+   "variant": "cu126",
+   "name": "torch-2.14.1+cu126-cp311-cp311-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp311-cp311-win_amd64.whl",
+   "size": 2602753280,
+   "sha256": "4cff57ddd28c8bdf8bf2fc473f149c1b5f0063b1a6bd57593288e0bf18459adb"
+  },
+  {
+   "comp": "torch",
+   "py": "cp312",
+   "variant": "cu126",
+   "name": "torch-2.14.1+cu126-cp312-cp312-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp312-cp312-win_amd64.whl",
+   "size": 2602768778,
+   "sha256": "97e3bc87ea74367518b740d912a7f5259c25a3c8115bf5916abee1d53ff115a4"
+  },
+  {
+   "comp": "torch",
+   "py": "cp313",
+   "variant": "cu126",
+   "name": "torch-2.14.1+cu126-cp313-cp313-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp313-cp313-win_amd64.whl",
+   "size": 2602769784,
+   "sha256": "92d0ae66f10ae9dfaaf85d684d6794a3d6ca4ed938dcfaa25e94c54cff3764eb"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp310",
+   "variant": "cu126",
+   "name": "torchvision-0.29.1+cu126-cp310-cp310-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torchvision-0.29.1%2Bcu126-cp310-cp310-win_amd64.whl",
+   "size": 6111841,
+   "sha256": "481ddb3be09b75b8acc8577dfe015e12e43845e756ef3f089ff1fa3ae4afa77d"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp311",
+   "variant": "cu126",
+   "name": "torchvision-0.29.1+cu126-cp311-cp311-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torchvision-0.29.1%2Bcu126-cp311-cp311-win_amd64.whl",
+   "size": 6111881,
+   "sha256": "a86b47b252cb4bc28ce2a9c680bf1096443e21235dc6a00578ac588bd7ab88ec"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp312",
+   "variant": "cu126",
+   "name": "torchvision-0.29.1+cu126-cp312-cp312-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torchvision-0.29.1%2Bcu126-cp312-cp312-win_amd64.whl",
+   "size": 6111898,
+   "sha256": "ab045bfb0ac014b80afb478190d14c6f7d3b57ade0d1fcd6ffc07414a0266b96"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp313",
+   "variant": "cu126",
+   "name": "torchvision-0.29.1+cu126-cp313-cp313-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cu126/torchvision-0.29.1%2Bcu126-cp313-cp313-win_amd64.whl",
+   "size": 6111734,
+   "sha256": "62ac510088a541bfe1a4abefe0c963c973199aa93b900ba165798887e4485b70"
+  },
+  {
+   "comp": "torch",
+   "py": "cp310",
+   "variant": "cpu",
+   "name": "torch-2.14.1+cpu-cp310-cp310-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp310-cp310-win_amd64.whl",
+   "size": 123978111,
+   "sha256": "bda7043ec45539b1b61538af468e19854b72ac6be8d6fde2f51dfd0c91721568"
+  },
+  {
+   "comp": "torch",
+   "py": "cp311",
+   "variant": "cpu",
+   "name": "torch-2.14.1+cpu-cp311-cp311-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp311-cp311-win_amd64.whl",
+   "size": 123978347,
+   "sha256": "d14b0c8a66345b7ba43adfa86fc20d89087a0a92e440004755d49d2468ddc6e0"
+  },
+  {
+   "comp": "torch",
+   "py": "cp312",
+   "variant": "cpu",
+   "name": "torch-2.14.1+cpu-cp312-cp312-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp312-cp312-win_amd64.whl",
+   "size": 123996008,
+   "sha256": "c52adc3bd526ff7fc5bdcc58fc4a76e6214d09951b646ffe5256ebd7ba60cef1"
+  },
+  {
+   "comp": "torch",
+   "py": "cp313",
+   "variant": "cpu",
+   "name": "torch-2.14.1+cpu-cp313-cp313-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp313-cp313-win_amd64.whl",
+   "size": 123995848,
+   "sha256": "4eec5a4fadd7a18f9c75b97fdb374fbb579ce4b1604bf66eeb14dc2201d54def"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp310",
+   "variant": "cpu",
+   "name": "torchvision-0.29.1+cpu-cp310-cp310-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp310-cp310-win_amd64.whl",
+   "size": 1376903,
+   "sha256": "7e22a746a259d93d00392e0a71df389d3d4466bcd2458d95be3d65bb018efaa5"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp311",
+   "variant": "cpu",
+   "name": "torchvision-0.29.1+cpu-cp311-cp311-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp311-cp311-win_amd64.whl",
+   "size": 1376907,
+   "sha256": "dc630e9aa09a8ee4497e088dfabd60dbfb3b839fa35768a4f3d07e5ebd59a632"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp312",
+   "variant": "cpu",
+   "name": "torchvision-0.29.1+cpu-cp312-cp312-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp312-cp312-win_amd64.whl",
+   "size": 1376909,
+   "sha256": "361f943872f7763807912cc51d621f0172e8d481792f8c6f3fe1f63838a29e0c"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp313",
+   "variant": "cpu",
+   "name": "torchvision-0.29.1+cpu-cp313-cp313-win_amd64.whl",
+   "url": "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp313-cp313-win_amd64.whl",
+   "size": 1376910,
+   "sha256": "94590cee2298a7b6cc6512159781b577a322d0813baf1add3cf02db744138b31"
+  },
+  {
+   "comp": "numpy",
+   "py": "cp310",
+   "variant": "any",
+   "name": "numpy-2.2.6-cp310-cp310-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/a3/dd/4b822569d6b96c39d1215dbae0582fd99954dcbcf0c1a13c61783feaca3f/numpy-2.2.6-cp310-cp310-win_amd64.whl",
+   "size": 12904620,
+   "sha256": "f0fd6321b839904e15c46e0d257fdd101dd7f530fe03fd6359c1ea63738703f3"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp310",
+   "variant": "any",
+   "name": "pillow-12.3.0-cp310-cp310-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/48/7c/8fa0039574c476d7c6fa57dd7c32a130436877c6ec1e5ce1cc8ec44878c1/pillow-12.3.0-cp310-cp310-win_amd64.whl",
+   "size": 7226887,
+   "sha256": "300557495eb45ebb8aec96c2da9c4be642fbf7cd937278b4013ba894ea8eb0eb"
+  },
+  {
+   "comp": "torch",
+   "py": "cp310",
+   "variant": "any",
+   "name": "markupsafe-3.0.3-cp310-cp310-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/d6/25/55dc3ab959917602c96985cb1253efaa4ff42f71194bddeb61eb7278b8be/markupsafe-3.0.3-cp310-cp310-win_amd64.whl",
+   "size": 15056,
+   "sha256": "c4ffb7ebf07cfe8931028e3e4c85f0357459a3f9f9490886198848f4fa002ec8"
+  },
+  {
+   "comp": "torch",
+   "py": "cp310",
+   "variant": "any",
+   "name": "filelock-3.32.7-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/15/df/31098c5aeb4d966b553641472bd55fcf5fdfac953549894b8a765ba44e91/filelock-3.32.7-py3-none-any.whl",
+   "size": 100157,
+   "sha256": "65ff0d0190ea42038b32bda4b77834fb05be2cad4c5b9b01aa4dfb3614536e52"
+  },
+  {
+   "comp": "torch",
+   "py": "cp310",
+   "variant": "any",
+   "name": "networkx-3.4.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b9/54/dd730b32ea14ea797530a4479b2ed46a6fb250f682a9cfb997e968bf0261/networkx-3.4.2-py3-none-any.whl",
+   "size": 1723263,
+   "sha256": "df5d4365b724cf81b8c6a7312509d0c22386097011ad1abe274afd5e9d3bbc5f"
+  },
+  {
+   "comp": "numpy",
+   "py": "cp311",
+   "variant": "any",
+   "name": "numpy-2.4.0-cp311-cp311-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/fc/f0/74965001d231f28184d6305b8cdc1b6fcd4bf23033f6cb039cfe76c9fca7/numpy-2.4.0-cp311-cp311-win_amd64.whl",
+   "size": 12601132,
+   "sha256": "8b986403023c8f3bf8f487c2e6186afda156174d31c175f747d8934dfddf3479"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp311",
+   "variant": "any",
+   "name": "pillow-13.0.0-cp311-cp311-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/7d/f6/6e2d96413e4c9dbec12ea584d9e646d602877d4cce3ea669099f959deac6/pillow-13.0.0-cp311-cp311-win_amd64.whl",
+   "size": 7278471,
+   "sha256": "d7710eb676e9bb68965cb045be0d333b4c0d7f9dfbaa7fbf121385b1588683d3"
+  },
+  {
+   "comp": "torch",
+   "py": "cp311",
+   "variant": "any",
+   "name": "markupsafe-3.0.3-cp311-cp311-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/83/8a/4414c03d3f891739326e1783338e48fb49781cc915b2e0ee052aa490d586/markupsafe-3.0.3-cp311-cp311-win_amd64.whl",
+   "size": 15077,
+   "sha256": "de8a88e63464af587c950061a5e6a67d3632e36df62b986892331d4620a35c01"
+  },
+  {
+   "comp": "torch",
+   "py": "cp311",
+   "variant": "any",
+   "name": "filelock-4.6.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/27/2d/cbdad25dc8ade52160e1fae87031eec54e819efe1e8d2ea59e7c48428c22/filelock-4.6.1-py3-none-any.whl",
+   "size": 250431,
+   "sha256": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091"
+  },
+  {
+   "comp": "torch",
+   "py": "cp311",
+   "variant": "any",
+   "name": "networkx-3.4.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/b9/54/dd730b32ea14ea797530a4479b2ed46a6fb250f682a9cfb997e968bf0261/networkx-3.4.2-py3-none-any.whl",
+   "size": 1723263,
+   "sha256": "df5d4365b724cf81b8c6a7312509d0c22386097011ad1abe274afd5e9d3bbc5f"
+  },
+  {
+   "comp": "numpy",
+   "py": "cp312",
+   "variant": "any",
+   "name": "numpy-2.5.5-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl",
+   "size": 12580189,
+   "sha256": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp312",
+   "variant": "any",
+   "name": "pillow-13.0.0-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/ff/cd/73a79ecdc822076002eb24b5e1e4a530b0bb5310fcb6d239abbec877110b/pillow-13.0.0-cp312-cp312-win_amd64.whl",
+   "size": 7272166,
+   "sha256": "ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b"
+  },
+  {
+   "comp": "torch",
+   "py": "cp312",
+   "variant": "any",
+   "name": "markupsafe-3.0.3-cp312-cp312-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/aa/5b/bec5aa9bbbb2c946ca2733ef9c4ca91c91b6a24580193e891b5f7dbe8e1e/markupsafe-3.0.3-cp312-cp312-win_amd64.whl",
+   "size": 15105,
+   "sha256": "26a5784ded40c9e318cfc2bdb30fe164bdb8665ded9cd64d500a34fb42067b1c"
+  },
+  {
+   "comp": "torch",
+   "py": "cp312",
+   "variant": "any",
+   "name": "filelock-4.6.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/27/2d/cbdad25dc8ade52160e1fae87031eec54e819efe1e8d2ea59e7c48428c22/filelock-4.6.1-py3-none-any.whl",
+   "size": 250431,
+   "sha256": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091"
+  },
+  {
+   "comp": "torch",
+   "py": "cp312",
+   "variant": "any",
+   "name": "networkx-3.7-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl",
+   "size": 2142205,
+   "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0"
+  },
+  {
+   "comp": "numpy",
+   "py": "cp313",
+   "variant": "any",
+   "name": "numpy-2.5.5-cp313-cp313-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/45/74/bb9161943fb65caf24e4bb04c788f5c7815e6cb78ac595e7f46781033c82/numpy-2.5.5-cp313-cp313-win_amd64.whl",
+   "size": 12573354,
+   "sha256": "e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68"
+  },
+  {
+   "comp": "spandrel",
+   "py": "cp313",
+   "variant": "any",
+   "name": "pillow-13.0.0-cp313-cp313-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/d7/ed/1b16fb66a37e1b9e41370b93b2c614c7da761a5b2a41dc333f7af4639962/pillow-13.0.0-cp313-cp313-win_amd64.whl",
+   "size": 7284777,
+   "sha256": "9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42"
+  },
+  {
+   "comp": "torch",
+   "py": "cp313",
+   "variant": "any",
+   "name": "markupsafe-3.0.3-cp313-cp313-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/05/73/c4abe620b841b6b791f2edc248f556900667a5a1cf023a6646967ae98335/markupsafe-3.0.3-cp313-cp313-win_amd64.whl",
+   "size": 15113,
+   "sha256": "9a1abfdc021a164803f4d485104931fb8f8c1efd55bc6b748d2f5774e78b62c5"
+  },
+  {
+   "comp": "torch",
+   "py": "cp313",
+   "variant": "any",
+   "name": "filelock-4.6.1-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/27/2d/cbdad25dc8ade52160e1fae87031eec54e819efe1e8d2ea59e7c48428c22/filelock-4.6.1-py3-none-any.whl",
+   "size": 250431,
+   "sha256": "0f1ee9110f1af1516e3261b747b6b0e37329f441130399837c305e1d1344a091"
+  },
+  {
+   "comp": "torch",
+   "py": "cp313",
+   "variant": "any",
+   "name": "networkx-3.7-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl",
+   "size": 2142205,
+   "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "typing_extensions-4.16.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+   "size": 45571,
+   "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "sympy-1.14.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl",
+   "size": 6299353,
+   "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "mpmath-1.3.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+   "size": 536198,
+   "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "jinja2-3.1.6-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+   "size": 134899,
+   "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "fsspec-2026.9.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+   "size": 221738,
+   "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+  },
+  {
+   "comp": "torch",
+   "py": "any",
+   "variant": "any",
+   "name": "setuptools-78.1.0-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/54/21/f43f0a1fa8b06b32812e0975981f4677d28e0f3271601dc88ac5a5b83220/setuptools-78.1.0-py3-none-any.whl",
+   "size": 1256108,
+   "sha256": "3e386e96793c8702ae83d17b853fb93d3e09ef82ec62722e61da5cd22376dcd8"
+  },
+  {
+   "comp": "spandrel",
+   "py": "any",
+   "variant": "any",
+   "name": "spandrel-0.4.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/74/31/411ea965835534c43d4b98d451968354876e0e867ea1fd42669e4cca0732/spandrel-0.4.2-py3-none-any.whl",
+   "size": 320811,
+   "sha256": "6c93e3ecbeb0e548fd2df45a605472b34c1614287c56b51bb33cdef7ae5235b5"
+  },
+  {
+   "comp": "spandrel",
+   "py": "any",
+   "variant": "any",
+   "name": "safetensors-0.8.0-cp310-abi3-win_amd64.whl",
+   "url": "https://files.pythonhosted.org/packages/1b/6d/3fba214c1e5e0f69991677ec3bc17023f0421776975e1de0c682dca475e2/safetensors-0.8.0-cp310-abi3-win_amd64.whl",
+   "size": 355540,
+   "sha256": "096ec1a98435df7beb08853bb5aa9081a84f23d0adc67ed1a0a10550f608373f"
+  },
+  {
+   "comp": "einops",
+   "py": "any",
+   "variant": "any",
+   "name": "einops-0.8.2-py3-none-any.whl",
+   "url": "https://files.pythonhosted.org/packages/2a/09/f8d8f8f31e4483c10a906437b4ce31bdf3d6d417b73fe33f1a8b59e34228/einops-0.8.2-py3-none-any.whl",
+   "size": 65638,
+   "sha256": "54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193"
+  },
+  {
+   "comp": "riven",
+   "py": "any",
+   "variant": "any",
+   "name": "4x-FSDedither-Riven.pth",
+   "url": "https://objectstorage.us-phoenix-1.oraclecloud.com/n/ax6ygfvpvzka/b/open-modeldb-files/o/4x-FSDedither-Riven.pth",
+   "size": 66958607,
+   "sha256": "712f18baca9bcc09cd30f4ba8a524d66d0960ea72e2fe33f939e190cdc27745d",
+   "dest": "models/riven.pth"
+  },
+  {
+   "comp": "sgi",
+   "py": "any",
+   "variant": "any",
+   "name": "4x-SGI.pth",
+   "url": "https://drive.usercontent.google.com/download?id=1kNSz5f2_krdlsJ700DwH78OEPYkkcjW5&export=download&confirm=t",
+   "size": 66961958,
+   "sha256": "d6745bf5e30f5387b605a44eaa72b5e26585d145f516a9b377788b9c633eec58",
+   "dest": "models/sgi.pth"
+  },
+  {
+   "comp": "universr_weights",
+   "py": "any",
+   "variant": "any",
+   "name": "universr-weights.bin",
+   "url": "https://huggingface.co/woongzip1/universr-audio/resolve/main/pytorch_model.bin",
+   "size": 229072395,
+   "sha256": "eb99f98943cc32fa82226c2da14b32b5d890416070af4946acbce442b30dc20b",
+   "dest": "universr/model/pytorch_model.bin"
+  },
+  {
+   "comp": "universr_code",
+   "py": "any",
+   "variant": "any",
+   "name": "UniverSR-d8636623fe0c0704296239c1d3d3c5b911ecb2e0.zip",
+   "url": "https://github.com/woongzip1/UniverSR/archive/d8636623fe0c0704296239c1d3d3c5b911ecb2e0.zip",
+   "size": 429384,
+   "sha256": "",
+   "dest": "universr",
+   "prefix": "UniverSR-d8636623fe0c0704296239c1d3d3c5b911ecb2e0/",
+   "members": {
+    "LICENSE": "2e5bef1a3c216f25239d7dce7ca31d4c9e3199da9bd2be250e3a8475b6bde99b",
+    "universr/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universr/models/unet.py": "75bb3baa9a33cc0dbe690b9a8624b4025f77f034fcc0ba15d44f85e1c666b3d0",
+    "universr/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universr/utils/spectral_ops.py": "3060a88de283e2b1df0f298ce9822bea33cfb07b5e27adb93f81f9f6fc320003"
+   }
+  }
+ ]
+}

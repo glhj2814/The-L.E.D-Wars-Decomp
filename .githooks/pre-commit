@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit that holds anything of the game. Turn on once: git config core.hooksPath .githooks
+exec python tests/check_repo.py

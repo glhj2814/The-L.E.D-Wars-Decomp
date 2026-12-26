@@ -1,0 +1,8 @@
+set(GEN_SOURCES "${GEN}/imports.c" "${GEN}/table.c")
+math(EXPR last "${PARTS} - 1")
+foreach(i RANGE ${last})
+  if(i LESS 10)
+    set(i "0${i}")
+  endif()
+  list(APPEND GEN_SOURCES "${GEN}/code${i}.c")
+endforeach()
