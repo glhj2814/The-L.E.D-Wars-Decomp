@@ -1,7 +1,7 @@
 # The L.E.D. Wars HD Remaster (unofficial)
 
-*The L.E.D. Wars* is a real-time strategy game from 1997, developed by Larian Studios and published by Ionos. This is an HD remaster of it, made by
-fully decompiling the original PC game and recompiling it as a 64-bit program for
+*The L.E.D. Wars* is a real-time strategy game from 1997, developed by Larian Studios and published by Ionos. This is an HD remaster of it. The original PC
+game was decompiled for study, and its code is recompiled from your own copy as a 64-bit program for
 modern Windows, with the same missions, rules and speed, sharper pictures, and the problems of modern PCs fixed.
 
 **No game files are included. You need your own copy of the game.** The game's code is translated on your PC from your own `LED.exe`. The program you
