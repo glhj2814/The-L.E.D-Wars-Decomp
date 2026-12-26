@@ -333,7 +333,12 @@ The game program is made on your PC, from your own copy. You need:
 * Visual Studio 2022 with C++ (or its Build Tools). It brings CMake and Ninja with it.
 * Python 3.10 or newer, with the packages in `tools/recomp/requirements.txt`.
 
-Nothing is installed or downloaded for you. If something is missing, you are told what it is and where to get it.
+Except by the installer, and only if you agree there, nothing is installed or downloaded for you. If something is missing, you are told what it is and where to get it.
+
+### With the installer
+Download `ledwars-hd-remaster-setup.exe` from the [releases](https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases) and start it. It asks for the folder with your `LED.exe`, installs the launcher and makes
+the game. If Python or the C++ compiler is missing, it shows what it would download, from python.org and Microsoft, and does so only if you agree. The compiler needs several GB.
+The installer is not signed, so Windows may warn about an unknown publisher. Removing it in the Windows settings keeps your saves, your game folder, Python and the compiler.
 
 ### From the launcher
 1. Start `ledwars-launcher.exe` and choose your game folder on the Game page.
@@ -445,7 +450,6 @@ type the address of the host's PC. The lobby that follows is still a window of i
 This is an alpha, and more is coming soon:
 * **Your suggestions:** features and tweaks that players ask for. Post yours under Issues.
 * **Story updates:** War of Attrition has one long story, and updates will carry it on.
-* **A single installer** that sets up everything in one go, in place of installing the build tools yourself. You will still need your own copy of the game.
 * **Other platforms**, such as Linux and Steam Deck. Nothing is ready to try yet.
 * **A Vulkan renderer.** Not started. The game draws with Direct3D 11, Direct3D 12 or OpenGL today.
 * **War of Attrition online.** The mode is for one player for now. Network games run the original multiplayer maps.
