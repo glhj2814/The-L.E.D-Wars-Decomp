@@ -7,7 +7,7 @@ r = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '-z'], captu
 if r and r.returncode == 0: files = [f for f in r.stdout.decode('utf8').split('\0') if f and os.path.isfile(f)]
 else: files = [os.path.relpath(os.path.join(p, f), top) for p, ds, fs in os.walk(top) if not set(os.path.relpath(p, top).split(os.sep)) & {'build', '__pycache__', '.git', 'userdata'} for f in fs]
 if not files: sys.exit('no files found')
-KINDS = set('nsi ps1 c h py java md txt json yml cmake rc'.split()); NAMES = {'.gitignore', '.gitattributes', 'pre-commit', 'pre-push'}
+KINDS = set('nsi ps1 c h py java md txt json yml cmake rc svg'.split()); NAMES = {'.gitignore', '.gitattributes', 'pre-commit', 'pre-push'}
 game = {bytes.fromhex(l.split()[0]): 'a file of the game' for l in open('tests/game_hashes.txt') if l[:1] not in '#\n'}; pieces = {}
 def odd(b): return len(set(b)) > 9                     # not just zeros or a simple pattern
 def decoded(d):                                        # what long hex and base64 texts stand for

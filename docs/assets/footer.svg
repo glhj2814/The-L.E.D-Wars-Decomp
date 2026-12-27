@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 62" width="1000" height="62" role="img" aria-label="End Transmission">
+  <defs>
+    <linearGradient id="fMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6e5e4e"/>
+      <stop offset="30%" stop-color="#3c2b1e"/>
+      <stop offset="80%" stop-color="#2a1d13"/>
+      <stop offset="100%" stop-color="#170e08"/>
+    </linearGradient>
+    <linearGradient id="fGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132c10"/>
+      <stop offset="100%" stop-color="#081407"/>
+    </linearGradient>
+    <filter id="fRust" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08 0.14" numOctaves="3" seed="99" result="noise"/>
+      <feColorMatrix in="noise" type="matrix"
+        values="0.62 0 0 0 0.22
+                0 0.44 0 0 0.14
+                0 0 0.34 0 0.10
+                0 0 0 0 1" result="tinted"/>
+      <feBlend in="SourceGraphic" in2="tinted" mode="multiply" result="blended"/>
+      <feComposite in="blended" in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <rect x="1" y="4" width="998" height="54" rx="7" fill="url(#fMetal)" stroke="#160c06" stroke-width="2" filter="url(#fRust)"/>
+  <line x1="12" y1="6.5" x2="988" y2="6.5" stroke="#c8bcb0" stroke-width="1.2" opacity="0.4"/>
+  <!-- Left CRT phosphor-green monitor readout (LED01.PCX homage) -->
+  <rect x="18" y="13" width="182" height="36" rx="3" fill="url(#fGreen)" stroke="#5b4d3f" stroke-width="2"/>
+  <text x="30" y="28" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#8ce146">SYS://0x4C4544</text>
+  <text x="30" y="42" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" fill="#4fbf3a">TICK 19.6Hz :: OK</text>
+  <!-- Center end-transmission plate -->
+  <rect x="220" y="15" width="560" height="32" rx="4" fill="#090402" stroke="#5b4632" stroke-width="1.8"/>
+  <text x="500" y="36" text-anchor="middle" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="13.5" font-weight="700" letter-spacing="2.4" fill="#ff9e32">END TRANSMISSION  &#9642;  THANKS FOR PLAYING</text>
+  <!-- Right CRT readout -->
+  <rect x="800" y="13" width="182" height="36" rx="3" fill="url(#fGreen)" stroke="#5b4d3f" stroke-width="2"/>
+  <text x="814" y="28" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#8ce146">ASSETS: LOCAL ONLY</text>
+  <text x="814" y="42" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" fill="#ff5422">NO GAME FILES</text>
+</svg>
