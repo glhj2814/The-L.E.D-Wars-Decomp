@@ -283,8 +283,6 @@ Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-360
 
 All rights and credit for *The L.E.D. Wars* belong to its creators: **Larian Studios** (developer), **Ionos** (publisher), and **Arrakis N.V.** (copyright notice) — including Swen Vincke (project leader &amp; programming), Stefaan Decorte (editor programming), Piet Dierickx, Kurt Huyghe, Tom Hendrickx, Luc Pollet (artwork), and Kirill Pokrovsky (music). Full credits are inside the game.
 
-> **"Abandonware" has no legal meaning.** *The L.E.D. Wars* remains copyrighted by its owners. This repository contains **no** game executable, art, films, audio, music, or translated game code, and does not link to downloads. Do not attach game files or compiled `ledwars.exe` binaries to issues, PRs, or forks. **Rights holders:** open an issue for prompt action, or use GitHub's [DMCA process](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy).
-
 ### This Remaster
 
 Created by [**glhj2814**](https://github.com/glhj2814) with [Claude Code](https://claude.com/claude-code) using Ghidra, Capstone, Python, MSVC, CMake, and Ninja (and optionally 4x-SGI, 4x-FSDedither-Riven, UniverSR, and PyTorch). See [**LICENSE.md**](LICENSE.md) for every dependency and licence.
