@@ -1,27 +1,6 @@
 <div align="center">
 
-```text
-╔════════════════════════════════════════════════════════════════════════════╗
-║ ░▒▓ 0x4C4544 ▓▒░            TERMINAL :: V1.15b           ░▒▓ 1997-2026 ▓▒░ ║
-╠════════════════════════════════════════════════════════════════════════════╣
-║                                                                            ║
-║       ▀▀█▀▀ █  █ █▀▀                                                       ║
-║         █   █▀▀█ █▀▀  ┌───────┐   ┌───────┐   ┌───────┐                    ║
-║         █   █  █ █▄▄  │ █     │   │ █▀▀▀  │   │ █▀▀▄  │                    ║
-║                       │ █     │   │ █▀▀   │   │ █   █ │                    ║
-║                       │ █▄▄▄  │ █ │ █▄▄▄  │ █ │ █▄▄▀  │ █                  ║
-║                       └───────┘   └───────┘   └───────┘                    ║
-║                                                                            ║
-║                       ┌────────────────┐   █   █   ███   ████   ████       ║
-║                       │ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │   █ █ █  █   █  █   █  █          ║
-║                       │ ▒▒▒▒▒▒▒▒▒▒▒▒▒▒ │   █ █ █  █████  ████   ▀▀▀█       ║
-║                       └────────────────┘    █ █   █   █  █  █   ▄▄▄█       ║
-║                                                                            ║
-║            [▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮]   HD REMASTER  •  NATIVE x64           ║
-╠════════════════════════════════════════════════════════════════════════════╣
-║    UNOFFICIAL RECOMPILATION  •  D3D11 / D3D12 / OPENGL  •  ALPHA v0.1.0    ║
-╚════════════════════════════════════════════════════════════════════════════╝
-```
+<img src="docs/assets/banner.svg" alt="The L.E.D. Wars HD Remaster" width="100%">
 
 **An unofficial native 64-bit Windows HD remaster of *The L.E.D. Wars* (1997)**
 *by Larian Studios &amp; Ionos — decompiled for study, recompiled locally from your own copy.*
@@ -53,9 +32,7 @@
 ---
 
 <a id="what-we-built"></a>
-```text
-[ SYS.PANEL 01 ] ─────────────────────────────────── [▮▮▮▮▮▮▮▮▮▮▯▯] ── SUMMARY
-```
+<img src="docs/assets/panel_01.svg" alt="What We Built" width="100%">
 
 ## ▸ What We Built
 
@@ -104,9 +81,7 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 ---
 
 <a id="quick-start"></a>
-```text
-[ SYS.PANEL 02 ] ─────────────────────────────── [▮▮▮▮▮▮▮▮▮▮▮▮] ── QUICK START
-```
+<img src="docs/assets/panel_02.svg" alt="Quick Start" width="100%">
 
 ## ▸ Quick Start
 
@@ -160,9 +135,7 @@ Copy `ledwars.exe`, `ledwars.pdb`, `ledwars-launcher.exe`, `ledwars-smk.dll`, an
 ---
 
 <a id="war-of-attrition"></a>
-```text
-[ SYS.PANEL 03 ] ────────────────────────── [▮▮▮▮▮▮▮▮▮▮▯▯] ── WAR OF ATTRITION
-```
+<img src="docs/assets/panel_03.svg" alt="War of Attrition" width="100%">
 
 ## ▸ War of Attrition
 
@@ -204,9 +177,7 @@ Set roughly **20 years after the campaign**, LED U.S. has fractured into ten com
 ---
 
 <a id="graphics-audio"></a>
-```text
-[ SYS.PANEL 04 ] ────────────────────────── [▮▮▮▮▮▮▮▮▮▯▯▯] ── GRAPHICS & AUDIO
-```
+<img src="docs/assets/panel_04.svg" alt="Graphics & Audio" width="100%">
 
 ## ▸ Graphics &amp; Audio
 
@@ -237,9 +208,7 @@ Set roughly **20 years after the campaign**, LED U.S. has fractured into ten com
 ---
 
 <a id="how-it-works"></a>
-```text
-[ SYS.PANEL 05 ] ────────────────────────────── [▮▮▮▮▮▮▮▮▮▮▯▯] ── ARCHITECTURE
-```
+<img src="docs/assets/panel_05.svg" alt="How It Works" width="100%">
 
 ## ▸ How It Works
 
@@ -283,9 +252,7 @@ Crash reports are written to `userdata\crashes` (last 20 kept; keep `ledwars.pdb
 ---
 
 <a id="status-benchmarks"></a>
-```text
-[ SYS.PANEL 06 ] ────────────────────── [▮▮▮▮▮▮▮▯▯▯▯▯] ── BENCHMARKS & ROADMAP
-```
+<img src="docs/assets/panel_06.svg" alt="Benchmarks & Roadmap" width="100%">
 
 ## ▸ Status &amp; Benchmarks
 
@@ -308,9 +275,7 @@ Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-360
 ---
 
 <a id="legal-credits"></a>
-```text
-[ SYS.PANEL 07 ] ─────────────────────────── [▮▮▮▮▮▮▮▮▮▮▮▮] ── LEGAL & CREDITS
-```
+<img src="docs/assets/panel_07.svg" alt="Legal & Credits" width="100%">
 
 ## ▸ Legal &amp; Credits
 
@@ -327,7 +292,5 @@ Created by [**glhj2814**](https://github.com/glhj2814) with [Claude Code](https:
 The project's own source code is released under the **MIT License** — this does **not** cover the original game or any `ledwars.exe` built from it.
 
 <div align="center">
-
-`[ END TRANSMISSION :: 0x4C4544 :: THANKS FOR PLAYING ]`
-
+  <img src="docs/assets/footer.svg" alt="End Transmission" width="100%">
 </div>

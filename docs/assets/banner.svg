@@ -1,0 +1,311 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="The L.E.D. Wars HD Remaster">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="66%">
+      <stop offset="0%" stop-color="#5c1b03"/>
+      <stop offset="36%" stop-color="#2c0b02"/>
+      <stop offset="72%" stop-color="#110401"/>
+      <stop offset="100%" stop-color="#050201"/>
+    </radialGradient>
+
+    <radialGradient id="fireAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffaa22" stop-opacity="0.72"/>
+      <stop offset="38%" stop-color="#eb4800" stop-opacity="0.34"/>
+      <stop offset="72%" stop-color="#7c1200" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="moltenText" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a81002"/>
+      <stop offset="30%" stop-color="#eb4600"/>
+      <stop offset="64%" stop-color="#ff9914"/>
+      <stop offset="86%" stop-color="#ffe270"/>
+      <stop offset="100%" stop-color="#fffce8"/>
+    </linearGradient>
+
+    <linearGradient id="warsFire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#860c04"/>
+      <stop offset="36%" stop-color="#c91f08"/>
+      <stop offset="72%" stop-color="#f25e08"/>
+      <stop offset="100%" stop-color="#ffc857"/>
+    </linearGradient>
+
+    <linearGradient id="emberBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b81c04"/>
+      <stop offset="18%" stop-color="#ff5a08"/>
+      <stop offset="50%" stop-color="#ffd86a"/>
+      <stop offset="82%" stop-color="#ff5408"/>
+      <stop offset="100%" stop-color="#a81804"/>
+    </linearGradient>
+
+    <linearGradient id="sweepRay" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff4800" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#ff8a18" stop-opacity="0.52"/>
+      <stop offset="50%" stop-color="#fff3b8" stop-opacity="0.72"/>
+      <stop offset="72%" stop-color="#ff7a14" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ff4800" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="metalPlate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a89888"/>
+      <stop offset="28%" stop-color="#765c45"/>
+      <stop offset="58%" stop-color="#533d2b"/>
+      <stop offset="86%" stop-color="#725f4e"/>
+      <stop offset="100%" stop-color="#382518"/>
+    </linearGradient>
+
+    <linearGradient id="recessed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#220c05"/>
+      <stop offset="52%" stop-color="#0d0402"/>
+      <stop offset="100%" stop-color="#2b1106"/>
+    </linearGradient>
+
+    <linearGradient id="ledCyan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00529e"/>
+      <stop offset="38%" stop-color="#00b4ff"/>
+      <stop offset="72%" stop-color="#78e0ff"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+
+    <linearGradient id="frameMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b7d6e"/>
+      <stop offset="25%" stop-color="#4e3824"/>
+      <stop offset="50%" stop-color="#2a1c12"/>
+      <stop offset="75%" stop-color="#5d4228"/>
+      <stop offset="100%" stop-color="#827060"/>
+    </linearGradient>
+
+    <filter id="rustTex" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065 0.11" numOctaves="4" seed="14" result="noise"/>
+      <feColorMatrix in="noise" type="matrix"
+        values="0.62 0 0 0 0.22
+                0 0.44 0 0 0.14
+                0 0 0.34 0 0.10
+                0 0 0 0 1" result="tinted"/>
+      <feBlend in="SourceGraphic" in2="tinted" mode="multiply" result="blended"/>
+      <feComposite in="blended" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <filter id="fireBloom" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="5.5" result="b1"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.0" result="b2"/>
+      <feMerge>
+        <feMergeNode in="b1"/>
+        <feMergeNode in="b2"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="#000000" opacity="0.20"/>
+    </pattern>
+
+    <clipPath id="frameClip">
+      <rect x="0" y="0" width="1200" height="420" rx="8"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frameClip)">
+    <!-- 1. Base obsidian-ember gradient -->
+    <rect width="1200" height="420" fill="url(#bgGlow)"/>
+
+    <!-- 2. Full-bleed glowing orange hex/alphanumeric matrix (TITLE.PCX homage) -->
+    <g><text x="-6" y="16.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.12">A7F+H7%U6M9Z9ZWEKPS##T5SB5GF%T8P#B6ZNWS=U%T20YWZNF=P2+RHS$9YJFW=HU%$%XL9K#375GSZ=Y1SKMHXJ1H-L1=FJH4B%SV0/M=9M8+YD197H78344R8CLAS0$S+ND#LY$</text><text x="-2" y="30.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.12">/K5+6GN8N7$LD%D6/SKGABH30-NHK22+E4R%EY-%GB2/J8G8FP5PL594PFAJ-28$4L7H3$EYEHWGRP%82DE-=UGNS7WFND1W-Y07L=E/%RP/D258U0TGSY0UUNCWHHS9$-URBU/0=+</text><text x="2" y="44.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.13">Z2KEH6S-MY7K-AZUTL2P63P8Y%6BRVH7+N17EJZRG2CD5UT/PY1X81W2-3XDM$AJZNF1$SFCN8ABA8#LB8N7FJTAM0ZFXV+W$G5BG29K%2J3/BG727/2UAHF-NY-0HHELHK$KEBA#7</text><text x="-6" y="58.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.13">0DY//D75WA+NVDWE9M=13%TW7+KF94GKRW=JVBD%53=F+UTYV8BAP=AZL=T+896VL/#XXRENL6UF#5D22CK$9UXHK9PU7K7PLHVHJTUNT3CC/V-D#7=GGL8#8871WHW1BZUXFETJBZ</text><text x="-2" y="72.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.13">MDT91LE6S6BTEYACW9VWW24Y$$TDWZMGGRWZHM4WFNJPPSNW4BAHT8/1ZPDTB9Y6++$XDM5S2=S8JYV7#L596=2#KD75=0PX%R1AKPLZDRK/-$2ZPJ43%WP53P542YN0MG-D$#=XTE</text><text x="2" y="87.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.32">A$%07+MJA06E6%#FHVCN6ULEF1WF=B9+D9B5#+=FZD+%DX6Z4PRGD2W/VVNFAL#6+D+BYDBN#KUDXEKFMC0D4YA//#SR18NU+U$DG1G+22GE$TRB2%WX$M=WA3MX/4/+KC6$VC41YA</text><text x="-6" y="101.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.35">E5Y9SF#Y/2PS0U3V#B5SBS4YHN%5TBN-WJP/C%R9RXV/2D4K05K0YB8BKT61L32G%URR1FK=J01K/7$5MJ$BCVUM-LE6RK7+LEW9BR2%8MJ+/7NCHYVAHL68LG1UT6YSR1%G2DKYHP</text><text x="-2" y="115.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.35">HY7$2/1U21RFTZSFKP#J0Z5G=HZYMN6UUVM79=03=V#1WS9NGEHPB75L6+S0BA$NELGWH-$JV#J1+#=RAG-UX8P9-M63/GGBFK8ECF=KKAF%W8R2=87S0+5T#3=EHYHU/Y1GZP$=%H</text><text x="2" y="129.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.31">$KR#6BL28G#EVRS=F886EHSA09+U-$5B9ZSU1%YX6JBX%T4SGWV6$M58/DNZXNAHNTG4$TGW09SGR4+FWKZ5CKP6UA$MRTGE-J6$BHS4K=UD8=A$EB/PSWL$E8PTEPFBV=J%ZV44J2</text><text x="-6" y="143.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.31">N%8S5MG+5XM+M#/%S%NY3$WRHB$7SVRS#BA0UB7V4P9R=+7R29EM-=0=L$RC1C3TUZWBL42ED0TCNZ9DUGBSXL+CKH4M9TSNB+RDVBR6LEE44#EJ0-ZXX$C6X9FHWR675/HYLK1L7=</text><text x="-2" y="158.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.35">9N/J/T6NR$AZ3P/HMF9+JPEMG55R95NLE=L5#EJG%U#918GYJNMK0R0%VS5J1%E=E2Z7WNHVM=ABETVP2PS4BXLU9DU8KPRN3GM-41H=A%8VN#982HWSEZ-P/N/0+L3$Z2M22=+3RH</text><text x="2" y="172.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.35">1#JH7UFKHGP$-E0KT8$N6447TTP-54CPF+5WK+C5M6ZT#RD-=MFCYN#B7D4ZU%VV5#8/F4G=4%A3UKT3X2+W6Y%NF0D%+W$#C0XFH3XYNMUPYVZ=%C/+KM+CP8UGP237#HL8-$UJNX</text><text x="-6" y="186.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.45">FXT767V9J/L9KP1715=25+39A+00V#X=B7JJ-V5=KAAVB#5XN=WZ1P=ZBFP9JP24$=RJMLJHEPA+RSKT7L+FU26CVH$93DRTW-WYEC7+KBV4SC544-NVEP8GTG5X019XR/-/##MSNW</text><text x="-2" y="200.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.45">JJNF0$DS/9LFGAVB%VYYNTH4C60H3FTY%#EV8CKGA-R14NWE7YY=F01L$AVW3=DB4WL4R+7JZA-9L-SWLCM-2U5UV58PHR8VP67B4UFTP1YNB6AWPL1W%FV8Y84X-BNHK1#+FCVA$6</text><text x="2" y="214.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.46">CHG0%#GXSHZK+B55-$+1%A===6HJ+7M0%VVYN926+MMWT5+3B/SYWEM-NN/ZLJ=2U8$NFUMYPSNHJ39S=04LS==729FWEWMXH=D8%SGJ-F7W6J2AW3+47PSXY%VPY4=TH10+GZ0K04</text><text x="-6" y="229.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.42">RU-9RA-==DV3XLKXCE%EX3YSTMM59$7M2S-F3$D0LUT8H4$=EU=UF5S$TJPTL%2KWT$$E04RP0#+#9DMMN16RY+#85Z4GRSY7#86801#$SX+=30ZR=2D2B1XN9HS5FCJPZMLPZT2Y-</text><text x="-2" y="243.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.35">4F4=EJTF%PFKW0W=3P3FNYYA%=SWK8D$N--C7P9M40M5B6D%X3#HL4XKV29NDRJ0V3E+LJKR48UJ8621ZD5XM/V1EMA8MZ8D-U5ZBM3LE5JB7HS-W%LGW%VGZ0NTZ#6R8#7F4/70D$</text><text x="2" y="257.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.42">87UXV998595JX$2NGFVUJB2=-R8Y#BR3511F46D8LX1P=3WBG#XN5T%2XWRF$8UVMVWMC-22ZYBVGG+8=PSA8RE$ZBV5ALWHN1YERF9%3LVT=EU%ZKEFH/7FB5NCK/RXK/TNL%HWZ$</text><text x="-6" y="271.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.31">LHWBSP5XX=D#-DP%-257RK309NB5VK87ZWF2GBZ#4P4W6T+1B=DZJX=17+4BLKLS/3JW9K024XV4SL7GPYBY7+G66C4$#V0YLB1$FC=28NRDDA/EP/HKDJ45+J#AZ+M%9JYSBLL%MD</text><text x="-2" y="285.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.32">J=9MY6%TXS2PU0DAU0=R33K-5SV#J-5$3AZRGHT6R341L=R0N=/SNJE$C%M/GTM0T-$+9PS7=C1M#UK7CNGJ6RUXD4$U1/+B%MDPB8ZBHZ-C#22BCAB1DLYJ$VJW92%FR225LENRN6</text><text x="2" y="300.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.36">Y7VH35T91=ZTX8/2NDW9HGFG7/8/4%T84K-4A5LFN+WVYRNFL0-E=6#=40PX+%60JRWJ+4AD8JGLM0-VR1P0W4X7P77-XD6MJWSYWDSRWVG0-7YFCW7H-SP2#GC-#WM43DB#%ZSFEZ</text><text x="-6" y="314.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.31">GJH=P+-2R+%588ZLX7%V/D0N-8SBU+C0BXG8SG/JYH7EPEK5M1$=-Y/4BV0N7VA34Y5R7R#KH$YZ/YR53SXEK9X4NNV1Y35W$/JN0%-EZN=9/J1P38M10#3F0EJ7%F6JP8+G0YN=8/</text><text x="-2" y="328.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.32">VSV=RBDFCHY7UC25%9MBGGE6D/W8H/YT/#RE4S$L++4MKAKCDT#45G2AW9#D$2+0EEN4$FKN56$5K1Y#=F4DXD+192B-HH-L5+BM71L91K07RRC8/RYU-UA=B/95EH9T/094S080#4</text><text x="2" y="342.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.15">F5$RD9T-H4F7S9ZM+M=AT#DBKF6/+S4KKGAASZ2ANMH1B=N$F%5#FS8M+8DR5Z/X4BF3SXV7S%2UPHZVV4T6NDKEX=H%M34%5X/40LS0Z1/2VXBR5PHWYCWZWK$9JAP17D0AFKJ6D2</text><text x="-6" y="356.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff6e1a" opacity="0.16">0D$W$GD2JHV-WBFJ350CSMPEJJKNGF+9C$+Y6WH0X7N7WB=8+D%BJVN$ZT7NXVWF8BY8FCW5+$SR5LUNN0/X$$Z%Z+GF$XZ2GJ-FHC/U/M#PZY8M$BZ-D8DM3D6D66ZNC96+-CBSXA</text><text x="-2" y="371.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.14">$5%K=FSZAR75$=MPK%N#$BNSG7E%RA=1SAKJ0GW9K6MY2WBL+3E90T=D/Y/$65G53W7C8RY375EU5L%%F1G5F5WL+KPRHDM9KFH78P+LG-BNL$RV-R6N=V6ZF5Z%83PNATJ1U=J-YR</text><text x="2" y="385.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#d94606" opacity="0.11">J4PN+KD1R+86M/XCGKZCWD0T7W005SYSUFW7#S3K1YWFCP9EKWR8K$TTF9W4MF3A%ZKTE1EU+SDXPUD+54739$11=Y+XY+#-XKY3P+5CABYPNMK$C/U6%3YVHK21=YEHEPDSHW8/F0</text><text x="-6" y="399.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#9e2602" opacity="0.10">S7=E=1TGVE+PT9A8G6#7N0=EETDM56Y1D+L48$X52KC74V01X$8==C7L4YMEUE3A%XBF8A6JB/N$G5B1GK4EN0VG9#TFW909-WDMM01R175ZKH8VFDCFT45$4E-=VEGNDW/%VJC%L9</text></g>
+    <g filter="url(#softGlow)"><text x="47.1" y="158.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.45">7F5F</text><text x="527.0" y="279.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.55">15871</text><text x="725.4" y="208.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.46">4C1C</text><text x="469.7" y="86.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.38">8698B4</text><text x="1120.5" y="203.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.45">DD80550D</text><text x="193.5" y="133.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.52">FC603234</text><text x="255.2" y="256.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.34">CA7</text><text x="149.7" y="174.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.33">2EC71F9B</text><text x="571.8" y="265.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.35">CBCF82</text><text x="173.8" y="130.1" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.45">BC2</text><text x="624.9" y="87.7" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.58">715DD</text><text x="304.1" y="66.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.36">D189</text><text x="437.1" y="116.4" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.27">35E42</text><text x="718.2" y="217.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.56">BAABF</text><text x="870.9" y="239.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.36">AD684CF</text><text x="118.4" y="337.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.37">CA739755</text><text x="201.1" y="348.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.56">9B1</text><text x="172.8" y="349.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.42">707197</text><text x="320.2" y="312.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.41">5537</text><text x="839.5" y="286.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.54">70B83C63</text><text x="248.0" y="312.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.27">93AD769</text><text x="96.1" y="101.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.48">ADBEC3</text><text x="674.5" y="88.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.31">A224A</text><text x="74.5" y="278.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.48">F59BC83B</text><text x="467.5" y="50.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.52">EFA5</text><text x="556.4" y="286.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.40">06845A</text><text x="39.0" y="130.7" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.35">378EA</text><text x="409.6" y="335.1" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.39">D8A5A441</text><text x="806.6" y="261.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.26">DB4B</text><text x="417.0" y="212.1" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.39">232</text><text x="89.9" y="217.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.45">0B579</text><text x="932.9" y="128.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.37">4D8319B</text><text x="376.3" y="171.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.32">0F3B04D</text><text x="141.7" y="282.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.27">154A8A94</text><text x="805.4" y="158.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.50">C7F7EE1</text><text x="754.8" y="341.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.34">AF4C</text><text x="725.9" y="108.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.29">1D0CCAD</text><text x="1048.4" y="62.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.39">B7D</text><text x="415.3" y="103.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.30">94959F</text><text x="36.3" y="63.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.29">F34</text><text x="633.9" y="192.7" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.46">CC7</text><text x="785.9" y="239.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.40">A9396AF</text><text x="1081.6" y="291.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.52">9431</text><text x="79.0" y="275.3" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.27">F265063</text><text x="426.3" y="276.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.25">752C2</text><text x="594.3" y="100.2" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.29">DF5</text><text x="642.2" y="210.1" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.43">25BC249B</text><text x="311.3" y="144.5" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.44">907A59</text><text x="854.7" y="320.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.41">55345</text><text x="974.1" y="39.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.29">79BE89</text><text x="946.9" y="72.7" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.41">BE35</text><text x="206.8" y="183.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffb436" opacity="0.31">92905FF0</text><text x="284.7" y="223.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.45">B1666</text><text x="684.9" y="328.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.56">750862C0</text><text x="1039.3" y="290.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.32">4A8D5DE</text><text x="996.0" y="221.0" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.48">317</text><text x="498.7" y="167.8" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.32">B83E</text><text x="90.2" y="79.9" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ffd25c" opacity="0.51">03D7D</text><text x="1037.4" y="277.1" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff7a14" opacity="0.45">1BC8C6A</text><text x="736.5" y="285.6" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="11.5" font-weight="700" letter-spacing="2.4" fill="#ff5208" opacity="0.45">D7C5</text></g>
+
+    <!-- 3. Sweeping molten energy beams behind logo lockup -->
+    <ellipse cx="600" cy="196" rx="460" ry="165" fill="url(#fireAura)"/>
+    <rect x="40" y="172" width="1120" height="46" fill="url(#sweepRay)" opacity="0.40" filter="url(#softGlow)"/>
+    <rect x="120" y="191" width="960" height="8" fill="url(#sweepRay)" opacity="0.65"/>
+
+    <!-- 4. Tactical corner reticle brackets -->
+    <g stroke="#ff8a28" stroke-width="1.6" fill="none" opacity="0.52">
+      <path d="M 22,54 V 22 H 58"/>
+      <path d="M 1178,54 V 22 H 1142"/>
+      <path d="M 22,330 V 358 H 58"/>
+      <path d="M 1178,330 V 358 H 1142"/>
+    </g>
+    <text x="68" y="34" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#ff9c38" opacity="0.72">SYS://V1.15b :: RECOMP</text>
+    <text x="1132" y="34" text-anchor="end" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#8ce146" opacity="0.72">1997 &#9656; 2026</text>
+
+    <!-- 5. Flanking industrial steel deck plates -->
+    <g><polygon points="-4,286 230,278 208,300 -4,308" fill="#3f2d20" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="0" y1="287" x2="224" y2="279" stroke="#ff7a18" stroke-width="1.3" opacity="0.46"/><polygon points="-4,310 194,302 172,324 -4,332" fill="#312217" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="0" y1="311" x2="188" y2="303" stroke="#ff7a18" stroke-width="1.3" opacity="0.38"/><polygon points="-4,334 158,326 136,348 -4,356" fill="#3f2d20" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="0" y1="335" x2="152" y2="327" stroke="#ff7a18" stroke-width="1.3" opacity="0.30"/><polygon points="-4,358 122,350 100,372 -4,380" fill="#312217" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="0" y1="359" x2="116" y2="351" stroke="#ff7a18" stroke-width="1.3" opacity="0.22"/><polygon points="1204,286 970,278 992,300 1204,308" fill="#3f2d20" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="1200" y1="287" x2="976" y2="279" stroke="#ff7a18" stroke-width="1.3" opacity="0.46"/><polygon points="1204,310 1006,302 1028,324 1204,332" fill="#312217" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="1200" y1="311" x2="1012" y2="303" stroke="#ff7a18" stroke-width="1.3" opacity="0.38"/><polygon points="1204,334 1042,326 1064,348 1204,356" fill="#3f2d20" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="1200" y1="335" x2="1048" y2="327" stroke="#ff7a18" stroke-width="1.3" opacity="0.30"/><polygon points="1204,358 1078,350 1100,372 1204,380" fill="#312217" stroke="#140904" stroke-width="1.5" filter="url(#rustTex)" opacity="0.82"/><line x1="1200" y1="359" x2="1084" y2="351" stroke="#ff7a18" stroke-width="1.3" opacity="0.22"/></g>
+
+    <!-- 6. Monumental THE L.E.D. WARS steel plates & molten typography -->
+    <g>
+      <rect x="252" y="274" width="344" height="80" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="246" y="266" width="344" height="80" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="246,266 590,266 580,276 256,276" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="246,266 256,276 256,336 246,346" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="246,346 256,336 580,336 590,346" fill="#140803" opacity="0.78"/>
+  <polygon points="590,266 590,346 580,336 580,276" fill="#0f0602" opacity="0.82"/>
+  <rect x="247" y="267" width="342" height="78" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="249" y1="268" x2="390.5" y2="268" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="256" y="276" width="324" height="60" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="257" y="277" width="322" height="58" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <circle cx="252.2" cy="272.2" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="251.5" cy="271.5" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="583.8" cy="272.2" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="583.1" cy="271.5" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="252.2" cy="339.8" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="251.5" cy="339.1" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="583.8" cy="339.8" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="583.1" cy="339.1" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <rect x="252" y="108" width="148" height="148" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="246" y="100" width="148" height="148" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="246,100 394,100 382,112 258,112" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="246,100 258,112 258,236 246,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="246,248 258,236 382,236 394,248" fill="#140803" opacity="0.78"/>
+  <polygon points="394,100 394,248 382,236 382,112" fill="#0f0602" opacity="0.82"/>
+  <rect x="247" y="101" width="146" height="146" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="249" y1="102" x2="308.2" y2="102" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="258" y="112" width="124" height="124" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="259" y="113" width="122" height="122" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <circle cx="253.4" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="252.7" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="386.6" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="385.9" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="253.4" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="252.7" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="386.6" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="385.9" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <rect x="408" y="200" width="32" height="56" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="402" y="192" width="32" height="56" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="402,192 434,192 429,197 407,197" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="402,192 407,197 407,243 402,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="402,248 407,243 429,243 434,248" fill="#140803" opacity="0.78"/>
+  <polygon points="434,192 434,248 429,243 429,197" fill="#0f0602" opacity="0.82"/>
+  <rect x="403" y="193" width="30" height="54" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="405" y1="194" x2="415.4" y2="194" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="407" y="197" width="22" height="46" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="408" y="198" width="20" height="44" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <rect x="448" y="108" width="148" height="148" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="442" y="100" width="148" height="148" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="442,100 590,100 578,112 454,112" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="442,100 454,112 454,236 442,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="442,248 454,236 578,236 590,248" fill="#140803" opacity="0.78"/>
+  <polygon points="590,100 590,248 578,236 578,112" fill="#0f0602" opacity="0.82"/>
+  <rect x="443" y="101" width="146" height="146" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="445" y1="102" x2="504.2" y2="102" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="454" y="112" width="124" height="124" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="455" y="113" width="122" height="122" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <circle cx="449.4" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="448.7" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="582.6" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="581.9" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="449.4" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="448.7" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="582.6" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="581.9" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <rect x="604" y="200" width="32" height="56" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="598" y="192" width="32" height="56" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="598,192 630,192 625,197 603,197" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="598,192 603,197 603,243 598,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="598,248 603,243 625,243 630,248" fill="#140803" opacity="0.78"/>
+  <polygon points="630,192 630,248 625,243 625,197" fill="#0f0602" opacity="0.82"/>
+  <rect x="599" y="193" width="30" height="54" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="601" y1="194" x2="611.4" y2="194" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="603" y="197" width="22" height="46" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="604" y="198" width="20" height="44" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <rect x="644" y="108" width="148" height="148" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="638" y="100" width="148" height="148" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="638,100 786,100 774,112 650,112" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="638,100 650,112 650,236 638,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="638,248 650,236 774,236 786,248" fill="#140803" opacity="0.78"/>
+  <polygon points="786,100 786,248 774,236 774,112" fill="#0f0602" opacity="0.82"/>
+  <rect x="639" y="101" width="146" height="146" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="641" y1="102" x2="700.2" y2="102" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="650" y="112" width="124" height="124" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="651" y="113" width="122" height="122" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+  <circle cx="645.4" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="644.7" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="778.6" cy="107.4" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="777.9" cy="106.7" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="645.4" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="644.7" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <circle cx="778.6" cy="240.6" r="2.8" fill="#1e130c" stroke="#8c7a69" stroke-width="0.9"/>
+  <circle cx="777.9" cy="239.9" r="1.0" fill="#e6ddd2" opacity="0.78"/>
+  <rect x="800" y="200" width="32" height="56" rx="3" fill="#040100" opacity="0.86"/>
+  <rect x="794" y="192" width="32" height="56" rx="2" fill="url(#metalPlate)" filter="url(#rustTex)"/>
+  <polygon points="794,192 826,192 821,197 799,197" fill="#e6ddd2" opacity="0.34"/>
+  <polygon points="794,192 799,197 799,243 794,248" fill="#d8cbba" opacity="0.26"/>
+  <polygon points="794,248 799,243 821,243 826,248" fill="#140803" opacity="0.78"/>
+  <polygon points="826,192 826,248 821,243 821,197" fill="#0f0602" opacity="0.82"/>
+  <rect x="795" y="193" width="30" height="54" rx="2" fill="none" stroke="#5e3015" stroke-width="1.6" opacity="0.72"/>
+  <line x1="797" y1="194" x2="807.4" y2="194" stroke="#f2e8dc" stroke-width="1" opacity="0.45"/>
+  <rect x="799" y="197" width="22" height="46" rx="1.5" fill="url(#recessed)" stroke="#0c0502" stroke-width="2.2"/>
+  <rect x="800" y="198" width="20" height="44" fill="none" stroke="#ff5a0c" stroke-width="1" opacity="0.34"/>
+
+      <!-- Molten glowing dots inside the 3 small riveted plates -->
+      <rect x="410" y="210" width="16" height="20" rx="1.2" fill="url(#moltenText)" filter="url(#fireBloom)"/>
+      <rect x="606" y="210" width="16" height="20" rx="1.2" fill="url(#moltenText)" filter="url(#fireBloom)"/>
+      <rect x="802" y="210" width="16" height="20" rx="1.2" fill="url(#moltenText)" filter="url(#fireBloom)"/>
+
+      <!-- Glowing L, E, D vector glyphs -->
+      <g filter="url(#fireBloom)">
+        <path d="M 277,124 H 308 V 194 H 365 V 222 H 277 Z" fill="url(#moltenText)" stroke="#fff4cc" stroke-width="1.3"/>
+        <path d="M 471,124 H 561 V 149 H 502 V 162 H 550 V 185 H 502 V 197 H 561 V 222 H 471 Z" fill="url(#moltenText)" stroke="#fff4cc" stroke-width="1.3"/>
+        <path d="M 667,124 H 724 L 757,149 V 197 L 724,222 H 667 Z M 698,149 V 197 H 717 L 728,187 V 159 L 717,149 Z" fill-rule="evenodd" fill="url(#moltenText)" stroke="#fff4cc" stroke-width="1.3"/>
+      </g>
+      <path d="M 277,124 H 308 V 194 H 365 V 222 H 277 Z" fill="none" stroke="#ffdca2" stroke-width="1.0" opacity="0.72"/>
+      <path d="M 471,124 H 561 V 149 H 502 V 162 H 550 V 185 H 502 V 197 H 561 V 222 H 471 Z" fill="none" stroke="#ffdca2" stroke-width="1.0" opacity="0.72"/>
+      <path d="M 667,124 H 724 L 757,149 V 197 L 724,222 H 667 Z M 698,149 V 197 H 717 L 728,187 V 159 L 717,149 Z" fill-rule="evenodd" fill="none" stroke="#ffdca2" stroke-width="1.0" opacity="0.72"/>
+
+      <!-- Horizontal glowing molten ember bar beneath L. E. -->
+      <rect x="268" y="291" width="300" height="30" rx="2" fill="#2c0700"/>
+      <rect x="272" y="296" width="292" height="20" rx="2" fill="url(#emberBar)" filter="url(#fireBloom)"/>
+      <rect x="282" y="303" width="272" height="5.5" rx="2" fill="#fff8d6" opacity="0.90"/>
+
+      <!-- THE perched above L plate -->
+      <g filter="url(#fireBloom)">
+        <path d="M 298,42 H 350 V 54 H 331 V 94 H 317 V 54 H 298 Z M 359,42 H 373 V 63 H 397 V 42 H 411 V 94 H 397 V 74 H 373 V 94 H 359 Z M 422,42 H 468 V 53 H 436 V 63 H 464 V 73 H 436 V 83 H 468 V 94 H 422 Z" fill="#210903" stroke="#eb4600" stroke-width="4.5" stroke-linejoin="round"/>
+      </g>
+      <path d="M 298,42 H 350 V 54 H 331 V 94 H 317 V 54 H 298 Z M 359,42 H 373 V 63 H 397 V 42 H 411 V 94 H 397 V 74 H 373 V 94 H 359 Z M 422,42 H 468 V 53 H 436 V 63 H 464 V 73 H 436 V 83 H 468 V 94 H 422 Z" fill="url(#moltenText)" stroke="#ffe8c2" stroke-width="1.3" stroke-linejoin="round"/>
+
+      <!-- WARS bold beveled crimson-fire lettering beneath D. plate -->
+      <g filter="url(#fireBloom)">
+        <path d="M 616,270 H 635 L 646,321 L 657,284 H 672 L 683,321 L 694,270 H 713 L 695,346 H 673 L 664,313 L 655,346 H 634 Z M 732,270 H 772 L 792,346 H 770 L 765,328 H 738 L 733,346 H 711 Z M 752,288 L 742,313 H 762 Z M 802,270 H 857 L 871,284 V 305 L 857,317 L 873,346 H 850 L 838,319 H 822 V 346 H 802 Z M 822,284 V 305 H 846 L 852,300 V 289 L 846,284 Z M 894,270 H 944 V 285 H 904 L 900,290 V 297 L 905,300 H 935 L 946,311 V 333 L 933,346 H 881 V 331 H 923 L 927,326 V 319 L 923,315 H 892 L 881,303 V 283 Z" fill-rule="evenodd" fill="#180502" stroke="#d93806" stroke-width="5.5" stroke-linejoin="round"/>
+      </g>
+      <path d="M 616,270 H 635 L 646,321 L 657,284 H 672 L 683,321 L 694,270 H 713 L 695,346 H 673 L 664,313 L 655,346 H 634 Z M 732,270 H 772 L 792,346 H 770 L 765,328 H 738 L 733,346 H 711 Z M 752,288 L 742,313 H 762 Z M 802,270 H 857 L 871,284 V 305 L 857,317 L 873,346 H 850 L 838,319 H 822 V 346 H 802 Z M 822,284 V 305 H 846 L 852,300 V 289 L 846,284 Z M 894,270 H 944 V 285 H 904 L 900,290 V 297 L 905,300 H 935 L 946,311 V 333 L 933,346 H 881 V 331 H 923 L 927,326 V 319 L 923,315 H 892 L 881,303 V 283 Z" fill-rule="evenodd" fill="url(#warsFire)" stroke="#ded5cc" stroke-width="1.9" stroke-linejoin="round"/>
+    </g>
+
+    <!-- 7. Drifting ember sparks -->
+    <g filter="url(#fireBloom)"><circle cx="246.5" cy="220.0" r="1.8" fill="#ff5208" opacity="0.95"/><circle cx="865.7" cy="198.4" r="1.6" fill="#ffb838" opacity="0.70"/><circle cx="689.1" cy="125.2" r="1.1" fill="#ffb838" opacity="0.55"/><circle cx="554.6" cy="226.0" r="1.5" fill="#ff8418" opacity="0.78"/><circle cx="127.5" cy="128.9" r="1.4" fill="#ff5208" opacity="0.77"/><circle cx="528.7" cy="253.2" r="2.0" fill="#ff8418" opacity="0.83"/><circle cx="152.4" cy="99.5" r="1.8" fill="#ff5208" opacity="0.58"/><circle cx="877.9" cy="128.8" r="1.7" fill="#ffb838" opacity="0.73"/><circle cx="436.4" cy="150.3" r="2.0" fill="#ff5208" opacity="0.90"/><circle cx="526.2" cy="167.7" r="1.9" fill="#ffe48c" opacity="0.84"/><circle cx="850.7" cy="79.7" r="2.4" fill="#ffe48c" opacity="0.60"/><circle cx="339.8" cy="145.7" r="2.4" fill="#ff8418" opacity="0.61"/><circle cx="148.0" cy="241.6" r="2.1" fill="#ffb838" opacity="0.85"/><circle cx="791.2" cy="159.7" r="1.4" fill="#ffb838" opacity="0.60"/><circle cx="502.6" cy="343.5" r="1.2" fill="#ff5208" opacity="0.78"/><circle cx="566.8" cy="293.9" r="2.2" fill="#ffb838" opacity="0.80"/><circle cx="783.8" cy="156.9" r="2.5" fill="#ff5208" opacity="0.82"/><circle cx="1058.6" cy="128.9" r="2.2" fill="#ffb838" opacity="0.82"/><circle cx="222.9" cy="73.7" r="1.8" fill="#ff5208" opacity="0.92"/><circle cx="800.0" cy="158.5" r="1.1" fill="#ff5208" opacity="0.63"/><circle cx="388.5" cy="146.5" r="1.1" fill="#ffe48c" opacity="0.94"/><circle cx="575.7" cy="320.4" r="2.0" fill="#ff8418" opacity="0.77"/><circle cx="281.2" cy="177.1" r="2.0" fill="#ff5208" opacity="0.74"/><circle cx="1046.5" cy="41.8" r="2.0" fill="#ff5208" opacity="0.88"/></g>
+
+    <!-- 8. Bottom bunker telemetry bar (OPTIONS.PCX + LED01.PCX style) -->
+    <rect x="0" y="370" width="1200" height="50" fill="#140f0b" opacity="0.97"/>
+    <line x1="0" y1="370" x2="1200" y2="370" stroke="#806a55" stroke-width="2.5"/>
+    <line x1="0" y1="372.5" x2="1200" y2="372.5" stroke="#080402" stroke-width="1.5"/>
+
+    <!-- Segmented cyan LED gauge (36 crisp vertical ticks) -->
+    <rect x="30" y="380" width="275" height="26" rx="3" fill="#06080b" stroke="#5b4a38" stroke-width="2"/>
+    <rect x="38.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="45.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="52.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="59.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="66.8" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="74.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="81.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="88.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="95.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="102.8" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="110.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="117.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="124.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="131.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="138.8" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="146.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="153.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="160.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="167.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="174.8" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="182.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="189.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="196.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="203.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="210.8" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="218.0" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="225.2" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="232.4" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="239.6" y="385" width="4.4" height="16" rx="0.8" fill="url(#ledCyan)" opacity="0.96"/><rect x="246.8" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="254.0" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="261.2" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="268.4" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="275.6" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="282.8" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/><rect x="290.0" y="385" width="4.4" height="16" rx="0.8" fill="#132536" opacity="0.72"/>
+
+    <!-- Status readouts -->
+    <text x="330" y="399" font-family="Consolas, Monaco, 'Courier New', monospace" font-size="13.5" font-weight="700" letter-spacing="1.6" fill="#ece6da">
+      HD REMASTER
+      <tspan fill="#ff8c28">  &#9642;  </tspan>
+      <tspan fill="#8ce146">NATIVE x64</tspan>
+      <tspan fill="#ff8c28">  &#9642;  </tspan>
+      <tspan fill="#6cd4ff">D3D11 / D3D12 / OPENGL</tspan>
+      <tspan fill="#ff8c28">  &#9642;  </tspan>
+      <tspan fill="#ffc646">ALPHA v0.1.0</tspan>
+    </text>
+
+    <!-- Right-side mini red bunker LEDs -->
+    <rect x="1084" y="382" width="88" height="22" rx="2" fill="#0b0504" stroke="#6d5b49" stroke-width="1.6"/>
+    <rect x="1094.0" y="388" width="7.5" height="10" rx="1" fill="#ff3c18"/><rect x="1105.5" y="388" width="7.5" height="10" rx="1" fill="#ff3c18"/><rect x="1117.0" y="388" width="7.5" height="10" rx="1" fill="#ff3c18"/><rect x="1128.5" y="388" width="7.5" height="10" rx="1" fill="#461108"/><rect x="1140.0" y="388" width="7.5" height="10" rx="1" fill="#ff3c18"/><rect x="1151.5" y="388" width="7.5" height="10" rx="1" fill="#461108"/>
+
+    <!-- 9. Scanlines overlay & riveted outer border -->
+    <rect width="1200" height="420" fill="url(#scanlines)" opacity="0.48"/>
+    <rect x="2" y="2" width="1196" height="416" rx="7" fill="none" stroke="url(#frameMetal)" stroke-width="4"/>
+    <rect x="5" y="5" width="1190" height="410" rx="5" fill="none" stroke="#eb5000" stroke-width="0.9" opacity="0.45"/>
+  </g>
+</svg>
