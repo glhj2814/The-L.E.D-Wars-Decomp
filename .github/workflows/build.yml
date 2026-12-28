@@ -78,6 +78,42 @@ jobs:
           path: build/package
           if-no-files-found: error
 
+  # the setup program, made from the package above; windows-2022 because its image already has NSIS, which windows-2025 lacks
+  installer:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: ledwars-launcher-windows-x64
+          path: build/package
+      - name: Make the installer
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'test build' }}
+        run: |
+          mkdir build\installer || exit /b 1
+          "%ProgramFiles(x86)%\NSIS\makensis.exe" -V3 "-DPACKAGE=%CD%\build\package" "-DVERSION=%VERSION%" "-DOUT=%CD%\build\installer\ledwars-hd-remaster-setup.exe" installer\setup.nsi || exit /b 1
+      - name: Install the launcher only, look for game programs, remove it again
+        run: |
+          set "APP=%RUNNER_TEMP%\ledwars"
+          start "" /wait build\installer\ledwars-hd-remaster-setup.exe /S /D=%APP%
+          if errorlevel 1 (echo The installer failed & exit /b 1)
+          if not exist "%APP%\ledwars-launcher.exe" (echo The launcher was not installed & exit /b 1)
+          if not exist "%APP%\source\tools\build_game.py" (echo The source was not installed & exit /b 1)
+          for /f "delims=" %%f in ('dir /s /b /a-d "%APP%" ^| findstr /i /r /c:"\\led\.exe$" /c:"\\ledwars\.exe$"') do (echo The installer must not hold %%f & exit /b 1)
+          start "" /wait "%APP%\uninstall.exe" /S _?=%APP%
+          if errorlevel 1 (echo The uninstaller failed & exit /b 1)
+          if exist "%APP%\ledwars-launcher.exe" (echo The launcher was not removed & exit /b 1)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: ledwars-installer-windows-x64
+          path: build/installer/ledwars-hd-remaster-setup.exe
+          if-no-files-found: error
+
   # by hand only: what the installer downloads for a PC without tools, really installed on a fresh machine
   installer-tools:
     if: github.event_name == 'workflow_dispatch'
