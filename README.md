@@ -35,6 +35,8 @@
 
 We studied the 1997 PC executable with Ghidra, built a local x86-to-C recompiler around Capstone, and wrote a brand-new **64-bit Windows native layer** replacing DirectDraw, DirectPlay, Win95 windowing, old sound calls, and Smacker video playback — while preserving all 14 missions, rules, AI, and the original `~19.6 ticks/s` simulation speed.
 
+There is also a full decompiled version of the game, rewritten as readable C. It is in a private repository for now and is not part of this one.
+
 | Subsystem | Readout | Summary of Changes |
 |---|---|---|
 | **Core Engine** | `[▮▮▮▮▮▮▮▮▮▮]` | True 64-bit Windows binary — no compatibility mode, wrappers, VM, or 256-colour mode. All 14 missions, briefings, films, saves, victory/defeat, and credits work. |
@@ -45,7 +47,7 @@ We studied the 1997 PC executable with Ghidra, built a local x86-to-C recompiler
 | **Multiplayer** | `[▮▮▮▮▮▮▮▮▯▯]` | LAN &amp; direct-address networking on TCP/UDP port `47621` replacing DirectPlay, with validated network packets (original lobby window retained). |
 | **Launcher &amp; Mods** | `[▮▮▮▮▮▮▮▮▮▮]` | Self-contained Windows launcher styled like the game's Options screen with your own copy's font, logo, metal buttons, gauges, pointer, and icon. Local builder, AI tool manager, `mods\` folder/zip loader, and crash reporter. |
 | **Base Mechanics** | `[▮▮▮▮▮▮▮▮▮▮]` | Building/tower **Repair**, **Repair all**, 3-tier **Fortify** walls, and 3-tier tower **Better guns** (War of Attrition) with visual badges and steel tinting (disabled in MP for lockstep). |
-| **War of Attrition** | `[▮▮▮▮▮▮▮▮▯▯]` | Optional new large-scale mode on **1000×1000** (~60× original max) or **248×248** maps: 6 faction types, branching stories, alliances, leaders, espionage, R&amp;D, mercenaries, debt, and smarter AI. |
+| **War of Attrition** | `[▮▮▮▮▮▮▮▮▯▯]` | Optional new large-scale mode on **1000×1000** (~60× original max) or **248×248** maps: very different factions, branching stories, alliances, leaders, espionage, R&amp;D, mercenaries, debt, and smarter AI. |
 | **Tutorials** | `[▮▮▮▮▮▮▮▮▮▮]` | Built-in interactive tutorials replacing the missing printed manual: **The Basics** (29 lessons) and **War of Attrition** (30 lessons). |
 
 ### Classic 1997 Bugs Fixed
@@ -134,14 +136,14 @@ Copy `ledwars.exe`, `ledwars.pdb`, `ledwars-launcher.exe`, `ledwars-smk.dll`, an
 An optional large-scale mode, set about **20 years after the campaign**: LED U.S. has broken apart, nations are fading, and new powers fight over what is left. Enable **War of Attrition** when you build the game.
 
 * **Huge battlefields:** maps up to about **60×** the area of the largest 1997 map, with 2 or 4 armies, rivers, bridges, cliffs and open sea.
-* **Six kinds of faction:** countries, companies, state companies, mercenary bands, zealots and rebels. Each has its own leader, special ability, economy and ways to win.
+* **Factions with a character:** countries, companies, mercenary bands, zealots and rebels. Each has its own leader, special ability, economy and ways to win.
 * **Smarter enemies:** armies change their strategy, use formations and hit-and-run attacks, protect their bases, and learn from wins and losses.
 * **Diplomacy and espionage:** alliances, truces, backstabs, spies, bounties and the Assassins Guild.
 * **Leaders and veterans:** your leader can command the whole army at once, and experienced soldiers, crews and pilots earn promotions.
 * **Stories or free war:** branching mercenary, zealot and rebel stories, or a war between sides you choose.
 * **Its own look:** made-up flags and emblems for every faction, with a different set for each form of rule.
 
-The built-in tutorial explains the rest in 30 lessons. *War of Attrition is currently single-player.*
+The built-in tutorial explains the rest in 30 lessons. *War of Attrition is single-player for now. Multiplayer is planned for a later update and will be marked untested at first.*
 
 ---
 
