@@ -1,26 +1,23 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="The L.E.D. Wars HD Remaster" width="100%">
+<img src="docs/assets/banner.svg" alt="The L.E.D. Wars: unofficial HD remaster. Bring your own copy, no game files." width="100%">
 
 **An unofficial native 64-bit Windows HD remaster of *The L.E.D. Wars* (1997)**
 *by Larian Studios &amp; Ionos — decompiled for study, recompiled locally from your own copy.*
 
 <p>
-  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="https://img.shields.io/badge/RELEASE-v0.1.0--ALPHA-eb5000?style=for-the-badge&labelColor=181410" alt="Release v0.1.0-alpha"></a>
-  <img src="https://img.shields.io/badge/PLATFORM-WINDOWS%20x64-be180a?style=for-the-badge&labelColor=181410" alt="Platform Windows x64">
-  <img src="https://img.shields.io/badge/RENDERERS-D3D11%20|%20D3D12%20|%20OPENGL%204.3-0088cc?style=for-the-badge&labelColor=181410" alt="Renderers D3D11, D3D12, OpenGL 4.3">
-  <img src="https://img.shields.io/badge/GAME%20FILES-NONE%20INCLUDED-8ce146?style=for-the-badge&labelColor=181410" alt="No Game Files Included">
-  <a href="LICENSE.md"><img src="https://img.shields.io/badge/LICENSE-MIT%20(CODE%20ONLY)-ffb428?style=for-the-badge&labelColor=181410" alt="MIT License (Code Only)"></a>
+  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="docs/assets/badge_release.svg" alt="Release v0.1.0-alpha"></a>
+  <img src="docs/assets/badge_platform.svg" alt="Platform Windows x64">
+  <img src="docs/assets/badge_renderers.svg" alt="Renderers D3D11, D3D12, OpenGL 4.3">
+  <img src="docs/assets/badge_files.svg" alt="No Game Files Included">
+  <a href="LICENSE.md"><img src="docs/assets/badge_license.svg" alt="MIT License (Code Only)"></a>
 </p>
 
 <p>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/▸%20QUICK%20START-3e2a14?style=flat-square" alt="Quick Start"></a>
-  <a href="#what-we-built"><img src="https://img.shields.io/badge/▸%20WHAT%20WE%20BUILT-3e2a14?style=flat-square" alt="What We Built"></a>
-  <a href="#war-of-attrition"><img src="https://img.shields.io/badge/▸%20WAR%20OF%20ATTRITION-3e2a14?style=flat-square" alt="War of Attrition"></a>
-  <a href="#graphics-audio"><img src="https://img.shields.io/badge/▸%20GRAPHICS%20%26%20AUDIO-3e2a14?style=flat-square" alt="Graphics and Audio"></a>
-  <a href="#how-it-works"><img src="https://img.shields.io/badge/▸%20HOW%20IT%20WORKS-3e2a14?style=flat-square" alt="How It Works"></a>
-  <a href="#status-benchmarks"><img src="https://img.shields.io/badge/▸%20BENCHMARKS-3e2a14?style=flat-square" alt="Benchmarks"></a>
-  <a href="#legal-credits"><img src="https://img.shields.io/badge/▸%20LEGAL%20%26%20CREDITS-3e2a14?style=flat-square" alt="Legal and Credits"></a>
+  <a href="#quick-start"><img src="docs/assets/badge_go_start.svg" alt="Quick Start"></a>
+  <a href="#what-we-built"><img src="docs/assets/badge_go_built.svg" alt="What We Built"></a>
+  <a href="#war-of-attrition"><img src="docs/assets/badge_go_attrition.svg" alt="War of Attrition"></a>
+  <a href="#graphics-audio"><img src="docs/assets/badge_go_graphics.svg" alt="Graphics and Audio"></a>
 </p>
 
 </div>
@@ -93,6 +90,8 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 4. Missing **Python** (from python.org) or **MSVC Build Tools** (from Microsoft, several GB) are only downloaded if you explicitly approve.
 
 > *The installer is unsigned, so Windows may show an unknown-publisher prompt. Uninstalling keeps your saves, game folder, Python, and compiler.*
+>
+> *This is an alpha, tested on one PC with an NVIDIA graphics card. AMD and Intel graphics are untested.*
 
 ### Option B — Build from the Launcher
 
@@ -110,7 +109,7 @@ python tools/build_game.py --game "C:/Games/LEDWARS" --renderer d3d11
 ```
 
 <details>
-<summary><b>▸ Manual CMake build &amp; environment variables</b></summary>
+<summary><b>▸ Manual CMake build</b></summary>
 
 From an **x64 Native Tools Command Prompt**:
 
@@ -121,14 +120,6 @@ cmake --build build/cmake
 ```
 
 Copy `ledwars.exe`, `ledwars.pdb`, `ledwars-launcher.exe`, `ledwars-smk.dll`, and `tools\` from `build/cmake` into your game folder. Pass `-DLEDWARS_RENDERERS=d3d12` or `opengl` (or a semicolon list like `"d3d11;d3d12;opengl"`) to change renderers.
-
-| Environment Variable | Purpose |
-|---|---|
-| `LEDWARS_DIR` | Override game directory |
-| `LEDWARS_USERDIR` | Override saves/settings folder |
-| `LEDWARS_HDDIR` | Override HD art/film/sound folder *(default `userdata\hd`)* |
-| `LEDWARS_FPS` | Override frame-rate cap *(`0` for uncapped)* |
-| `LEDWARS_SCRIPT`, `LEDWARS_LOG`, `LEDWARS_SOUND` | Scripted test runs *(see [`src/host_media.c`](src/host_media.c))* |
 
 </details>
 
@@ -207,87 +198,7 @@ Set roughly **20 years after the campaign**, LED U.S. has fractured into ten com
 
 ---
 
-<a id="how-it-works"></a>
-<img src="docs/assets/panel_05.svg" alt="How It Works" width="100%">
-
-## ▸ How It Works
-
-```mermaid
-flowchart LR
-    EXE["Your LED.exe<br/>(V1.15b, 1997)"] --> RECOMP["tools/recomp<br/>(Capstone x86 -> C)"]
-    RECOMP --> GEN["Translated C<br/>(local only, never shared)"]
-    SRC["src/<br/>Native x64 Layer"] --> BUILD["CMake + Ninja + MSVC"]
-    GEN --> BUILD
-    BUILD --> OUT["ledwars.exe<br/>D3D11 / D3D12 / OpenGL"]
-    TESTS["tests/<br/>CPU comparison &amp; check_repo.py"] -.-> RECOMP
-    TESTS -.-> OUT
-```
-
-| Folder | Role |
-|---|---|
-| [`src/`](src/) | Native Windows layer: rendering, audio, Smacker video, input, networking, settings, War of Attrition, tutorials |
-| [`launcher/`](launcher/) | Custom-drawn Windows launcher styled from your own copy at runtime |
-| [`tools/`](tools/) | Recompiler (`recomp/`), build helper, AI upscaling pipelines (`hdart/`, `hdaudio/`), emblems &amp; map generators |
-| [`installer/`](installer/) | NSIS setup program &amp; consent-gated tool bootstrapper |
-| [`tests/`](tests/) | Instruction-vs-CPU parity tests, networking fuzzing, stand-in binary, and `check_repo.py` safety guard |
-| [`docs/`](docs/), [`include/`](include/) | Reverse-engineering notes ([`architecture_map.md`](docs/architecture_map.md), [`symbols.json`](docs/symbols.json)), format specs, [`game_structs.h`](include/game_structs.h) |
-
-### Verification &amp; CI
-
-GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) validates every push on Windows without game assets using `tests/standin.py`:
-
-```powershell
-# Local CI-equivalent build & test (no LED.exe needed)
-cmake -G Ninja -B build/ci -DCMAKE_BUILD_TYPE=Release -DLEDWARS_STANDIN=ON
-cmake --build build/ci
-ctest --test-dir build/ci
-
-# Verify no game files, translated code, or personal paths exist before committing
-python tests/check_repo.py --game C:/Games/LEDWARS
-git config core.hooksPath .githooks
-```
-
-Crash reports are written to `userdata\crashes` (last 20 kept; keep `ledwars.pdb` beside `ledwars.exe` for symbolicated traces). The launcher's **Send** button opens a pre-filled GitHub issue with names, paths, and IPs stripped (configurable via `-DLEDWARS_REPO=owner/name`).
-
----
-
-<a id="status-benchmarks"></a>
-<img src="docs/assets/panel_06.svg" alt="Benchmarks & Roadmap" width="100%">
-
-## ▸ Status &amp; Benchmarks
-
-Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-3600, Windows 11 Home, NVMe SSDs)* — these are **not** minimum requirements.
-
-| Scenario | Resolution | Measured Performance |
-|---|---|---|
-| Quiet mission *(uncapped)* | 2560×1440 | `~1,360 FPS` |
-| 80-unit battle *(uncapped)* | 2560×1440 | `480 – 535 FPS` |
-| 80-unit battle *(modern lighting 100%)* | 2560×1440 | Held `240 FPS` |
-| 4 armies, ~800 units *(War of Attrition)* | 2560×1440 | `144 – 165 FPS` *(2–3 late frames / 1,000)* |
-| 4K tests *(RTX 3080)* | 3840×2160 | Held `60` / `144` / `240 FPS` *(>60 untested on physical 4K monitor)* |
-
-### Known Limitations &amp; What's Next
-
-* **Alpha status:** tested by scripts across all 14 missions and short War of Attrition wars; not yet played end-to-end by hand on multiple PCs, or on AMD/Intel GPUs. LAN and online play are **untested** between two real PCs.
-* **Legacy dialogs:** multiplayer lobby and Open/Save dialogs still use standard Windows dialogs.
-* **Planned:** player-requested tweaks, continuing War of Attrition stories, **Linux / Steam Deck** support, **Vulkan** renderer, **online War of Attrition**, and custom online faction names.
-
----
-
-<a id="legal-credits"></a>
-<img src="docs/assets/panel_07.svg" alt="Legal & Credits" width="100%">
-
-## ▸ Legal &amp; Credits
-
-### Original Game (1997)
-
-All rights and credit for *The L.E.D. Wars* belong to its creators: **Larian Studios** (developer), **Ionos** (publisher), and **Arrakis N.V.** (copyright notice) — including Swen Vincke (project leader &amp; programming), Stefaan Decorte (editor programming), Piet Dierickx, Kurt Huyghe, Tom Hendrickx, Luc Pollet (artwork), and Kirill Pokrovsky (music). Full credits are inside the game.
-
-### This Remaster
-
-Created by [**glhj2814**](https://github.com/glhj2814) with [Claude Code](https://claude.com/claude-code) using Ghidra, Capstone, Python, MSVC, CMake, and Ninja (and optionally 4x-SGI, 4x-FSDedither-Riven, UniverSR, and PyTorch). See [**LICENSE.md**](LICENSE.md) for every dependency and licence.
-
-The project's own source code is released under the **MIT License** — this does **not** cover the original game or any `ledwars.exe` built from it.
+Credits and licences are in [LICENSE.md](LICENSE.md).
 
 <div align="center">
   <img src="docs/assets/footer.svg" alt="End Transmission" width="100%">

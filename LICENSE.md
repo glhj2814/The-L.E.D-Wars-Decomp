@@ -7,6 +7,8 @@ copy: keep it to yourself.
 
 This is an unofficial fan project. It is not connected with, or approved by, Larian Studios, Ionos, Arrakis N.V. or anyone named below.
 
+All rights and credit for *The L.E.D. Wars* belong to its creators: **Larian Studios** (developer), **Ionos** (publisher), and **Arrakis N.V.** (copyright notice) — including Swen Vincke (project leader &amp; programming), Stefaan Decorte (editor programming), Piet Dierickx, Kurt Huyghe, Tom Hendrickx, Luc Pollet (artwork), and Kirill Pokrovsky (music). Full credits are inside the game.
+
 ## This project: MIT License
 Copyright (c) 2026 [glhj2814](https://github.com/glhj2814)
 
