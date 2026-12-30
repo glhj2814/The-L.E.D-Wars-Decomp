@@ -46,7 +46,7 @@ static void fonts(void) {
 
 /* ---- the background: the title picture of the player's own game, darkened. Font, logo, buttons and icon come with it ---- */
 static void load_picture(void) {
-    static int ok = -1; if (ok == g_gameok && !wcscmp(g_picdir, g_gamedir)) return; ok = g_gameok; wcscpy(g_picdir, g_gamedir); free(g_pic); g_pic = look_load(g_wnd, &g_picw, &g_pich);
+    static int ok = -1, dpi; if (ok == g_gameok && dpi == g_dpi && !wcscmp(g_picdir, g_gamedir)) return; ok = g_gameok; dpi = g_dpi; wcscpy(g_picdir, g_gamedir); free(g_pic); g_pic = look_load(g_wnd, g_dpi, &g_picw, &g_pich);
 }
 
 int preset_hd(void) { wchar_t d[PATHN], p[PATHN]; hd_dirname(d); join(p, d, L"art.pack"); return file_exists(p); }
@@ -299,6 +299,8 @@ static void page_build(void) {
         if (!pc.ngpu) { t = item(I_INFO, 0, 0, NULL, L"Graphics card"); val(t, L"None found"); }
         t = item(I_INFO, 0, 0, NULL, L"Direct3D");
         if (pc.d3d_hw) val(t, L"Feature level %d_%d on the graphics card. Direct3D 12: %s.", pc.d3d_hw >> 12, pc.d3d_hw >> 8 & 15, pc.d3d12 ? L"yes" : L"no"); else val(t, L"Only in software");
+        t = item(I_INFO, 0, 0, NULL, L"Vulkan");
+        if (pc.vk_major) val(t, L"%d.%d, %hs", pc.vk_major, pc.vk_minor, pc.vk_name); else val(t, L"Not found");
         t = item(I_INFO, 0, 0, NULL, L"OpenGL");
         if (pc.gl_major) val(t, L"%d.%d, %hs", pc.gl_major, pc.gl_minor, pc.gl_name); else val(t, L"Not found");
         rec = recommend(&pc);
@@ -361,14 +363,14 @@ static void page_build(void) {
 static int selectable(const Item *t) { return t->type == I_RADIO || t->type == I_PICK || t->type == I_SLIDE || t->type == I_BUTTON || t->type == I_BIND || t->type == I_TOGGLE || t->type == I_CHECK; }
 static int is_path(const wchar_t *s) { return s[0] && s[1] == L':' && s[2] == L'\\'; }
 static int top_h(void);
-static void view(int *y0, int *y1) { int w, h; client(&w, &h); *y0 = HEAD + 8 + top_h(); *y1 = h - FOOT - 6; }
+static void view(int *y0, int *y1) { int w, h; client(&w, &h); *y0 = HEAD + 14 + top_h(); *y1 = h - FOOT - 14; }
 static int text_height(const wchar_t *s, int w) { HDC dc = GetDC(g_wnd); RECT r = {0, 0, S(w), 0}; HGDIOBJ o = SelectObject(dc, g_font[F_BODY]); DrawTextW(dc, s, -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL); SelectObject(dc, o); ReleaseDC(g_wnd, dc); return U(r.bottom) + 1; }
 /* the warning above the rows, as many lines as it needs; paths break anywhere */
 static const wchar_t *banner(void) { return *g_msg ? g_msg : g_running ? L"The game is running. Close it to change settings here." : g_readonly ? L"The settings file is read only. Changes cannot be saved." : NULL; }
-static int banner_h(void) { int w, h; client(&w, &h); return banner() ? text_height(banner(), w - SIDE - 58) + 16 : 0; }
+static int banner_h(void) { int w, h; client(&w, &h); return banner() ? text_height(banner(), w - SIDE - 74) + 16 : 0; }
 static int top_h(void) { int b = banner_h(); return (b ? b + 6 : 0) + (g_page == P_KEYS ? 26 : 0); }
 static void rebuild(void) {
-    int i, y = 4, w, h, y0, y1, cw; client(&w, &h); cw = w - SIDE - 40; g_ni = 0;
+    int i, y = 4, w, h, y0, y1, cw; client(&w, &h); cw = w - SIDE - 56; g_ni = 0;
     if (g_page == P_GAME) page_game(); else if (g_page == P_KEYS) page_keys(); else if (g_page == P_HD) page_hd(); else if (g_page == P_MODS) page_mods(); else if (g_page == P_CRASH) page_crash(); else if (g_page == P_BUILD) page_build(); else page_rows(g_page);
     for (i = 0; i < g_ni; i++) {
         Item *t = &g_it[i]; t->y = y;
@@ -527,7 +529,10 @@ static int metal(HDC dc, int x, int y, int w, int h, int state, const wchar_t *s
 }
 
 /* where the parts of a row are */
-static void row_box(int *x, int *w) { int cw, ch; client(&cw, &ch); *x = SIDE + 14; *w = cw - SIDE - 34; }
+static int box(HDC dc, int x, int y, int on, int off) {      /* a small screen of metal, lit when chosen */
+    RECT r = {S(x), S(y), S(x + 22), S(y + 20)}; if (!look_frame(dc, &r, S(6))) return 0; fill(dc, x + 6, y + 3, 9, 13, C_BG); if (on) fill(dc, x + 7, y + 5, 7, 9, off ? C_GREY : C_ORANGE); return 1;
+}
+static void row_box(int *x, int *w) { int cw, ch; client(&cw, &ch); *x = SIDE + 20; *w = cw - SIDE - 50; }
 static void cell(int col, int *x, int *w) { int rx, rw; row_box(&rx, &rw); *w = min(124, (rw - 190) / 3); *x = rx + rw - (3 - col) * *w - 8; }
 static void control(int *x, int *w) { int rx, rw; row_box(&rx, &rw); *w = min(380, rw - 250); *x = rx + rw - *w - 8; }
 static int side_h(void) { int w, h; client(&w, &h); return min(38, (h - HEAD - FOOT - 16) / PAGES); }
@@ -558,10 +563,10 @@ static void draw_item(HDC dc, const Item *t, int y, int sel) {
     row_box(&x, &w);
     if (t->type == I_HDR) { if (*t->label) { wchar_t u[160]; wcscpy(u, t->label); CharUpperW(u); text(dc, F_HEAD, C_GOLD, x + 8, y + 10, w - 16, 20, LINE, u); fill(dc, x + 8, y + 31, w - 16, 1, C_LINE); } return; }
     if (t->type == I_NOTE) { text(dc, F_BODY, C_DIM, x + 12, y + 6, w - 24, t->h - 8, DT_WORDBREAK | DT_EDITCONTROL, t->value); return; }
-    if (t->type == I_INFO) { text(dc, F_BODY, C_DIM, x + 12, y + 5, 170, 22, LINE, t->label); text(dc, F_BODY, t->id == 2 ? C_WARN : t->id == 1 ? C_GREEN : C_TEXT, x + 200, y + 5, w - 212, t->h - 6, is_path(t->value) ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK | DT_EDITCONTROL, t->value); return; }
+    if (t->type == I_INFO) { text(dc, F_LABEL, C_DIM, x + 12, y + 5, 170, 22, LINE, t->label); text(dc, F_BODY, t->id == 2 ? C_WARN : t->id == 1 ? C_GREEN : C_TEXT, x + 200, y + 5, w - 212, t->h - 6, is_path(t->value) ? DT_SINGLELINE | DT_PATH_ELLIPSIS : DT_WORDBREAK | DT_EDITCONTROL, t->value); return; }
     if (t->type == I_BAR) {
-        wchar_t p[16]; _snwprintf(p, 15, L"%d%%", t->id); text(dc, F_BODY, C_ORANGE, x + 12, y + 2, 170, 22, LINE, t->label);
-        fill(dc, x + 200, y + 8, w - 272, 10, C_ROW); fill(dc, x + 200, y + 8, (w - 272) * t->id / 100, 10, C_ORANGE); text(dc, F_BODY, C_TEXT, x + w - 62, y + 2, 54, 22, LINE | DT_RIGHT, p);
+        wchar_t p[16]; _snwprintf(p, 15, L"%d%%", t->id); text(dc, F_LABEL, C_ORANGE, x + 12, y + 2, 170, 22, LINE, t->label);
+        { RECT r = {S(x + 200), S(y), S(x + w - 72), S(y + 24)}; if (!look_gauge(dc, &r, t->id * 10, 0)) { fill(dc, x + 200, y + 8, w - 272, 10, C_ROW); fill(dc, x + 200, y + 8, (w - 272) * t->id / 100, 10, C_ORANGE); } } text(dc, F_BODY, C_TEXT, x + w - 62, y + 2, 54, 22, LINE | DT_RIGHT, p);
         text(dc, F_SMALL, C_DIM, x + 200, y + 24, w - 210, 20, LINE, t->value); return;
     }
     if (t->type == I_BUTTON) {
@@ -571,35 +576,45 @@ static void draw_item(HDC dc, const Item *t, int y, int sel) {
         fill(dc, x + 8, y + 3, k, t->h - 6, sel ? C_ROW : C_PANEL); fill(dc, x + 8, y + t->h - 4, k, 1, C_LINE); fill(dc, x + 8, y + 3, k, 1, C_LINE); fill(dc, x + 8, y + 3, 1, t->h - 6, C_LINE); fill(dc, x + 7 + k, y + 3, 1, t->h - 6, C_LINE);
         text(dc, F_BODY, t->off ? C_GREY : C_ORANGE, x + 8, y + 3, k, t->h - 6, MID, t->label); if (focus) ring(dc, x + 8, y + 3, k, t->h - 6); return;
     }
-    if (sel) fill(dc, x, y + 1, w, t->h - 2, C_ROW);
+    if (sel) shade(dc, x, y + 1, w, t->h - 2, C_ROW, 190);
     if (t->type == I_BIND) {
         cell(0, &cx, &cw); text(dc, F_LABEL, c, x + 12, y, cx - x - 16, t->h, LINE, t->label);
         for (k = 0; k < 3; k++) {
             int on = sel && g_col == k; cell(k, &cx, &cw); fill(dc, cx + 3, y + 4, cw - 6, t->h - 8, on ? C_BG : C_PANEL);
-            text(dc, F_BODY, t->off ? C_GREY : on && g_cap ? C_GOLD : C_GREEN, cx + 6, y, cw - 12, t->h, MID, on && g_cap ? L"Press..." : t->value + 40 * k); if (on && focus) ring(dc, cx + 3, y + 4, cw - 6, t->h - 8);
+            text(dc, F_LABEL, t->off ? C_GREY : on && g_cap ? C_GOLD : C_GREEN, cx + 6, y, cw - 12, t->h, MID, on && g_cap ? L"Press..." : t->value + 40 * k); if (on && focus) ring(dc, cx + 3, y + 4, cw - 6, t->h - 8);
         }
         return;
     }
     control(&cx, &cw);
     if (t->type == I_RADIO) {
-        int on = t->id == (t->act == A_ATTRITION ? g_warsel : g_rsel) && !t->off; COLORREF edge = t->off ? C_GREY : C_GOLD; fill(dc, x + 12, y + t->h / 2 - 9, 18, 18, edge); fill(dc, x + 14, y + t->h / 2 - 7, 14, 14, C_BG); if (on) fill(dc, x + 17, y + t->h / 2 - 4, 8, 8, C_ORANGE);
-        text(dc, F_LABEL, c, x + 42, y, 200, t->h, LINE, t->label); text(dc, F_BODY, t->off ? C_WARN : C_GREEN, x + 244, y, w - 256, t->h, LINE | DT_RIGHT, t->value);
+        int on = t->id == (t->act == A_ATTRITION ? g_warsel : g_rsel) && !t->off; COLORREF edge = t->off ? C_GREY : C_GOLD;
+        if (!box(dc, x + 10, y + t->h / 2 - 10, on, 0)) { fill(dc, x + 12, y + t->h / 2 - 9, 18, 18, edge); fill(dc, x + 14, y + t->h / 2 - 7, 14, 14, C_BG); if (on) fill(dc, x + 17, y + t->h / 2 - 4, 8, 8, C_ORANGE); }
+        text(dc, F_LABEL, c, x + 42, y, 200, t->h, LINE, t->label); text(dc, F_LABEL, t->off ? C_WARN : C_GREEN, x + 244, y, w - 256, t->h, LINE | DT_RIGHT, t->value);
         if (focus) ring(dc, x, y + 1, w, t->h - 2); return;
     }
     if (t->type == I_CHECK) {
-        int on = t->off || g_ticks >> t->id & 1; fill(dc, x + 12, y + t->h / 2 - 9, 18, 18, on ? (t->off ? C_GREY : C_ORANGE) : C_GOLD); fill(dc, x + 14, y + t->h / 2 - 7, 14, 14, on ? (t->off ? C_GREY : C_ORANGE) : C_BG);
-        if (on) text(dc, F_BODY, C_BG, x + 12, y + t->h / 2 - 10, 18, 18, MID, L"\x2714");
-        text(dc, F_LABEL, c, x + 42, y, 200, t->h, LINE, t->label); text(dc, F_BODY, t->off ? C_GREY : C_GREEN, x + 244, y, w - 256, t->h, LINE | DT_RIGHT, t->value);
+        int on = t->off || g_ticks >> t->id & 1;
+        if (!box(dc, x + 10, y + t->h / 2 - 10, on, t->off)) {
+        fill(dc, x + 12, y + t->h / 2 - 9, 18, 18, on ? (t->off ? C_GREY : C_ORANGE) : C_GOLD); fill(dc, x + 14, y + t->h / 2 - 7, 14, 14, on ? (t->off ? C_GREY : C_ORANGE) : C_BG);
+        if (on) text(dc, F_BODY, C_BG, x + 12, y + t->h / 2 - 10, 18, 18, MID, L"\x2714"); }
+        text(dc, F_LABEL, c, x + 42, y, 200, t->h, LINE, t->label); text(dc, F_LABEL, t->off ? C_GREY : C_GREEN, x + 244, y, w - 256, t->h, LINE | DT_RIGHT, t->value);
         if (focus) ring(dc, x, y + 1, w, t->h - 2); return;
     }
     text(dc, F_LABEL, c, x + 12, y, cx - x - 16, t->h, LINE, t->label);
     if (t->type == I_PICK || t->type == I_TOGGLE) {
+        RECT r = {S(cx + 34), S(y + 2), S(cx + cw - 34), S(y + t->h - 2)}, in, m = {S(cx), S(y + 4), S(cx + 32), S(y + t->h - 4)}, q = {S(cx + cw - 32), S(y + 4), S(cx + cw), S(y + t->h - 4)};
+        if (look_button(dc, &r, 0)) {
+            look_face(&r, &in); if (!look_text(dc, &in, S(9), t->off ? C_GREY : C_GREEN, 0, MID, t->value)) text(dc, F_SMALL, t->off ? C_GREY : C_GREEN, cx + 48, y + 1, cw - 96, t->h - 2, MID, t->value);
+            if (!t->off) { look_plate(dc, &m, 0, sel); look_plate(dc, &q, 1, sel); } if (focus) ring(dc, x, y + 1, w, t->h - 2); return;
+        }
         text(dc, F_BODY, t->off ? C_GREY : C_GREEN, cx + 26, y, cw - 52, t->h, MID, t->value);
         if (!t->off) { text(dc, F_HEAD, sel ? C_GOLD : C_GREY, cx, y, 24, t->h - 2, MID, L"\x25C0"); text(dc, F_HEAD, sel ? C_GOLD : C_GREY, cx + cw - 24, y, 24, t->h - 2, MID, L"\x25B6"); }
     } else {
         int lo, hi, bw = cw - 72; settings_range(t->id, &lo, &hi); k = hi > lo ? (bw - 12) * (g_set[t->id] - lo) / (hi - lo) : 0;
+        { RECT r = {S(cx), S(y + 1), S(cx + bw), S(y + t->h - 1)}; if (look_gauge(dc, &r, hi > lo ? 1000 * (g_set[t->id] - lo) / (hi - lo) : 1000, t->off)) goto number; }
         fill(dc, cx, y + t->h / 2 - 3, bw, 6, C_LINE); fill(dc, cx, y + t->h / 2 - 3, k + 6, 6, t->off ? C_GREY : C_ORANGE); fill(dc, cx + k, y + t->h / 2 - 9, 12, 18, t->off ? C_GREY : C_GOLD);
-        text(dc, F_BODY, t->off ? C_GREY : C_GREEN, cx + bw + 8, y, 64, t->h, LINE | DT_RIGHT, t->value);
+    number:
+        text(dc, F_LABEL, t->off ? C_GREY : C_GREEN, cx + bw + 8, y, 64, t->h, LINE | DT_RIGHT, t->value);
     }
     if (focus) ring(dc, x, y + 1, w, t->h - 2);
 }
@@ -618,12 +633,16 @@ static void paint_all(HDC dc, int W, int H) {
     text(dc, F_SMALL, C_DIM, W - 460, 42, 438, 18, DT_SINGLELINE | DT_VCENTER | DT_PATH_ELLIPSIS | DT_RIGHT, *g_gamedir ? g_gamedir : L"Choose your game folder on the Game page");
     for (i = 0; i < PAGES; i++) {
         y = HEAD + 8 + i * sh;
+        { RECT r = {S(8), S(y), S(SIDE - 8), S(y + sh - 2)}, in;
+          if (look_button(dc, &r, i == g_page || i == g_hotside)) { look_face(&r, &in); if (look_text(dc, &in, min(S(10), (in.bottom - in.top) * 4 / 5), i == g_hotside ? C_GOLD : C_DIM, i == g_page, MID, g_side[i])) goto named; text(dc, F_SMALL, C_GOLD, 8, y, SIDE - 16, sh - 2, MID, g_side[i]); goto named; } }
         if (i == g_page) { fill(dc, 8, y, SIDE - 16, sh - 2, C_ROW); fill(dc, 8, y, 4, sh - 2, C_ORANGE); } else if (i == g_hotside) fill(dc, 8, y, SIDE - 16, sh - 2, C_PANEL);
         text(dc, F_LABEL, i == g_page ? C_GOLD : C_TEXT, 24, y, SIDE - 40, sh - 2, LINE, g_side[i]);
+    named:
         if (i == g_page && g_zone == 0) ring(dc, 8, y, SIDE - 16, sh - 2);
     }
+    { RECT r = {S(SIDE), S(HEAD), S(W), S(H - FOOT + 2)}; look_frame(dc, &r, S(16)); }
     /* banner and column titles */
-    y = HEAD + 8; row_box(&x, &w);
+    y = HEAD + 14; row_box(&x, &w);
     if (banner()) {
         int bh = banner_h(); fill(dc, x, y, w, bh, RGB(70, 28, 18));
         text(dc, F_BODY, C_TEXT, x + 12, y + 8, w - 24, bh - 12, DT_WORDBREAK | DT_EDITCONTROL, banner()); y += bh + 6;
@@ -633,7 +652,7 @@ static void paint_all(HDC dc, int W, int H) {
     { int save = SaveDC(dc); IntersectClipRect(dc, S(SIDE), S(y0), S(W), S(y1));
       for (i = 0; i < g_ni; i++) { y = y0 + g_it[i].y - g_scroll; if (y + g_it[i].h >= y0 && y < y1) draw_item(dc, &g_it[i], y, i == g_sel && selectable(&g_it[i])); }
       RestoreDC(dc, save); }
-    if (g_contenth > y1 - y0) { int t = max(24, (y1 - y0) * (y1 - y0) / g_contenth); fill(dc, W - 12, y0, 5, y1 - y0, C_BG); fill(dc, W - 12, y0 + (y1 - y0 - t) * g_scroll / (g_contenth - (y1 - y0)), 5, t, C_ORANGE); }
+    if (g_contenth > y1 - y0) { int t = max(24, (y1 - y0) * (y1 - y0) / g_contenth); fill(dc, W - 27, y0, 5, y1 - y0, C_BG); fill(dc, W - 27, y0 + (y1 - y0 - t) * g_scroll / (g_contenth - (y1 - y0)), 5, t, C_ORANGE); }
     if (g_consent) { draw_foot(dc, H); return; }
     /* footer: help for the selected row, keys, Play */
     if (g_zone == 1 && g_sel < g_ni && selectable(&g_it[g_sel]) && g_it[g_sel].help) { _snwprintf(b, 699, L"%hs", g_it[g_sel].help); help = b; }
@@ -719,7 +738,8 @@ static int side_at(int x, int y) { int i = (y - HEAD - 8) / side_h(); return x >
 static int item_at(int x, int y) { int i, y0, y1; view(&y0, &y1); if (x <= SIDE || y < y0 || y >= y1) return -1; for (i = 0; i < g_ni; i++) { int t = y0 + g_it[i].y - g_scroll; if (y >= t && y < t + g_it[i].h) return selectable(&g_it[i]) ? i : -1; } return -1; }
 static int play_at(int x, int y) { int px, py, pw, ph; play_box(&px, &py, &pw, &ph); return x >= px && x < px + pw && y >= py && y < py + ph; }
 static void slide_to(int i, int x) {
-    int cx, cw, lo, hi, bw, v; control(&cx, &cw); bw = cw - 72; settings_range(g_it[i].id, &lo, &hi); x -= cx + 6; x = x < 0 ? 0 : x > bw - 12 ? bw - 12 : x; v = lo + (x * (hi - lo) + (bw - 12) / 2) / (bw - 12);
+    int cx, cw, lo, hi, bw, v; RECT r; control(&cx, &cw); r.left = cx; r.right = cx + cw - 72; r.top = 0; r.bottom = g_it[i].h - 2; look_gauge_in(&r, &cx, &bw);     /* the lights, not the metal around them */
+    settings_range(g_it[i].id, &lo, &hi); x -= cx; x = x < 0 ? 0 : x > bw ? bw : x; v = lo + (x * (hi - lo) + bw / 2) / bw;
     if (v != g_set[g_it[i].id]) { set_value(g_it[i].id, v); refresh(); }
 }
 static void click(int x, int y) {
@@ -731,7 +751,7 @@ static void click(int x, int y) {
     rebuild(); if ((i = item_at(x, y)) < 0) { g_armed = 0; refresh(); return; }
     if (i != g_sel) g_armed = 0; g_sel = i; g_zone = 1; t = &g_it[i];
     if (t->type == I_SLIDE) { control(&cx, &cw); if (!t->off && x >= cx - 6 && x < cx + cw - 60) { g_drag = i; SetCapture(g_wnd); slide_to(i, x); } }
-    else if (t->type == I_PICK) { control(&cx, &cw); if (!t->off && x >= cx) { step(t->id, x < cx + 28 ? -1 : 1, 1); refresh(); return; } }
+    else if (t->type == I_PICK) { control(&cx, &cw); if (!t->off && x >= cx) { step(t->id, x < cx + 34 ? -1 : 1, 1); refresh(); return; } }
     else if (t->type == I_BIND) { for (k = 0; k < 3; k++) { cell(k, &cx, &cw); if (x >= cx && x < cx + cw) { g_col = k; activate(t); return; } } }
     else if (t->type == I_TOGGLE) { control(&cx, &cw); if (x >= cx) activate(t); }
     else if (t->type == I_CHECK || t->type == I_RADIO) { activate(t); return; }
@@ -758,11 +778,12 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_PAINT: paint(h); return 0;
     case WM_ERASEBKGND: return 1;
+    case WM_SETCURSOR: if (LOWORD(l) == HTCLIENT && look_cursor()) { SetCursor(look_cursor()); return TRUE; } break;
     case WM_SIZE: if (g_wnd) { refresh(); } return 0;
     case WM_GETMINMAXINFO: {
         MONITORINFO mi = {sizeof mi}; MINMAXINFO *q = (MINMAXINFO *)l; GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi);
         q->ptMinTrackSize.x = min(S(860), mi.rcWork.right - mi.rcWork.left); q->ptMinTrackSize.y = min(S(600), mi.rcWork.bottom - mi.rcWork.top); return 0; }
-    case WM_DPICHANGED: { RECT *r = (RECT *)l; if (!g_forced_dpi) { g_dpi = HIWORD(w); fonts(); } SetWindowPos(h, NULL, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE); refresh(); return 0; }
+    case WM_DPICHANGED: { RECT *r = (RECT *)l; if (!g_forced_dpi) { g_dpi = HIWORD(w); fonts(); load_picture(); } SetWindowPos(h, NULL, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE); refresh(); return 0; }
     case WM_KEYDOWN: key(w); return 0;
     case WM_SYSKEYDOWN: if (g_cap && key_allowed((int)w)) { key(w); return 0; } break;
     case WM_MOUSEMOVE:
@@ -790,11 +811,19 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmd, int show) {
-    WNDCLASSW wc = {0}; MSG m; int argc, i, w, h; wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc); const wchar_t *game = NULL; int crashes = 0; POINT pt; MONITORINFO mi = {sizeof mi}; HWND wnd; (void)prev; (void)cmd;
+    WNDCLASSW wc = {0}; MSG m; int argc, i, w, h; wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc); const wchar_t *game = NULL, *paint = NULL; int crashes = 0; POINT pt; MONITORINFO mi = {sizeof mi}; HWND wnd; (void)prev; (void)cmd;
     g_inst = inst; SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     g_test = GetEnvironmentVariableW(L"LEDWARS_LAUNCHER_TEST", NULL, 0) != 0;      /* automated checks: no focus taken, nothing opened */
-    for (i = 1; argv && i < argc; i++) { if (!wcscmp(argv[i], L"--game") && i + 1 < argc) game = argv[++i]; else if (!wcscmp(argv[i], L"--crashes")) crashes = 1; else if (!wcscmp(argv[i], L"--dpi") && i + 1 < argc) g_forced_dpi = _wtoi(argv[++i]); }
+    for (i = 1; argv && i < argc; i++) { if (!wcscmp(argv[i], L"--game") && i + 1 < argc) game = argv[++i]; else if (!wcscmp(argv[i], L"--paint") && i + 1 < argc) paint = argv[++i]; else if (!wcscmp(argv[i], L"--crashes")) crashes = 1; else if (!wcscmp(argv[i], L"--dpi") && i + 1 < argc) g_forced_dpi = _wtoi(argv[++i]); }
     paths_init(game);
+    /* for the setup program: --paint JOBS paints the pictures named in a file, one a line: path|w|h|kind|word. Then it ends */
+    if (paint) {
+        FILE *f = _wfopen(paint, L"rt, ccs=UTF-16LE"); wchar_t line[700], *q[5]; int n, pw, ph; if (!f) return 1; free(look_load(NULL, 96, &pw, &ph));
+        while (fgetws(line, 700, f)) { wchar_t *c = line; line[wcscspn(line, L"\r\n")] = 0; for (n = 0; n < 5; n++) { q[n] = c; c += wcscspn(c, L"|"); if (*c) *c++ = 0; }
+            look_paint(q[0], _wtoi(q[1]), _wtoi(q[2]), q[3], q[4]);
+        }
+        fclose(f); return 0;
+    }
     wc.style = CS_DBLCLKS; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"LedwarsLauncher"; wc.hCursor = LoadCursorW(NULL, IDC_ARROW); wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); RegisterClassW(&wc);
     GetCursorPos(&pt); GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTOPRIMARY), &mi);
     wnd = CreateWindowExW(g_test ? WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW : 0, wc.lpszClassName, L"L.E.D. Wars launcher", WS_OVERLAPPEDWINDOW, mi.rcWork.left, mi.rcWork.top, 400, 300, NULL, NULL, inst, NULL);

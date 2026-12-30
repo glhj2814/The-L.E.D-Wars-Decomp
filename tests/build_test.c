@@ -5,7 +5,7 @@ static int g_fail;
 #define CHECK(name, x) do { int ok_ = (x) != 0; printf("%s %s\n", ok_ ? "ok  " : "FAIL", name); g_fail += !ok_; } while (0)
 #define GL46 4, 6, 1, "A card"
 #define NOGL 0, 0, 0, ""
-static const struct { const char *name; int hw, sw, major, minor, s3tc; const char *gl; int want, software, d3d_off, gl_off, d3d12; } g_pcs[] = {
+static const struct { const char *name; int hw, sw, major, minor, s3tc; const char *gl; int want, software, d3d_off, gl_off, d3d12, vk; } g_pcs[] = {
     {"a new card", 0xc100, 0xc100, GL46, R_D3D11, 0, 0, 0, 1},
     {"exactly what is needed", 0xb000, 0xb000, 4, 3, 1, "A card", R_D3D11, 0, 0, 0, 1},
     {"no Direct3D 12", 0xb000, 0xb000, GL46, R_D3D11, 0, 0, 0, 0},
@@ -14,17 +14,20 @@ static const struct { const char *name; int hw, sw, major, minor, s3tc; const ch
     {"Microsoft's basic OpenGL", 0xb000, 0xb000, 4, 6, 1, "GDI Generic", R_D3D11, 0, 0, 1, 0},
     {"Direct3D 12 but no Direct3D 11", 0xa100, 0xb000, GL46, R_D3D12, 0, 1, 0, 1},
     {"a Direct3D 10 card with OpenGL 4.3", 0xa100, 0xb000, GL46, R_OPENGL, 0, 1, 0, 0},
+    {"a Direct3D 10 card with Vulkan and OpenGL", 0xa100, 0xb000, GL46, R_VULKAN, 0, 1, 0, 0, 1},
+    {"a new card with Vulkan too", 0xc100, 0xc100, GL46, R_D3D11, 0, 0, 0, 1, 1},
     {"a Direct3D 10 card", 0xa100, 0xb000, 3, 3, 1, "A card", R_D3D11, 1, 0, 1, 0},
     {"no card at all", 0, 0xc100, NOGL, R_D3D11, 1, 0, 1, 0},
 };
 static void rules(void) {
     int i; wchar_t why[300]; char name[120];
     for (i = 0; i < (int)(sizeof g_pcs / sizeof *g_pcs); i++) {
-        Pc p; Rec r; memset(&p, 0, sizeof p); p.d3d_hw = g_pcs[i].hw; p.d3d_sw = g_pcs[i].sw; p.d3d12 = g_pcs[i].d3d12; p.win_major = 10; p.gl_major = g_pcs[i].major; p.gl_minor = g_pcs[i].minor; p.gl_s3tc = g_pcs[i].s3tc; strcpy(p.gl_name, g_pcs[i].gl);
+        Pc p; Rec r; memset(&p, 0, sizeof p); p.d3d_hw = g_pcs[i].hw; p.d3d_sw = g_pcs[i].sw; p.d3d12 = g_pcs[i].d3d12; p.win_major = 10; p.vk_ok = g_pcs[i].vk; p.vk_major = 1; p.vk_minor = i & 1; p.gl_major = g_pcs[i].major; p.gl_minor = g_pcs[i].minor; p.gl_s3tc = g_pcs[i].s3tc; strcpy(p.gl_name, g_pcs[i].gl);
         r = recommend(&p);
         sprintf(name, "%s: recommendation", g_pcs[i].name); CHECK(name, r.renderer == g_pcs[i].want && r.software == g_pcs[i].software && *r.why);
         sprintf(name, "%s: Direct3D 11 choice and reason", g_pcs[i].name); CHECK(name, renderer_blocked(&p, R_D3D11, why, 300) == g_pcs[i].d3d_off && (*why != 0) == g_pcs[i].d3d_off);
         sprintf(name, "%s: Direct3D 12 choice and reason", g_pcs[i].name); CHECK(name, renderer_blocked(&p, R_D3D12, why, 300) == !g_pcs[i].d3d12 && (*why != 0) == !g_pcs[i].d3d12);
+        sprintf(name, "%s: Vulkan choice and reason", g_pcs[i].name); CHECK(name, renderer_blocked(&p, R_VULKAN, why, 300) == !g_pcs[i].vk && (*why != 0) == !g_pcs[i].vk);
         sprintf(name, "%s: OpenGL choice and reason", g_pcs[i].name); CHECK(name, renderer_blocked(&p, R_OPENGL, why, 300) == g_pcs[i].gl_off && (*why != 0) == g_pcs[i].gl_off);
         sprintf(name, "%s: the recommended one can be chosen", g_pcs[i].name); CHECK(name, !renderer_blocked(&p, r.renderer, why, 300));
     }
@@ -63,7 +66,7 @@ static void command(void) {
 int wmain(int argc, wchar_t **argv) {
     Pc p; wchar_t self[PATHN], why[300]; int i;
     pc_check(&p);
-    printf("this PC: Windows %d.%d build %d, %d graphics cards, Direct3D %x (software %x), Direct3D 12 %d, OpenGL %d.%d %s, S3TC %d\n", p.win_major, p.win_minor, p.win_build, p.ngpu, p.d3d_hw, p.d3d_sw, p.d3d12, p.gl_major, p.gl_minor, p.gl_name, p.gl_s3tc);
+    printf("this PC: Windows %d.%d build %d, %d graphics cards, Direct3D %x (software %x), Direct3D 12 %d, OpenGL %d.%d %s, S3TC %d, Vulkan %d.%d %s, enough %d\n", p.win_major, p.win_minor, p.win_build, p.ngpu, p.d3d_hw, p.d3d_sw, p.d3d12, p.gl_major, p.gl_minor, p.gl_name, p.gl_s3tc, p.vk_major, p.vk_minor, p.vk_name, p.vk_ok);
     for (i = 0; i < p.ngpu; i++) printf("  %ls, %llu MB own, %llu MB shared\n", p.gpu[i].name, p.gpu[i].vram >> 20, p.gpu[i].shared >> 20);
     for (i = 0; i < R_COUNT; i++) if (renderer_blocked(&p, i, why, 300)) printf("  %ls: %ls\n", g_rname[i], why);
     printf("  recommended: %ls. %ls\n", g_rname[recommend(&p).renderer], recommend(&p).why);

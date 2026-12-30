@@ -2,6 +2,10 @@
 import os, struct
 import numpy as np, torch
 
+def whole(p):                                     # sides filled up to whole blocks of 4 with the last pixels
+    h, w = -p.shape[0] % 4, -p.shape[1] % 4
+    return np.pad(p, ((0, h), (0, w), (0, 0)), 'edge') if h or w else p
+
 def _blocks(x):                                   # H,W,C -> blocks,16,C
     H, W, C = x.shape
     return x.reshape(H // 4, 4, W // 4, 4, C).permute(0, 2, 1, 3, 4).reshape(-1, 16, C)
@@ -75,9 +79,9 @@ def bc5(b):
     return torch.cat([r, g], 1).cpu().numpy().tobytes(), torch.stack([rd, gd], 2)
 
 class Pack:
-    """keys: list of (kind, id, w, h) for every picture; names: list of PCX names."""
-    def __init__(self, path, keys, names, dev):
-        self.path, self.tmp, self.dev = str(path), str(path) + '.tmp', dev
+    """keys: list of (kind, id, w, h) for every picture; names: list of PCX names; scale: how many times larger the pictures are."""
+    def __init__(self, path, keys, names, dev, scale=4):
+        self.path, self.tmp, self.dev, self.scale = str(path), str(path) + '.tmp', dev, scale
         self.keys = sorted(keys); self.entries = {}
         self.names = b''.join(n.encode('ascii') + b'\0' for n in names)
         self.f = open(self.tmp, 'wb')
@@ -89,9 +93,10 @@ class Pack:
         self.f.write(bytes(-self.f.tell() % 16)); at = self.f.tell(); self.f.write(data); return at
 
     def add(self, kind, ident, rgba, mask=None):
-        """rgba: H,W,4 uint8 (4x size). mask: H,W,2 uint8 (team, shadow) or None. Encoded in large groups."""
+        """rgba: H,W,4 uint8 (scale times the size). mask: H,W,2 uint8 (team, shadow) or None. Encoded in large groups."""
         if mask is not None and not mask.any(): mask = None
-        self.queue.append((kind, ident, np.ascontiguousarray(rgba), None if mask is None else np.ascontiguousarray(mask)))
+        assert rgba.shape[0] % self.scale == 0 and rgba.shape[1] % self.scale == 0
+        self.queue.append((kind, ident, np.ascontiguousarray(whole(rgba)), None if mask is None else np.ascontiguousarray(whole(mask)), rgba.shape[1] // self.scale, rgba.shape[0] // self.scale))
         self.queued += rgba.shape[0] * rgba.shape[1]
         if self.queued >= 1 << 21: self.flush()
 
@@ -117,15 +122,14 @@ class Pack:
         cols = self._encode([q[2] for q in self.queue], bc3, 4)
         masked = [q[3] for q in self.queue if q[3] is not None]
         masks = iter(self._encode(masked, bc5, 2) if masked else [])
-        for (kind, ident, rgba, mask), (data, err, n) in zip(self.queue, cols):
+        for (kind, ident, rgba, mask, w, h), (data, err, n) in zip(self.queue, cols):
             e = self.err[kind]; e[0] += err; e[1] += n
             opaque = mask is None and bool((rgba[..., 3] == 255).all())
             col = self._put(data); msk = 0
             if mask is not None:
                 data, err, n = next(masks); msk = self._put(data)
                 e = self.err['mask']; e[0] += err; e[1] += n
-            H, W = rgba.shape[:2]
-            self.entries[kind, ident] = struct.pack('<HHHHIIQQ', kind, ident, W // 4, H // 4, int(opaque), 0, col, msk)
+            self.entries[kind, ident] = struct.pack('<HHHHIIQQ', kind, ident, w, h, int(opaque), 0, col, msk)
         self.queue = []; self.queued = 0
 
     def psnr(self):
@@ -136,7 +140,7 @@ class Pack:
         missing = [k for k in self.keys if k[:2] not in self.entries]
         if missing: raise RuntimeError(f'{len(missing)} pictures were never made, first {missing[:4]}')
         self.f.seek(0)
-        self.f.write(struct.pack('<8sIIIIII', b'LEDHDART', 1, 4, len(self.keys), 32 + 32 * len(self.keys), len(self.names), 0))
+        self.f.write(struct.pack('<8sIIIIII', b'LEDHDART', 1, self.scale, len(self.keys), 32 + 32 * len(self.keys), len(self.names), 0))
         for k in self.keys: self.f.write(self.entries[k[:2]])
         self.f.close(); os.replace(self.tmp, self.path)
 
@@ -144,15 +148,15 @@ def read(path):
     """For checks: {(kind, id): (rgba, mask or None)} as numpy, and the names."""
     d = open(path, 'rb').read()
     magic, ver, scale, count, noff, nsize, _ = struct.unpack_from('<8sIIIIII', d)
-    assert magic == b'LEDHDART' and ver == 1 and scale == 4
+    assert magic == b'LEDHDART' and ver == 1
     idx = {}
     for i in range(count):
         kind, ident, w, h, flags, _, col, msk = struct.unpack_from('<HHHHIIQQ', d, 32 + 32 * i)
-        idx[kind, ident] = (w * 4, h * 4, col, msk)
+        idx[kind, ident] = (w * scale, h * scale, col, msk)
     return d, idx, d[noff:noff + nsize].decode().split('\0')[:-1]
 
 def decode(d, entry):
-    W, H, col, msk = entry
+    w, h, col, msk = entry; W, H = -(-w // 4) * 4, -(-h // 4) * 4
     def bc4(b):
         a0 = b[:, 0].astype(float); a1 = b[:, 1].astype(float)
         bits = sum(b[:, 2 + i].astype(np.uint64) << np.uint64(8 * i) for i in range(6))
@@ -161,7 +165,7 @@ def decode(d, entry):
         pal = np.stack([a0, a1] + [np.where(six, ((5 - i) * a0 + i * a1) / 5 if i < 5 else 0, ((7 - i) * a0 + i * a1) / 7) for i in range(1, 7)], 1)
         pal[six, 7] = 255
         return np.take_along_axis(pal, code, 1)
-    def img(v): C = v.shape[2]; return v.reshape(H // 4, W // 4, 4, 4, C).transpose(0, 2, 1, 3, 4).reshape(H, W, C)
+    def img(v): C = v.shape[2]; return v.reshape(H // 4, W // 4, 4, 4, C).transpose(0, 2, 1, 3, 4).reshape(H, W, C)[:h, :w]
     b = np.frombuffer(d, np.uint8, W * H, col).reshape(-1, 16)
     c0 = b[:, 8] | (b[:, 9].astype(int) << 8); c1 = b[:, 10] | (b[:, 11].astype(int) << 8)
     def rgb(v): r, g, bl = v >> 11, (v >> 5) & 63, v & 31; return np.stack([(r << 3) | (r >> 2), (g << 2) | (g >> 4), (bl << 3) | (bl >> 2)], 1).astype(float)

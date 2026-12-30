@@ -1,8 +1,8 @@
 """Turns the player's own L.E.D. Wars art into art.pack (docs/hdart_format.md).
 
-python tools/hdart/make_art.py --game GAME --models MODELS --out DIR [--stub]
+python tools/hdart/make_art.py --game GAME --models MODELS --out DIR [--scale 5] [--stub]
 
-MODELS holds sgi.pth and riven.pth. --stub writes art-stub.pack with plain enlargement and needs no models.
+MODELS holds sgi.pth and riven.pth. --scale: how many times larger, 4 or 5; 5 has a line for every line of a 4K screen (2160 of 2400). --stub writes art-stub.pack with plain enlargement and needs no models.
 Prints "progress NN% text" lines. The output depends only on the game files and the models.
 """
 import argparse, os, subprocess, sys, time, struct
@@ -15,7 +15,10 @@ from material import bicubic
 from art import Art
 from pack import Pack
 
-N = 4                                              # enlargement
+N = 5                                              # enlargement, see enlarge()
+def enlarge(n):
+    global N
+    N = n; M.enlarge(n)
 TEAM = [1, 2, 3, 4, 60, 61, 62, 63]                # player colours in unit tiles
 SHADOW = {5: 255, 6: 188, 7: 148, 10: 148}         # unit tiles: strength, 255 = darken by 38%
 GLASS = {8: .22, 9: .30}                           # unit tiles: see-through white (wakes, glints)
@@ -78,42 +81,58 @@ class Engine:
             self.nets[name] = Upscaler(str(self.models / f'{name}.pth'))
         return self.nets[name].net
 
-    def add(self, rgb, kind, mix, done):
-        """done(y) receives the 4x picture as float32 H,W,3 in 0..255."""
+    def add(self, rgb, kind, mix, done, fine=False):
+        """done(y) receives the enlarged picture as float32 H,W,3 in 0..255. fine: the model works twice, see finer()."""
         if self.models is None or mix <= 0: kind, mix = 'plain', 0
-        self.jobs[kind, rgb.shape[0], rgb.shape[1]].append((rgb, mix, done))
+        self.jobs[kind, rgb.shape[0], rgb.shape[1], fine].append((rgb, mix, done))
 
     @torch.inference_mode()
-    def forward(self, name, batch):               # B,H,W,3 uint8 -> B,4H,4W,3 float 0..255
+    def forward(self, name, batch, fine):         # B,H,W,3 uint8 -> B,N*H,N*W,3 float 0..255
         net = self.net(name)
         t = torch.from_numpy(np.ascontiguousarray(batch)).to(self.dev).permute(0, 3, 1, 2)
         t = (t.half() if self.dev == 'cuda' else t.float()) / 255
-        return (net(t).float().clamp(0, 1) * 255).permute(0, 2, 3, 1).cpu().numpy()
+        y = net(t).clamp(0, 1)
+        if N != 4: y = self.finer(net, y, t.shape[2] * N, t.shape[3] * N) if fine else F.interpolate(y.float(), scale_factor=N / 4, mode='bicubic', align_corners=False)
+        return (y.float().clamp(0, 1) * 255).permute(0, 2, 3, 1).cpu().numpy()
 
-    def big(self, name, rgb, step=256, pad=24):    # large pictures in overlapping parts, to keep memory low
+    def finer(self, net, y, h, w, step=384, pad=16):
+        """The models draw 4 times larger. For more they can work a second time, on their own picture; that is then made as small as needed.
+        16 times the work: only where it shows (screens, letters, icons, effects, vehicles, soldiers). Ground and buildings get their surface at full size from material.py."""
+        k = h / y.shape[2]; out = torch.zeros((y.shape[0], 3, h, w), device=y.device); H, W = y.shape[2:]
+        x = F.pad(y, (pad,) * 4, 'replicate')
+        size = max(1, step * step // (min(step, H) * min(step, W)))
+        for y0 in range(0, H, step):
+            for x0 in range(0, W, step):
+                hh, ww = min(step, H - y0), min(step, W - x0)
+                for i in range(0, len(x), size):
+                    p = net(x[i:i + size, :, y0:y0 + hh + 2 * pad, x0:x0 + ww + 2 * pad]).float()[:, :, 4 * pad:-4 * pad, 4 * pad:-4 * pad]
+                    out[i:i + size, :, round(y0 * k):round((y0 + hh) * k), round(x0 * k):round((x0 + ww) * k)] = F.interpolate(p, size=(round((y0 + hh) * k) - round(y0 * k), round((x0 + ww) * k) - round(x0 * k)), mode='area')
+        return out
+
+    def big(self, name, rgb, fine, step=256, pad=24):    # large pictures in overlapping parts, to keep memory low
         h, w = rgb.shape[:2]
         x = np.pad(rgb, ((pad, pad + step), (pad, pad + step), (0, 0)), 'edge')
         out = np.zeros((h * N, w * N, 3), np.float32)
         for y0 in range(0, h, step):
             for x0 in range(0, w, step):
                 hh, ww = min(step, h - y0), min(step, w - x0)
-                p = self.forward(name, x[y0:y0 + hh + 2 * pad, x0:x0 + ww + 2 * pad][None])[0]
+                p = self.forward(name, x[y0:y0 + hh + 2 * pad, x0:x0 + ww + 2 * pad][None], fine)[0]
                 out[y0 * N:(y0 + hh) * N, x0 * N:(x0 + ww) * N] = p[pad * N:(pad + hh) * N, pad * N:(pad + ww) * N]
         return out
 
     def run(self, tick):
-        for (kind, h, w), jobs in sorted(self.jobs.items()):
+        for (kind, h, w, fine), jobs in sorted(self.jobs.items()):
             size = 1 if h * w > 200000 else max(1, min(32, 140000 // (h * w)))
             for i in range(0, len(jobs), size):
                 part = jobs[i:i + size]
                 if kind == 'plain': ys = [None] * len(part)
                 else:
                     nets = ('sgi', 'riven') if kind == 'both' else (kind,)
-                    ys = sum(self.big(k, part[0][0])[None] if h * w > 70000 else self.forward(k, np.stack([j[0] for j in part])) for k in nets) / len(nets)
+                    ys = sum(self.big(k, part[0][0], fine)[None] if h * w > 70000 else self.forward(k, np.stack([j[0] for j in part]), fine) for k in nets) / len(nets)
                 for (rgb, mix, done), y in zip(part, ys):
                     b = bicubic(rgb).clip(0, 255) if mix < 1 else 0
                     done(b if y is None else y if mix >= 1 else mix * y + (1 - mix) * b)
-                    tick()
+                    tick(h, w, fine)
         self.jobs.clear()
 
 def to8(a): return (np.clip(a, 0, 255) + .5).astype(np.uint8)
@@ -323,7 +342,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--game', required=True); ap.add_argument('--models'); ap.add_argument('--out', required=True)
     ap.add_argument('--stub', action='store_true', help='plain enlargement, no models')
-    o = ap.parse_args()
+    ap.add_argument('--scale', type=int, default=5, choices=(4, 5), help='how many times larger')
+    o = ap.parse_args(); enlarge(o.scale)
     game, out = Path(o.game), Path(o.out)
     models = None
     if not o.stub:
@@ -353,7 +373,7 @@ def main():
     keys += [(2, i, FONT_W if is_font(f, im) else im.width, im.height) for i, (f, im) in enumerate(zip(pcx, pictures))]
     out.mkdir(parents=True, exist_ok=True)
     path = out / ('art-stub.pack' if o.stub else 'art.pack')
-    pack = Pack(path, keys, [f.name.upper() for f in pcx], dev)
+    pack = Pack(path, keys, [f.name.upper() for f in pcx], dev, N)
     eng = Engine(models, dev)
 
     # ground tiles: the tile with 16 pixels of its usual neighbours on each side
@@ -374,7 +394,7 @@ def main():
             def done(y):
                 for t, (cy, cx) in tiles:
                     part = to8(M.ground(y[cy * 32 * N:(cy * 32 + 32 + 2 * p) * N, cx * 32 * N:(cx * 32 + 32 + 2 * p) * N], first.get(t, t), p * N))
-                    A = soft(a.tiles[t] > 0) if (a.tiles[t] == 0).any() else np.ones((128, 128), np.float32)
+                    A = soft(a.tiles[t] > 0) if (a.tiles[t] == 0).any() else np.ones((32 * N, 32 * N), np.float32)
                     pack.add(0, t, np.dstack([part, to8(A * 255)]))
             eng.add(inp, 'riven', .7, done)
             return
@@ -386,7 +406,7 @@ def main():
             for t, (cy, cx) in tiles:
                 sl = np.s_[(p + cy * 32) * N:(p + cy * 32 + 32) * N, (p + cx * 32) * N:(p + cx * 32 + 32) * N]
                 pack.add(0, t, rgba[sl], mask[sl])
-        eng.add(to8(x), 'both' if stone else 'sgi', 1, done)
+        eng.add(to8(x), 'both' if stone else 'sgi', 1, done, not stone)
     for (g, *_), ((col, shp, kind), tiles) in comps.items(): comp_job(col, shp, kind, surface.get(g, 'picture'), tiles)
 
     # tiles found in no map, group or animation
@@ -399,8 +419,8 @@ def main():
         inp, finish = layers(np.pad(s, 8), np.pad(s, 8), pal, True)
         def done(y):
             rgba, mask = finish(M.refine(y, inp.astype(np.float32)))
-            pack.add(0, t, rgba[32:-32, 32:-32], mask[32:-32, 32:-32])
-        eng.add(inp, 'sgi', 1, done)
+            pack.add(0, t, rgba[8 * N:-8 * N, 8 * N:-8 * N], mask[8 * N:-8 * N, 8 * N:-8 * N])
+        eng.add(inp, 'sgi', 1, done, True)
     for t in loose: loose_job(t)
 
     own = {}
@@ -433,7 +453,7 @@ def main():
         def done(y):                               # what lies in the world is held to the original; signs, letters and icons are only made clearer
             rgba, mask = finish(M.refine(y, inp.astype(np.float32)) if world else M.picture(y) if kind in ('icon', 'other', 'frame') else y)
             put(rgba[..., :3], rgba[..., 3], mask)
-        eng.add(inp, 'sgi' if world else model, 1 if world else mix, done)
+        eng.add(inp, 'sgi' if world else model, 1 if world else mix, done, True)
     for n in sprites: sprite_job(n)
 
     def picture_job(i, f, im):
@@ -453,23 +473,24 @@ def main():
             def done(y):
                 R = y.mean(2); A = np.maximum(soft(inside, .35, 2.0) * 255, R); R = R * (A > 0)
                 pack.add(2, i, np.dstack([to8(np.repeat(R[..., None], 3, 2)), to8(A)]))
-            eng.add(np.repeat(v[..., None], 3, 2), 'riven' if tiny else 'sgi', 1, done)
+            eng.add(np.repeat(v[..., None], 3, 2), 'riven' if tiny else 'sgi', 1, done, True)
             return
         if f.stem.upper() == 'OPTIONS' and im.mode == 'P':            # the game leaves out colour 0 of this one
             ix = np.array(im); known = ix > 0
             def done(y): pack.add(2, i, np.dstack([to8(M.picture(y, .4)), to8(soft(known, .4, 2.4) * 255)]))
-            eng.add(spread(rgb, known), 'sgi', 1, done)
+            eng.add(spread(rgb, known), 'sgi', 1, done, True)
             return
         def done(y):
             y = to8(M.picture(y, .4))
             pack.add(2, i, np.dstack([y, np.full(y.shape[:2], 255, np.uint8)]))
-        eng.add(rgb, 'sgi', 1, done)
+        eng.add(rgb, 'sgi', 1, done, True)
     for i, (f, im) in enumerate(zip(pcx, pictures)): picture_job(i, f, im)
 
-    total = sum(len(j) for j in eng.jobs.values()); count = [0, -1]
-    def tick():
-        count[0] += 1
-        pct = 5 + 94 * count[0] // total
+    total = sum(len(j) for j in eng.jobs.values()); count = [0, -1, 0]; cost = lambda h, w, fine: (h * w + 3000) * (9 if fine and N != 4 else 1)
+    whole = sum(cost(*k[1:]) * len(j) for k, j in eng.jobs.items())
+    def tick(h, w, fine):
+        count[0] += 1; count[2] += cost(h, w, fine)
+        pct = 5 + 94 * count[2] // whole
         if pct != count[1]:
             count[1] = pct; said(pct, 'enlarging pictures' if count[0] < total else 'writing the file')
     said(5, f'enlarging {total} pictures')

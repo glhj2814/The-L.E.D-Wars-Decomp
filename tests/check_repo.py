@@ -26,8 +26,9 @@ if '--game' in sys.argv:
 for f in files:
     d = open(f, 'rb').read(); say = lambda why: bad.append('%s: %s' % (f, why))
     if f.lower().rsplit('.', 1)[-1] not in KINDS and os.path.basename(f) not in NAMES: say('this kind of file does not belong here')
+    if f.startswith('decomp'): say('the readable source code of the game is private')
     if b'\0' in d: say('binary file')
-    if len(d) > (5 << 20 if os.path.basename(f).startswith('world_') and f.endswith('.h') else 1 << 20): say('larger than 1 MB')     # our own great maps are large
+    if len(d) > (2 << 20 if f.replace(os.sep, '/') == 'third_party/vulkan/vulkan_core.h' else 5 << 20 if (os.path.basename(f).startswith('world_') and f.endswith('.h') or f.replace(os.sep, '/') in ('src/emblems.h', 'src/banners.h')) else 1 << 20): say('larger than 1 MB')     # our own great maps and drawings are large, and so is the Khronos header
     if hashlib.sha256(d).digest() in game: say('is the game file ' + game[hashlib.sha256(d).digest()])
     if pieces:
         hit = next((pieces[b[i:i + 32]] for b in decoded(d) for i in range(len(b) - 31) if b[i:i + 32] in pieces), None)

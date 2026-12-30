@@ -10,7 +10,7 @@
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "uuid.lib")
 
-enum { HEAD = 64, MAX_SIDE = 1024, MAX_FRAMES = 100000 };
+enum { HEAD = 64, MAX_SIDE = 1024, MAX_HD = 8192, MAX_FRAMES = 100000 };
 #pragma pack(push, 4)
 typedef struct { u32 ow, oh, hw, hh, frames; u32 spare[2]; uint64_t src_size, src_hash, zero; } Head;    /* after magic and version: 52 bytes */
 #pragma pack(pop)
@@ -73,7 +73,7 @@ HdFilm *hdfilm_open(const char *smk_path) {
     if (!original(smk_path, &size, &hash, &w, &h, &frames)) { LOG("HD film %s: the original cannot be read", name); goto fail; }
     if (fread(mv, 1, 12, m->f) != 12 || memcmp(mv, "LEDHDFLM\1\0\0\0", 12) || fread(&hd, 1, sizeof hd, m->f) != sizeof hd) goto damaged;
     if (hd.ow != w || hd.oh != h || hd.frames != frames || hd.src_size != size || hd.src_hash != hash) { LOG("HD film %s was made from another original", name); goto fail; }
-    if (!w || !h || w > MAX_SIDE || h > MAX_SIDE || !frames || frames > MAX_FRAMES || hd.hw != w * 4 || hd.hh != h * 4) goto damaged;
+    if (!w || !h || w > MAX_SIDE || h > MAX_SIDE || !frames || frames > MAX_FRAMES || hd.hw % w || hd.hw / w < 4 || hd.hw / w > 12 || hd.hh != hd.hw / w * h || hd.hw > MAX_HD || hd.hh > MAX_HD) goto damaged;
     if (_fseeki64(m->f, 0, SEEK_END)) goto damaged; fsize = (uint64_t)_ftelli64(m->f); first = HEAD + (uint64_t)frames * sizeof(Entry);
     if (fsize < first || _fseeki64(m->f, HEAD, SEEK_SET)) goto damaged;
     m->w = hd.hw; m->h = hd.hh; m->frames = frames;

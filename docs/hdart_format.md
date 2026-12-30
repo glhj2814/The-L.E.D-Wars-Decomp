@@ -3,11 +3,15 @@
 Made on the player's PC from the player's own game by `tools/hdart`. Never commit or share them.
 They live in `<user folder>\hd\` (`hd_dir()`; `LEDWARS_HDDIR` overrides it).
 
-    python tools/hdart/make_art.py --game <game folder> --models <folder with sgi.pth and riven.pth> --out <hd folder>
+    python tools/hdart/make_art.py --game <game folder> --models <folder with sgi.pth and riven.pth> --out <hd folder> [--scale 5]
+
+The art is 5 times larger than the original: the 480 lines of the game become 2400, enough for the 2160 of a 4K screen. The models enlarge 4 times; for 5 they
+work a second time on their own picture, which is then made as small as needed. `--scale 4` leaves the second pass out (1920 lines, enough for 1440p). The game reads
+both, the number stands in the header; art.pack and modern.pack must have the same.
 
 `--stub` writes `art-stub.pack` with plain enlargement and needs no models (PyTorch and the other Python packages are still needed). The tool prints
-`progress NN% text` lines, writes to a `.tmp` file first and renames it when done. In the launcher this is "Create HD art": about 210 MB, about
-6 minutes on one PC with an RTX 3080 while other work ran.
+`progress NN% text` lines, writes to a `.tmp` file first and renames it when done. In the launcher this is "Create HD art": about 320 MB, about
+30 minutes on one PC with an RTX 3080 while other work ran.
 
 `tools/hdart/material.py` finishes each enlarged picture. Units, buildings and effects are held to the original (`refine`): outlines come partly straight
 from its pixels, and made small again the picture has the same colours, so nothing melts or glares. Buildings and gun towers use the average of both models,
@@ -17,18 +21,21 @@ their name in the game's list (`MADE_OF` in `make_art.py`): brushed and
 worn metal, concrete, wood, cloth, rubber, glass. Ground gets grains, blades and ripples by its colour. It works from the picture and fixed noise, so the same game always gives the same pack. The noise is the same along
 every ground tile's border, so neighbours fit, and the same for all frames of an animation, so nothing flickers.
 
+The second pass takes 16 times the work, so only screens, letters, icons, effects, vehicles and soldiers get it; ground and buildings are stretched from 4x to 5x and take their
+surface at full size from `material.py`.
+
 The game uses the pack only with the art style "AI HD art". Without a usable pack it shows the upscaled pixel art filter.
 
 ## art.pack (little-endian)
 
-Header, 32 bytes: `char magic[8]` = `LEDHDART`, `u32 version` = 1, `u32 scale` = 4, `u32 count`, `u32 names_offset`, `u32 names_size`, `u32 0`.
+Header, 32 bytes: `char magic[8]` = `LEDHDART`, `u32 version` = 1, `u32 scale` = 5 (4 to 6 are read; S below), `u32 count`, `u32 names_offset`, `u32 names_size`, `u32 0`.
 Then `count` entries of 32 bytes, sorted by (kind, id):
 
 | Offset | Type | Field |
 |---|---|---|
 | 0 | u16 | kind: 0 ground/unit tile (index in PICLIST.2), 1 sprite (index in IMAGE_I.000), 2 full picture (.PCX) |
 | 2 | u16 | id. For kind 2: index in the name list |
-| 4 | u16, u16 | original width, height. HD size is exactly 4x |
+| 4 | u16, u16 | original width, height. HD size is exactly S times that |
 | 8 | u32 | flags: bit 0 = fully opaque with no team colour or shadow (no mask stored) |
 | 12 | u32 | 0 |
 | 16 | u64 | file offset of the colour data |
@@ -38,7 +45,7 @@ The colour and mask data of each picture start on a 16-byte boundary.
 
 Names: zero-terminated upper-case file names such as `TITLE.PCX`, in id order.
 
-Colour: BC3 (DXT5), 4x4 pixel blocks of 16 bytes each, block rows top to bottom; `W*H` bytes in all, where W and H are the HD size. RGB is not premultiplied, sRGB values as the
+Colour: BC3 (DXT5), 4x4 pixel blocks of 16 bytes each, block rows top to bottom; `W*H` bytes in all, where W and H are the HD size, each filled up to a multiple of 4 with the last pixels. RGB is not premultiplied, sRGB values as the
 game shows them. Alpha is coverage, 0 to 255; colour is spread outward under see-through pixels so edges never go dark.
 Mask: BC5, 16 bytes per block, the same size as the colour data. Red = team colour coverage, green = shadow coverage (alpha is 0 where there is only shadow).
 Green 255 means the picture underneath is darkened by 38%: `under *= 1 - 0.38 * green`; lighter shadows are stored as
@@ -49,7 +56,7 @@ Team pixels are palette indices 1-4 and 60-63 (pink in gamepal). Shadow is the p
 
 Font sheets (`FONTn.PCX`) are 288 wide, the part with letters. Red = the letter itself, alpha = the letter with its dark rim; the
 colours come from the running game. `OPTIONS.PCX` is see-through where the original has colour 0. The minimap is not in the pack: `src/hdart.c`
-draws it at 4x from the map in memory.
+draws it, as large as the art, from the map in memory.
 
 ## modern.pack
 

@@ -119,7 +119,7 @@ static int pages(int n) {                             /* colour, mask, and the 1
     g_pages = n; return 1;
 }
 static int load(int i) {
-    HdImg *g = &hd_img[i]; HdEnt *e = &hd_ent[i]; int w = e->w * HX, h = e->h * HX; if (g->page >= 0) return 1; if (!hd_place(g, e->w, e->h, g_pages, pages)) { g->page = -1; return 0; }
+    HdImg *g = &hd_img[i]; HdEnt *e = &hd_ent[i]; int w = HD_BC(e->w), h = HD_BC(e->h); if (g->page >= 0) return 1; if (!hd_place(g, e->w, e->h, g_pages, pages)) { g->page = -1; return 0; }
     put(&a_page[0], g->page, g->x * HX, g->y * HX, w, h, 16, 4, hd_file + e->col); if (e->mask) put(&a_page[1], g->page, g->x * HX, g->y * HX, w, h, 16, 4, hd_file + e->mask); if (g->has) put(&a_page[2], g->page, g->x, g->y, e->w, e->h, 4, 1, g->aux); return 1;
 }
 static void film_load(int i) {
@@ -132,7 +132,7 @@ static int art_ready(void) {
 }
 static void area(Tex *t, int at, int x, int y, int w, int h) { D3D12_VIEWPORT v = {(float)x, (float)y, (float)w, (float)h, 0, 1}; D3D12_RECT r = {x, y, x + w, y + h}; D3D12_CPU_DESCRIPTOR_HANDLE c = rtv(at); state(t, D3D12_RESOURCE_STATE_RENDER_TARGET); ID3D12GraphicsCommandList_OMSetRenderTargets(L, 1, &c, FALSE, NULL); ID3D12GraphicsCommandList_RSSetViewports(L, 1, &v); ID3D12GraphicsCommandList_RSSetScissorRects(L, 1, &r); }
 static void clear(int at) { static const float black[4] = {0, 0, 0, 1}; ID3D12GraphicsCommandList_ClearRenderTargetView(L, rtv(at), black, 0, NULL); }
-static void base(int n) { struct { float w, h; u32 base, pad; float gain[4]; } k = {(float)g_w, GH, n, hd_n, {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}}; ID3D12GraphicsCommandList_SetGraphicsRoot32BitConstants(L, 0, 8, &k, 0); }
+static void base(int n) { struct { float w, h; u32 base, pad; float gain[4]; } k = {(float)g_w, GH, n, hd_n | HX << 24, {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}}; ID3D12GraphicsCommandList_SetGraphicsRoot32BitConstants(L, 0, 8, &k, 0); }
 static Tex *art(void) {
     Seen v[8] = {{&a_page[0], DXGI_FORMAT_BC3_UNORM, 1}, {&a_page[1], DXGI_FORMAT_BC5_UNORM, 1}, {&a_page[2], DXGI_FORMAT_R8G8B8A8_UNORM, 1}, {&t_pal, DXGI_FORMAT_R8G8B8A8_UNORM}, {&t_src, DXGI_FORMAT_R8G8B8A8_UNORM}, {&a_mask, DXGI_FORMAT_R8_UINT}, {NULL, DXGI_FORMAT_R8G8B8A8_UNORM}, {&a_fog, DXGI_FORMAT_R8_UNORM}};
     ID3D12Resource *r; UINT64 at, inst, cell = 0; u8 *p; int i, a, n = 0; if (!art_ready() || !hd_load_all(load)) return NULL; if (!g_pages && !pages(1)) { g_failed = 1; return NULL; } for (i = 0; i <= HD_FILMS; i++) film_load(i);
@@ -156,7 +156,7 @@ static void pass(Tex *to, int at, ID3D12PipelineState *ps, Tex *from, int x, int
 }
 static Tex *g_art;                                   /* the last picture in the window was HD art */
 static Tex *picture(const u8 *px, const u32 *pal, int again, float *k) {     /* the finished frame in full colour, enlarged when HD is on */
-    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH}; Tex *a; memcpy(k, q, sizeof q);
+    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH, (float)HX}; Tex *a; memcpy(k, q, sizeof q);
     put(&t_img, 0, 0, 0, g_w, GH, 1, 1, px); put(&t_pal, 0, 0, 0, 256, 1, 4, 1, (const u8 *)pal); if (again && f == 4 && g_art) return g_art;
     pass(&t_src, V_SRC, p_pal, NULL, 0, 0, g_w, GH, k); if (f == 4) { if (hd_compose(px, pal) && (a = art())) return a; k[4] = 3; }     /* HD art, or the filter where there is none */
     if (f < 3) return &t_src; pass(&t_hd, V_HD, p_hd, &t_src, 0, 0, g_w * HD, GH * HD, k); return &t_hd;

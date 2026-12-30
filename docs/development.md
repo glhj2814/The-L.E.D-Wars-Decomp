@@ -10,7 +10,7 @@ flowchart LR
     RECOMP --> GEN["Translated C<br/>(local only, never shared)"]
     SRC["src/<br/>Native x64 Layer"] --> BUILD["CMake + Ninja + MSVC"]
     GEN --> BUILD
-    BUILD --> OUT["ledwars.exe<br/>D3D11 / D3D12 / OpenGL"]
+    BUILD --> OUT["ledwars.exe<br/>D3D11 / D3D12 / Vulkan / OpenGL"]
     TESTS["tests/<br/>CPU comparison &amp; check_repo.py"] -.-> RECOMP
     TESTS -.-> OUT
 ```
@@ -51,13 +51,14 @@ Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-360
 | 80-unit battle *(uncapped)* | 2560×1440 | `480 – 535 FPS` |
 | 80-unit battle *(modern lighting 100%)* | 2560×1440 | Held `240 FPS` |
 | 4 armies, ~800 units *(War of Attrition)* | 2560×1440 | `144 – 165 FPS` *(2–3 late frames / 1,000)* |
-| 4K tests *(RTX 3080)* | 3840×2160 | Held `60` / `144` / `240 FPS` *(>60 untested on physical 4K monitor)* |
+| 4 armies on the three large maps, biggest battles included | 2560×1440 | Held `60` / `120` / `144` / `240 FPS`; at most `1.6%` late frames, on the largest island map at `240` *(Direct3D 11)* |
+| 80-unit battle, 5× art *(modern lighting 100%)* | 3840×2160 | Held `60` and `144 FPS` with all four renderers; at a `240` limit Direct3D 11 and 12 held `240`, OpenGL and Vulkan `210 – 216` *(rendered at 4K, not seen on a 4K monitor above 60 Hz)* |
 
 ## Known Limitations &amp; What's Next
 
 * **Alpha status:** tested by scripts across all 14 missions and short War of Attrition wars; not yet played end-to-end by hand on multiple PCs, or on AMD/Intel GPUs. LAN and online play are **untested** between two real PCs.
 * **Legacy dialogs:** multiplayer lobby and Open/Save dialogs still use standard Windows dialogs.
-* **Planned:** player-requested tweaks, continuing War of Attrition stories, **Linux / Steam Deck** support, **Vulkan** renderer, **online War of Attrition**, and custom online faction names.
+* **Planned:** player-requested tweaks, continuing War of Attrition stories, **Linux / Steam Deck** support, **online War of Attrition**, and custom online faction names.
 
 ## Environment variables
 

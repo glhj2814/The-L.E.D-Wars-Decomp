@@ -38,9 +38,10 @@ typedef struct { wchar_t name[MAX_PATH]; char acp[MAX_PATH]; int off, bad; } Mod
 int mods_list(Mod *m, int max);
 int mod_set(const Mod *m, int off, wchar_t *err, int room);
 /* look.c: the game's own font, logo, buttons and icon. 0: not there, draw it plain */
-unsigned char *look_load(HWND wnd, int *w, int *h); int look_width(int cap, const wchar_t *s);
+unsigned char *look_load(HWND wnd, int dpi, int *w, int *h); HCURSOR look_cursor(void); int look_paint(const wchar_t *path, int w, int h, const wchar_t *kind, const wchar_t *word); int look_width(int cap, const wchar_t *s);
 int look_text(HDC dc, const RECT *r, int cap, COLORREF col, int fire, UINT how, const wchar_t *s);
-int look_button(HDC dc, const RECT *r, int state); void look_face(const RECT *r, RECT *in); int look_logo(HDC dc, int x, int y, int h, int *w);
+int look_button(HDC dc, const RECT *r, int state); void look_face(const RECT *r, RECT *in); int look_frame(HDC dc, const RECT *r, int thick); int look_gauge(HDC dc, const RECT *r, int at, int off); void look_gauge_in(const RECT *r, int *x, int *w);
+int look_plate(HDC dc, const RECT *r, int plus, int state); int look_logo(HDC dc, int x, int y, int h, int *w);
 /* crash.c */
 typedef struct { wchar_t name[40]; } Crash;
 #define MAXCRASH 50
@@ -78,7 +79,7 @@ int ai_installed(int feature); int ai_present(void); unsigned long long ai_bytes
 void ai_dir(wchar_t *out);
 
 /* build.c: what this PC can run, and building the game from its source */
-enum { R_D3D11, R_D3D12, R_OPENGL, R_COUNT };
+enum { R_D3D11, R_D3D12, R_VULKAN, R_OPENGL, R_COUNT };
 extern const wchar_t *const g_rname[R_COUNT];       /* as shown */
 extern const wchar_t *const g_rarg[R_COUNT];        /* as CMake and ledwars.exe write them */
 typedef struct { wchar_t name[128]; unsigned long long vram, shared; } Gpu;
@@ -88,6 +89,7 @@ typedef struct {
     int d3d_hw, d3d_sw;                             /* highest Direct3D feature level (0xb000 = 11_0) on a card and in software; 0: none */
     int d3d12;                                      /* a card takes a Direct3D 12 device at feature level 11_0 */
     int gl_major, gl_minor, gl_s3tc; char gl_name[128];
+    int vk_major, vk_minor, vk_ok; char vk_name[256];   /* the newest Vulkan of any card; ok: a card has 1.1 and all that the game needs */
 } Pc;
 typedef struct { int renderer, software; const wchar_t *why; } Rec;
 void pc_check(Pc *p);                               /* takes a moment: not on the window's thread */

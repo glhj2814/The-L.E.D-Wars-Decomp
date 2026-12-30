@@ -3,7 +3,7 @@ The layout is our own: a random seed, four equal quarters, and rules for deserts
 cell the tile number whose corners and edges fit its neighbours. The result holds tile numbers, packed, and no picture of the game."""
 import sys, os, glob, struct, math, zlib
 import numpy as np
-game, KIND, W, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; H = W; OFF = (W - 248) // 3; C = W / 2
+game, KIND, W, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]; H = W; OFF = (W - 248) * 41 // 100; C = W / 2
 rng = np.random.default_rng({'land': 11, 'sea': 12, 'coast': 13}[KIND])
 S = os.path.join(game, 'STATIC')
 pal = np.frombuffer(open(os.path.join(S, 'GAMEPAL.PAL'), 'rb').read(), np.uint8).reshape(256, 3).astype(np.float32) * 4
@@ -192,6 +192,8 @@ for _ in range(4000):
         for a, b in q:
             u, v = rot(x, y, k); u, v = int(u + a), int(v + b)
             if len(trees) < 240 and 6 < u < W - 6 and 6 < v < H - 6 and plain(u - 1, v - 2, 3, 4, GRASS) and not any(abs(u - c) < 2 and abs(v - d) < 2 for c, d in trees[-40:]): trees.append((u, v))
+from tidy import tidy
+g = tidy(g, game, [cand[k, k, k, k] for k in (GRASS, FIELD, SAND, ROAD) if (k, k, k, k) in cand])
 g = g.astype('<u2'); print('trees', len(trees)); print('range', g.min(), g.max())
 sea_ = shore_ = None
 def shore(line): return next((p for p in line if want[p[1], p[0]] == WATER), None)

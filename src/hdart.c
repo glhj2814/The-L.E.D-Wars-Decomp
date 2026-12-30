@@ -7,7 +7,7 @@
 #include <emmintrin.h>
 #define FORECAST 0xEE000000u                          /* far above the guest heap, so no guest address moves */
 #define ROOM (GWMAX * 64)                             /* the blitters may run over the edge a little */
-HdOp hd_op[HD_MAXOP]; int hd_n, hd_left; HdFilm hd_film[HD_FILMS + 1]; HdImg *hd_img; HdEnt *hd_ent; const u8 *hd_file; u8 hd_mask[GWMAX * GH], hd_fog[GWMAX * GH]; double hd_cpu;
+HdOp hd_op[HD_MAXOP]; int hd_n, hd_left; HdFilm hd_film[HD_FILMS + 1]; HdImg *hd_img; HdEnt *hd_ent; const u8 *hd_file; u8 hd_mask[GWMAX * GH], hd_fog[GWMAX * GH]; double hd_cpu; int hd_x = 4;
 static int g_ne, *g_by[3], g_tried, g_live, g_dead = 1; static u64 g_size; static const char *g_names; static u32 g_namesz;
 static u32 g_bb, g_fc, g_hash, g_conv, g_convtmp;
 #define IDS 8192
@@ -21,20 +21,20 @@ static int pack_open(void) {
     char p[MAX_PATH]; HANDLE f, m; LARGE_INTEGER z; const u32 *h; int i, k; double t = now_ms(); _snprintf(p, sizeof p - 1, "%s\\art.pack", hd_dir()); p[sizeof p - 1] = 0;
     f = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL); if (f == INVALID_HANDLE_VALUE) return pack_bad("no art.pack");
     GetFileSizeEx(f, &z); g_size = z.QuadPart; m = g_size > 32 ? CreateFileMappingA(f, NULL, PAGE_READONLY, 0, 0, NULL) : NULL; CloseHandle(f); if (!m) return pack_bad("art.pack is empty"); hd_file = MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0); CloseHandle(m); if (!hd_file) return pack_bad("art.pack cannot be mapped");
-    h = (const u32 *)(hd_file + 8); if (memcmp(hd_file, "LEDHDART", 8) || h[0] != 1 || h[1] != HX || h[2] > 60000 || 32 + 32 * (u64)h[2] > g_size || (u64)h[3] + h[4] > g_size) return pack_bad("art.pack has the wrong format");
-    g_ne = h[2]; g_names = (const char *)hd_file + h[3]; g_namesz = h[4]; hd_ent = malloc(32 * (g_ne + 1)); memcpy(hd_ent, hd_file + 32, 32 * (size_t)g_ne);
+    h = (const u32 *)(hd_file + 8); if (memcmp(hd_file, "LEDHDART", 8) || h[0] != 1 || h[1] < 4 || h[1] > 6 || h[2] > 60000 || 32 + 32 * (u64)h[2] > g_size || (u64)h[3] + h[4] > g_size) return pack_bad("art.pack has the wrong format");
+    hd_x = (int)h[1]; g_ne = h[2]; g_names = (const char *)hd_file + h[3]; g_namesz = h[4]; hd_ent = malloc(32 * (g_ne + 1)); memcpy(hd_ent, hd_file + 32, 32 * (size_t)g_ne);
     hd_img = calloc(g_ne + 1, sizeof *hd_img); for (k = 0; k < 3; k++) { g_by[k] = malloc(IDS * sizeof(int)); for (i = 0; i < IDS; i++) g_by[k][i] = -1; }
-    for (i = 0; i < g_ne; i++) { HdEnt *e = &hd_ent[i]; u64 n = (u64)e->w * e->h * 16; hd_img[i].page = -1; if (e->kind < 3 && e->id < IDS && e->w && e->h && e->w <= 1024 && e->h <= 1024 && e->col <= g_size && e->col + n <= g_size && e->mask <= g_size && e->mask + n <= g_size) g_by[e->kind][e->id] = i; }
-    mod_open(); LOG("hd art: %d pictures, %u MB, opened in %.1f ms", g_ne, (u32)(g_size >> 20), now_ms() - t); CloseHandle(CreateThread(NULL, 0, warm, NULL, 0, NULL)); return 1;
+    for (i = 0; i < g_ne; i++) { HdEnt *e = &hd_ent[i]; u64 n = HD_SIZE(e); hd_img[i].page = -1; if (e->kind < 3 && e->id < IDS && e->w && e->h && e->w <= 1024 && e->h <= 1024 && e->col <= g_size && e->col + n <= g_size && e->mask <= g_size && e->mask + n <= g_size) g_by[e->kind][e->id] = i; }
+    mod_open(); LOG("hd art: %d pictures, %dx, %u MB, opened in %.1f ms", g_ne, HX, (u32)(g_size >> 20), now_ms() - t); CloseHandle(CreateThread(NULL, 0, warm, NULL, 0, NULL)); return 1;
 }
 /* modern.pack: the same format and the same numbers as art.pack, for the modern end of the slider. Kinds 16 and up are tiles again, as one side of a war has them: 16 a country, 17 a company, 18 a band, 19 zealots, 20 rebels, 21 fully improved, 22 spy, 23 envoy, 24 assassin */
 static int *g_mod[MODS + 1][2];
 static void mod_open(void) {
     char p[MAX_PATH]; HANDLE f, m; LARGE_INTEGER z; const u8 *d; const u32 *h; u32 i, n; int k; void *q; _snprintf(p, sizeof p - 1, "%s\\modern.pack", hd_dir()); p[sizeof p - 1] = 0;
     f = CreateFileA(p, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL); if (f == INVALID_HANDLE_VALUE) return; GetFileSizeEx(f, &z); m = z.QuadPart > 32 ? CreateFileMappingA(f, NULL, PAGE_READONLY, 0, 0, NULL) : NULL; CloseHandle(f); if (!m) return; d = MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0); CloseHandle(m); if (!d) return;
-    h = (const u32 *)(d + 8); n = h[2]; if (memcmp(d, "LEDHDART", 8) || h[0] != 1 || h[1] != HX || n > 60000 || 32 + 32 * (u64)n > (u64)z.QuadPart) { LOG("modern art: modern.pack has the wrong format"); UnmapViewOfFile(d); return; }
+    h = (const u32 *)(d + 8); n = h[2]; if (memcmp(d, "LEDHDART", 8) || h[0] != 1 || h[1] != (u32)HX || n > 60000 || 32 + 32 * (u64)n > (u64)z.QuadPart) { LOG("modern art: modern.pack is %ux, art.pack %dx: both must be the same", h[1], HX); UnmapViewOfFile(d); return; }
     if (!(q = realloc(hd_ent, 32 * (size_t)(g_ne + n + 1)))) return; hd_ent = q; if (!(q = realloc(hd_img, (g_ne + n + 1) * sizeof *hd_img))) return; hd_img = q; memset(hd_img + g_ne, 0, (n + 1) * sizeof *hd_img);
-    for (i = 0; i < n; i++) { HdEnt e; u64 b, Z = (u64)z.QuadPart; int v; memcpy(&e, d + 32 + 32 * (size_t)i, 32); hd_img[g_ne + i].page = -1; b = (u64)e.w * e.h * 16; v = e.kind >= 16 ? e.kind - 15 : 0; k = v ? 0 : e.kind; if (v > MODS || k > 1 || e.id >= IDS || !e.w || !e.h || e.w > 1024 || e.h > 1024 || e.col > Z || e.col + b > Z || e.mask > Z || (e.mask && e.mask + b > Z)) { hd_ent[g_ne + i] = e; continue; }
+    for (i = 0; i < n; i++) { HdEnt e; u64 b, Z = (u64)z.QuadPart; int v; memcpy(&e, d + 32 + 32 * (size_t)i, 32); hd_img[g_ne + i].page = -1; b = HD_SIZE(&e); v = e.kind >= 16 ? e.kind - 15 : 0; k = v ? 0 : e.kind; if (v > MODS || k > 1 || e.id >= IDS || !e.w || !e.h || e.w > 1024 || e.h > 1024 || e.col > Z || e.col + b > Z || e.mask > Z || (e.mask && e.mask + b > Z)) { hd_ent[g_ne + i] = e; continue; }
         if (!g_mod[v][k]) { int j; g_mod[v][k] = malloc(IDS * sizeof(int)); for (j = 0; j < IDS; j++) g_mod[v][k][j] = -1; } g_mod[v][k][e.id] = g_ne + (int)i; e.kind = (u16)k; e.flags |= E_MODERN; e.col += (u64)(d - hd_file); if (e.mask) e.mask += (u64)(d - hd_file); hd_ent[g_ne + i] = e; }     /* places are counted from hd_file for every picture */
     g_ne += (int)n; LOG("modern art: %u pictures, %u MB", n, (u32)(z.QuadPart >> 20));
 }
@@ -53,15 +53,18 @@ static int by_name(const char *n) { const char *p = g_names; int i; for (i = 0; 
 
 /* ---- the game's colours ---- */
 static u32 pal_hash(void) { u32 h = 2166136261u; int i; for (i = 0; i < 256; i++) if (i < 0xb6 || i > 0xba) h = (h ^ (g_pal[i] & 0xffffff)) * 16777619u; return h; }     /* without the five animated colours */
+static int measured(int i) { return (i < 0xb6 || i > 0xba) && (i < 92 || i > 95); }     /* not the animated colours, nor those that src/uniform.c puts in place of the filler */
 float hd_gain[3] = {1, 1, 1}; static u8 g_ref[768]; static int g_haveref;
-static void gain(void) {                              /* the pack holds the colours of GAMEPAL.PAL; the game shows them brighter, how much is set on its Options screen */
+static float g_gain[3] = {1, 1, 1};
+static void measure(void) {                           /* the pack holds the colours of GAMEPAL.PAL; the game shows them brighter, how much is set on its Options screen */
     static u32 seen; int i, k; double e = 0, m[3]; FILE *f; if (!g_haveref) { g_haveref = -1; if ((f = file_open("static\\gamepal.pal"))) { if (fread(g_ref, 1, 768, f) == 768) g_haveref = 1; fclose(f); } }
-    if (seen == g_hash) return; seen = g_hash; hd_gain[0] = hd_gain[1] = hd_gain[2] = 1; if (g_haveref < 0) return;
-    for (k = 0; k < 3; k++) { double a = 0, b = 0; for (i = 11; i < 246; i++) { double l = g_pal[i] >> 8 * k & 255, r = g_ref[3 * i + k] * 255 / 63; if (l < 250 && (i < 0xb6 || i > 0xba)) { a += l * r; b += r * r; } } m[k] = b ? a / b : 1; }
-    for (i = 11; i < 246; i++) if (i < 0xb6 || i > 0xba) for (k = 0; k < 3; k++) { double d = min(g_ref[3 * i + k] * 255 / 63 * m[k], 255) - (g_pal[i] >> 8 * k & 255); e += d * d; }
-    e = sqrt(e / 690); if (e < 10) for (k = 0; k < 3; k++) hd_gain[k] = (float)m[k];     /* else a screen with a palette of its own, and pictures made for that */
+    if (seen == g_hash) return; seen = g_hash; g_gain[0] = g_gain[1] = g_gain[2] = 1; if (g_haveref < 0) return;
+    for (k = 0; k < 3; k++) { double a = 0, b = 0; for (i = 11; i < 246; i++) { double l = g_pal[i] >> 8 * k & 255, r = g_ref[3 * i + k] * 255 / 63; if (l < 250 && measured(i)) { a += l * r; b += r * r; } } m[k] = b ? a / b : 1; }
+    for (i = 11; i < 246; i++) if (measured(i)) for (k = 0; k < 3; k++) { double d = min(g_ref[3 * i + k] * 255 / 63 * m[k], 255) - (g_pal[i] >> 8 * k & 255); e += d * d; }
+    e = sqrt(e / 690); if (e < 10) for (k = 0; k < 3; k++) g_gain[k] = (float)m[k];     /* else a screen with a palette of its own, and pictures made for that */
     if (g_test) LOG("hd art: colours x %.2f %.2f %.2f, error %.1f", m[0], m[1], m[2], e);
 }
+static void gain(void) { float l = max(HD_LOOK, 0); int k; measure(); for (k = 0; k < 3; k++) hd_gain[k] = g_gain[k] + (1 - g_gain[k]) * l; }     /* the modern look has a light of its own, made for the colours of the file */
 static float gp(int i, int k) { return M8(M32(0x488254) + 3 * i + k) / 63.f; }     /* the palette missions use */
 typedef struct { u32 t; int ok; float dark, light; } Fit;
 static Fit fit(u32 t) {                               /* a colour table of the game as "times a, then lighten by b" */
@@ -103,17 +106,25 @@ static void average(const u8 *b, int *o) {            /* mean colour of one BC1 
 static int cover(const u8 *b) {                       /* mean alpha of one BC3 block */
     int a0 = b[0], a1 = b[1], k, s = 0; u64 q = 0; memcpy(&q, b + 2, 6); for (k = 0; k < 16; k++, q >>= 3) { int c = (int)(q & 7); s += c < 2 ? (c ? a1 : a0) : a0 > a1 ? ((8 - c) * a0 + (c - 1) * a1) / 7 : c < 6 ? ((6 - c) * a0 + (c - 1) * a1) / 5 : c == 6 ? 0 : 255; } return s / 16;
 }
+static void tone(const HdEnt *e, int i, int *c) {     /* the same for one original pixel in art of any size: the mean of the HD pixels that belong to it; c[3]: its cover */
+    static const float share[4] = {1, 0, 2 / 3.f, 1 / 3.f}; int x0 = i % e->w * HX, y0 = i / e->w * HX, x1 = x0 + HX, y1 = y0 + HX, bx, by, x, y, k, n = HX * HX, al = 0; float s[3] = {0};
+    for (by = y0 >> 2; by << 2 < y1; by++) for (bx = x0 >> 2; bx << 2 < x1; bx++) {
+        const u8 *b = hd_file + e->col + 16 * ((u64)by * (HD_BC(e->w) >> 2) + bx); u32 c0 = b[8] | b[9] << 8, c1 = b[10] | b[11] << 8, q; int a0 = b[0], a1 = b[1], m = 0; u64 z = 0; float w = 0; memcpy(&q, b + 12, 4); memcpy(&z, b + 2, 6);
+        for (y = max(y0, by << 2); y < min(y1, (by << 2) + 4); y++) for (x = max(x0, bx << 2); x < min(x1, (bx << 2) + 4); x++) { int t = (y & 3) * 4 + (x & 3), v = (int)(z >> 3 * t & 7); m++; w += share[q >> 2 * t & 3]; al += v < 2 ? (v ? a1 : a0) : a0 > a1 ? ((8 - v) * a0 + (v - 1) * a1) / 7 : v < 6 ? ((6 - v) * a0 + (v - 1) * a1) / 5 : v == 6 ? 0 : 255; }
+        s[0] += ((c0 >> 11) * w + (c1 >> 11) * (m - w)) * 255 / 31; s[1] += ((c0 >> 5 & 63) * w + (c1 >> 5 & 63) * (m - w)) * 255 / 63; s[2] += ((c0 & 31) * w + (c1 & 31) * (m - w)) * 255 / 31; }
+    for (k = 0; k < 3; k++) c[k] = (int)(s[k] / n); c[3] = al / n;
+}
 int hd_trust;                                         /* the title menu mixes pictures with other palettes: they are right although their colours differ */
 static int check(int n, u32 p) {                      /* is this the picture the game shows, in the colours of now? Also makes the 1x layer for shadows and blinking lights */
     HdImg *g = &hd_img[n]; HdEnt *e = &hd_ent[n]; int i, j, k, w = e->w, h = e->h, cnt = 0, fx = 0, cyc = 0, step = w * h > 60000 ? 7 : 1; s64 err = 0; u8 *o; if (hd_trust && (e->kind == 2 || g->aux || g->ok == 1)) return 1; if (g->hash == g_hash && g->ok) return g->ok == 1;
-    o = malloc(w * h); original(e, p, o); g->bad = 0;
+    o = malloc(w * h); original(e, p, o); g->bad = 0; if (HX != 4 && e->kind < 2 && !g->tone && (g->tone = malloc(4 * w * h))) for (i = 0; i < w * h; i++) { int c[4]; tone(e, i, c); for (k = 0; k < 4; k++) g->tone[4 * i + k] = (u8)c[k]; }
     for (i = 0; i < w * h; i++) if (e->kind < 2) { if (code(e, o[i])) fx++; if (o[i] >= 0xb6 && o[i] <= 0xba) cyc++; }
     for (g->holes = i = 0; (e->flags & 1) && i < w * h; i++) if (!o[i]) { g->holes = 1; break; }
-    for (i = 0; i < w * h; i += step) { int v = o[i], c[3]; u32 q = g_pal[v]; if (e->kind == 2 && !v && !(e->flags & 1)) continue; if (e->kind < 2 && (v < 11 || v > 245 || (v >= 60 && v < 64) || (v >= 0xb6 && v <= 0xba))) continue; average(hd_file + e->col + 16 * (u64)i + 8, c); for (k = 0; k < 3; k++) err += abs((int)min(c[k] * hd_gain[k], 255) - (int)(q >> 8 * k & 255)); cnt++; }
+    for (i = 0; i < w * h; i += step) { int v = o[i], c[4]; u32 q = g_pal[v]; if (e->kind == 2 && !v && !(e->flags & 1)) continue; if (e->kind < 2 && (v < 11 || v > 245 || (v >= 60 && v < 64) || (v >= 0xb6 && v <= 0xba))) continue; if (g->tone) for (k = 0; k < 3; k++) c[k] = g->tone[4 * i + k]; else if (HX == 4) average(hd_file + e->col + 16 * (u64)i + 8, c); else tone(e, i, c); for (k = 0; k < 3; k++) err += abs((int)min(c[k] * hd_gain[k], 255) - (int)(q >> 8 * k & 255)); cnt++; }
     g->hash = g_hash; g->ok = !cnt || err < (s64)cnt * 3 * 34 ? 1 : 2; if (g->ok == 2) LOG("hd art: picture %d/%d does not match the game's (off by %d), left to the filter", e->kind, e->id, (int)(err / (cnt * 3)));
     if ((fx || cyc) && !g->aux) {
         u8 *a = g->aux = calloc(w * h, 4), *t = malloc(w * h * 4); int nl = 0, al = 0, nd = 0, ad = 0; g->has = cyc ? 2 : 1;
-        for (i = 0; i < w * h; i++) { int c = code(e, o[i]); if (c) { Fit f = lut(c); if (!f.ok) g->bad = 1; if (e->kind == 1) { int q = cover(hd_file + e->col + 16 * (u64)i); if (f.light > 0) nl++, al += q; else nd++, ad += q; } a[4 * i] = (u8)(f.dark * 255); a[4 * i + 1] = (u8)(f.light * 255); a[4 * i + 2] = 255; } if (o[i] >= 0xb6 && o[i] <= 0xba) a[4 * i + 3] = (u8)(o[i] - 0xb5); }
+        for (i = 0; i < w * h; i++) { int c = code(e, o[i]); if (c) { Fit f = lut(c); if (!f.ok) g->bad = 1; if (e->kind == 1) { int q = g->tone ? g->tone[4 * i + 3] : HX == 4 ? cover(hd_file + e->col + 16 * (u64)i) : 0; if (f.light > 0) nl++, al += q; else nd++, ad += q; } a[4 * i] = (u8)(f.dark * 255); a[4 * i + 1] = (u8)(f.light * 255); a[4 * i + 2] = 255; } if (o[i] >= 0xb6 && o[i] <= 0xba) a[4 * i + 3] = (u8)(o[i] - 0xb5); }
         if (al > nl * 160 || ad > nd * 160) g->bad = 1;     /* stored as solid colours: not what blending shows */
         else if (al > nl * 12) for (i = 0; i < w * h; i++) a[4 * i + 1] = 0;     /* the see-through white is in the picture already */
         for (k = 0; k < 4; k++) { memcpy(t, a, w * h * 4);     /* spread the strength under the solid pixels beside it, so that no light seam shows */
@@ -143,7 +154,7 @@ static HdOp *note(int img, int mode, int x, int y, int w, int h) {
     u32 d = M32(0x4585a4) - g_bb; HdOp *o; if (hd_n >= HD_MAXOP) { LOG("hd art: too many drawing calls"); g_dead = 1; hd_n = 0; } if (g_dead) return NULL;
     o = &hd_op[hd_n++]; o->x = (s16)(x + d % g_w); o->y = (s16)(y + d / g_w); o->w = (s16)w; o->h = (s16)h; o->u = o->v = 0; o->img = img; o->mode = mode; memset(o->p, 0, sizeof o->p + sizeof o->q); if (hd_hue && img >= 0 && ((mode & 15) == O_RAW || (mode & 15) == O_BLEND) && hd_ent[img].kind == 1) { o->mode |= M_HUE; memcpy(o->q, hd_hue_rgb, 12); } return o;
 }
-void hd_fx(int x, int y, int w, int h, int flip, int kind, int margin, const float *rgb, const float *how) { HdOp *o; if (!live() || g_dead || hd_n > HD_MAXOP - 600 || !(o = note(-1, O_FX | flip, x, y, w, h))) return; o->u = (s16)kind; o->v = (s16)(margin * HX); memcpy(o->p, rgb, 12); memcpy(o->q, how, 12); }
+void hd_fx(int x, int y, int w, int h, int flip, int kind, int margin, const float *rgb, const float *how) { HdOp *o; if (!live() || g_dead || hd_n > HD_MAXOP - 600 || !(o = note(-1, O_FX | flip, x, y, w, h))) return; o->u = (s16)kind; o->v = (s16)(margin * 4); memcpy(o->p, rgb, 12); memcpy(o->q, how, 12); }
 static void both(Cpu *c, Fn f) {                      /* on the forecast first: afterwards registers, scratch and the dead part of the stack are exactly as without us */
     Cpu s = *c; u32 b = M32(0x4585a4); M32(0x4585a4) = g_fc + (b - g_bb); f(c); M32(0x4585a4) = b; *c = s; f(c);
 }
@@ -164,7 +175,7 @@ static void sprite(Cpu *c, Fn f, int mode, int x, int y, int w, int h, u32 p, in
     int u, v, e; HdOp *o; Fit t = {0}; if (!live()) { f(c); return; } if (g_dead) { f(c); return; } if (p == g_convtmp && g_conv) p = g_conv;
     e = find(p, &u, &v); if (table >= 0) t = lut(table); if (e < 0 || hd_ent[e].w != w || hd_ent[e].h != h || !check(e, p) || hd_img[e].holes || ((mode & 15) == O_BLEND && hd_img[e].bad) || (table >= 0 && !t.ok)) { f(c); return; }
     if (g_infog) { static u8 t[1024 * 64]; int i, j; u32 d = M32(0x4585a4) - g_bb; if (w * h > (int)sizeof t || d) { f(c); return; } original(&hd_ent[e], p, t); for (j = 0; j < h; j++) for (i = 0; i < w; i++) if (t[j * w + i] && x + i >= 0 && x + i < g_w && y + j >= 0 && y + j < GH) hd_fog[(y + j) * g_w + x + i] = 255; both(c, f); return; }
-    o = note(e, mode, x, y, w, h); if (o && table >= 0) { o->p[0] = t.dark; o->p[1] = t.light; } if (o && hd_ent[e].kind == 1 && w >= 40 && playing() && fx_replaces(hd_ent[e].id, w)) o->w = o->h = 0; if (o) { fuse(o, 0); both(c, f); } else f(c);
+    o = note(e, mode, x, y, w, h); if (o && table >= 0) { o->p[0] = t.dark; o->p[1] = t.light; } if (o && hd_ent[e].kind == 1 && playing() && fx_replaces(hd_ent[e].id, w)) o->w = o->h = 0; if (o) { fuse(o, 0); both(c, f); } else f(c);
 }
 HOOK(004452BF) { if (away(c)) return; sprite(c, orig_004452BF, O_RAW, EAX, EBX, ECX, EDX, ESI, -1); }
 HOOK(004452E9) { if (away(c)) return; sprite(c, orig_004452E9, O_RAW, EAX, EBX, ECX, EDX, ESI, -1); }
@@ -178,10 +189,15 @@ HOOK(00415078) { u32 p = EBX - 4; orig_00415078(c); if (g_live) { g_conv = p; g_
 /* tiles and rectangles: EAX y, EBX x, ECX height, EDX width, ESI pixels */
 extern u8 g_two[8];                                   /* the second tone of an alliance, src/uniform.c */
 static int g_model; int hd_role_now;                   /* which side's model a unit gets, as in modern.pack; what an agent does, set by spy_draw */
-static int side_of(int owner, int mercs, int zeal, int made) { int k; if (!large_on()) return 0; if (hd_role_now) return 6 + hd_role_now; if (made == 3) return 6; if (mercs) return 3; if (zeal) return 4; k = army_kind(owner); return k == 8 ? army_share(owner) >= 50 ? 2 : 1 : k >= 4 ? 5 : k + 1; }
+static int side_of(int owner, int mercs, int zeal, int made) { int k; if (!large_on()) return 0; if (hd_role_now) return 6 + hd_role_now; if (made == 3) return 6; if (mercs) return 3; if (zeal) return 4; k = army_kind(owner); return k == 9 ? 3 : k == 8 ? army_share(owner) >= 50 ? 2 : 1 : k >= 4 ? 5 : k + 1; }
+static const u32 g_paints[16] = {0, 0, 0x1fa89a, 0x2a5fd6, 0xc42a22, 0x3a9a30, 0x9a9ea6, 0x8038b8, 0xd9a52a, 0xe8701a, 0x2a2b30, 0xe6e8ea, 0xc9a870, 0x5e6a34, 0x24356e, 0xe06aa0};
 static int paint_of(int id, int owner) {               /* the colour of a whole vehicle, building or soldier of the player, -1 for none */
-    static const u32 rgb[16] = {0, 0, 0x1fa89a, 0x2a5fd6, 0xc42a22, 0x3a9a30, 0x9a9ea6, 0x8038b8, 0xd9a52a, 0xe8701a, 0x2a2b30, 0xe6e8ea, 0xc9a870, 0x5e6a34, 0x24356e, 0xe06aa0}; int k = hd_made(id), v; if (!k || owner != (int)M32(0x4585b4) || !playing()) return -1;
-    v = g_set[k == 1 ? S_PAINTS : k == 2 ? S_PAINTV : S_PAINTB]; return v < 1 ? -1 : v == 1 ? -2 : (int)rgb[v];
+    int k = hd_made(id), v; if (!k || owner != (int)M32(0x4585b4) || !playing()) return -1;
+    v = g_set[k == 1 ? S_PAINTS : k == 2 ? S_PAINTV : S_PAINTB]; return v < 1 ? -1 : v == 1 ? -2 : (int)g_paints[v];
+}
+void unit_paint(int p, int what, float *rgb) {         /* the colour that a vehicle (0), building (1) or soldier (2) of army p wears, bright enough for a shot */
+    int v = p == (int)M32(0x4585b4) ? g_set[what == 2 ? S_PAINTS : what ? S_PAINTB : S_PAINTV] : 0, i; u32 c = v > 1 ? g_paints[v] : g_pal[M32(0x49303c + 16 * p + 12) & 255]; float most = 0; for (i = 0; i < 3; i++) { rgb[i] = (c >> (v > 1 ? 16 - 8 * i : 8 * i) & 255) / 255.f; most = max(most, rgb[i]); }
+    for (i = 0; i < 3; i++) rgb[i] = most < .3f ? .45f + rgb[i] : max(rgb[i] / most, .03f);     /* black shows as grey smoke and light */
 }
 static void unit(Cpu *c, Fn f, int mode) {
     int u, v, e, i, best = -1, k = 0; HdOp *o; u32 t = 0x49303c + 16 * EDI, q, two = 0; if (!live() || g_dead) { f(c); return; } e = find(ESI, &u, &v);
@@ -204,7 +220,7 @@ static void army_(Cpu *c, Fn f, int mode) {           /* EDI: whose colours, and
 }
 static void army(Cpu *c, Fn f, int mode) { u32 di = EDI; if (di < 1024 || di > 8191 || !large_on()) { army_(c, f, mode); return; } hd_role_now = (int)(di >> 10); EDI = di & 1023; army_(c, f, mode); hd_role_now = 0; if (EDI == (di & 1023)) EDI = di; }     /* x 1024: 1 a spy, 2 an envoy, 3 an assassin, 4 to 7 a leader (lead.c), who have models of their own */
 ORIG(004487B7); void sign_draw(int player, int x, int y, int harmed);     /* src/sign.c */
-void hd_sign(int x, int y, int cell, int cells, float turn) { HdOp *o; if (!live() || g_dead || !hd_film[HD_SIGNS].used || !(o = note(HD_SIGNS, O_FILM, x, y, 32, 32))) return; o->p[0] = (float)cell / cells; o->p[1] = 1.f / cells; o->p[2] = 1; o->q[0] = cosf(turn); o->q[1] = sinf(turn); }
+void hd_sign(int x, int y, int h, int cell, int cells, float turn) { HdOp *o; if (!live() || g_dead || !hd_film[HD_SIGNS].used || !(o = note(HD_SIGNS, O_FILM, x, y, 32, h))) return; o->p[0] = (float)cell / cells; o->p[1] = 1.f / cells; o->p[2] = h / 32.f; o->q[0] = cosf(turn); o->q[1] = sinf(turn); }
 void hd_dots(int x, int y, const u8 *px, int w, int h) {     /* the same in 8 bits, on the picture and on the forecast; 0: see-through */
     int i, j; u32 b = M32(0x4585a4); for (j = 0; j < h; j++) for (i = 0; i < w; i++) { int X = x + i + (int)((b - g_bb) % g_w), Y = y + j + (int)((b - g_bb) / g_w); if (!px[j * w + i] || X < 0 || Y < 0 || X >= g_w || Y >= GH) continue; M8(g_bb + Y * g_w + X) = px[j * w + i]; if (g_live && !g_dead) M8(g_fc + Y * g_w + X) = px[j * w + i]; }
 }
@@ -316,6 +332,7 @@ HOOK(004452F0) { Fit t; HdOp *o; if (!live() || g_dead || !(t = fit(M32(0x488258
    the fog finds neighbours at the very edge too. The game's own map is only read; the four variables that lead to it are put back after each call. */
 #define VIEW (FORECAST + 0x1000000u)                  /* w + 2 by h + 2 records of 8 bytes (tile to show, tile of the map), then as many bytes of fog */
 #define CAND 36
+#define MEMO 1024
 typedef struct { int x, y, n, t[CAND], c[CAND]; u8 b[CAND]; } Spot; static u8 *g_side;
 static const u8 *side(int t, int d) {                 /* the colours along one side of a tile (0 top, 1 bottom, 2 left, 3 right), a little blurred */
     u8 *o; u32 p, pal = M32(0x488254); int i, k, j, s; if (t < 0 || t >= IDS || !M32(0x480208 + 4 * t)) t = IDS; o = g_side + t * 385; if (o[384]) return o + 96 * d; o[384] = 1; if (t == IDS || !pal) return o + 96 * d;
@@ -327,19 +344,20 @@ static int seam(int a, int d, int b) {                /* how badly tile b fits o
 }
 static int way(int dx, int dy) { return dy < 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3; }
 static void choose(int w, int h, u32 cells) {         /* once per map: go round the edge and take the row of tiles with the best seams. Choices: the map's own tile, the tile inside, what lies beside that tile elsewhere on this map, and the ten tiles of this map with the best seam */
-    int n = 2 * (w + h) - 4, i, j, k, a, x, y, na = 0, pm = 0, pd = -1; Spot o, *p = calloc(n, sizeof *p); u16 *cnt = calloc(IDS, 2); int *seen = malloc(IDS * 2 * sizeof(int)), *all = seen + IDS; g_side = calloc(IDS + 1, 385);
+    int n = 2 * (w + h) - 4, i, j, k, a, x, y, na = 0, nk = 0; Spot o, *p = calloc(n, sizeof *p); u16 *cnt = calloc(IDS, 2); int *seen = malloc(IDS * 2 * sizeof(int)), *all = seen + IDS; g_side = calloc(IDS + 1, 385); Spot *kept = malloc(MEMO * sizeof *kept); u16 *memo = calloc(IDS * 4, 2);     /* the choices beside a tile are the same all along the edge */
 #define TILE(x, y) (int)M32(cells + 8 * ((y) * w + (x)))
     if (p && cnt && seen && g_side) for (y = 1; y < h - 1; y++) for (x = 1; x < w - 1; x++) if ((k = TILE(x, y)) >= 0 && k < IDS && !cnt[k]) { cnt[k] = 1; all[na++] = k; }
     for (i = 0; p && cnt && seen && g_side && i < n; i++) { Spot *s = &p[i], *l = s - 1; int dx, dy, m;
         x = s->x = i < w ? i : i < w + h - 1 ? w - 1 : i < 2 * w + h - 2 ? 2 * w + h - 3 - i : 0; y = s->y = i < w ? 0 : i < w + h - 1 ? i - w + 1 : i < 2 * w + h - 2 ? h - 1 : n - i;
         dx = (x == w - 1) - !x; dy = (y == h - 1) - !y; m = TILE(x - dx, y - dy); if (!i) { s->t[0] = m; s->n = 1; continue; }
-        if (dx && dy) { s->t[1] = m; s->n = 2; } else { int b, ns = 0, sum = 1, d = way(dx, dy); if (d == pd && m == pm) goto same; pd = d; pm = m; memset(cnt, 0, IDS * 2); o.t[1] = m; o.n = 2;
+        if (dx && dy) { s->t[1] = m; s->n = 2; } else { int b, ns = 0, sum = 1, d = way(dx, dy); if (kept && memo && m >= 0 && m < IDS && memo[m * 4 + d]) { o = kept[memo[m * 4 + d] - 1]; goto same; } memset(cnt, 0, IDS * 2); o.t[1] = m; o.n = 2;
             for (b = max(1, 1 - dy); b < h - 1 - max(dy, 0); b++) for (a = max(1, 1 - dx); a < w - 1 - max(dx, 0); a++) if (TILE(a, b) == m && (k = TILE(a + dx, b + dy)) >= 0 && k < IDS) { sum++; if (!cnt[k]++) seen[ns++] = k; }
             o.c[1] = (int)(192 * logf(sum / (m >= 0 && m < IDS && cnt[m] ? cnt[m] : .15f)));     /* the rarer, the worse: no rows of stones and bushes */
             while (o.n < CAND - 10) { for (j = k = 0; k < ns; k++) if (cnt[seen[k]] > (j ? cnt[j] : 0) && seen[k] != m) j = seen[k]; if (!j) break; o.t[o.n] = j; o.c[o.n++] = (int)(192 * logf((float)sum / cnt[j])); cnt[j] = 0; }
             for (a = o.n, k = 0; k < na; k++) { int q = seam(m, d, all[k]); if (o.n < a + 10) j = o.n++; else { for (j = b = a; b < a + 10; b++) if (o.c[b] > o.c[j]) j = b; if (o.c[j] <= q) continue; } o.t[j] = all[k]; o.c[j] = q; }
             for (k = a; k < o.n; k++) o.c[k] = (int)(192 * logf(sum / .15f));
             for (k = 1; k < o.n; k++) o.c[k] += seam(m, d, o.t[k]);
+            if (kept && memo && m >= 0 && m < IDS && nk < MEMO) { kept[nk++] = o; memo[m * 4 + d] = (u16)nk; }
         same: memcpy(s->t + 1, o.t + 1, sizeof o.t - 4); memcpy(s->c + 1, o.c + 1, sizeof o.c - 4); s->n = o.n; }
         s->t[0] = TILE(x, y); if (!dx || !dy) s->c[0] = seam(m, way(dx, dy), s->t[0]);
         s->c[0] -= 384;                               /* many edges are fine as they are */
@@ -347,14 +365,14 @@ static void choose(int w, int h, u32 cells) {         /* once per map: go round 
         for (a = k, k = 0; k < s->n; k++) { int d = way(x - l->x, y - l->y), best = l->c[a] + seam(l->t[a], d, s->t[k]), q; s->b[k] = (u8)a; for (j = 0; j < l->n; j++) if (l->c[j] < best && (q = l->c[j] + seam(l->t[j], d, s->t[k])) < best) { best = q; s->b[k] = (u8)j; } s->c[k] += best; } }
     if (i == n) { for (k = j = 0; j < p[n - 1].n; j++) if (p[n - 1].c[j] + seam(p[n - 1].t[j], 0, p[0].t[0]) < p[n - 1].c[k] + seam(p[n - 1].t[k], 0, p[0].t[0])) k = j;
         for (i = n - 1; i >= 0; k = p[i--].b[k]) M32(VIEW + 8 * ((p[i].y + 1) * (w + 2) + p[i].x + 1)) = p[i].t[k]; }
-    free(p); free(cnt); free(seen); free(g_side); g_side = NULL;
+    free(p); free(cnt); free(seen); free(kept); free(memo); free(g_side); g_side = NULL;
 }
 static void edged(Cpu *c, Fn f) {                     /* EAX, EDX: the camera */
     static int vw, vh; static u32 vc, vt; int w = (int)M32(0x4585d4), h = (int)M32(0x4585d8), x = (int)EAX / 32, y = (int)EDX / 32, fresh = 0, known; u32 cells = M32(0x4585dc), fog = M32(0x4585ec), v = VIEW, z, t = M32(0x4585cc);
     known = vc == cells && vw == w && vh == h && t >= vt; vt = t;     /* a new mission: make the copy at once, in the pause of its start */
     if (w < 4 || h < 4 || w > 1024 || h > 1024 || !cells || !fog || (known && x > 1 && y > 1 && (int)(EAX + M32(0x45859c) - 1) / 32 < w - 2 && (int)(EDX + M32(0x4585a0) - 1) / 32 < h - 2)) { f(c); return; }
-    z = (w + 2) * (h + 2); if (vw != w || vh != h) { vw = vh = 0; if (!VirtualAlloc(MEM(VIEW), z * 9, MEM_COMMIT, PAGE_READWRITE)) { f(c); return; } vw = w; vh = h; fresh = 1; }
-    for (y = 0; y < h; y++) for (v = VIEW + 8 * ((y + 1) * (w + 2) + 1), x = 0; x < w; x++, v += 8) { t = M32(cells + 8 * (y * w + x)); if (M32(v + 4) != t || fresh) { M32(v) = M32(v + 4) = t; fresh |= 2; } }
+    z = (w + 2) * (h + 2); if (vw != w || vh != h) { vw = vh = 0; if (!VirtualAlloc(MEM(VIEW), z * 9, MEM_COMMIT, PAGE_READWRITE)) { f(c); return; } vw = w; vh = h; } if (!known) fresh = 1;
+    for (y = 0; y < h; y++) for (v = VIEW + 8 * ((y + 1) * (w + 2) + 1), x = 0; x < w; x++, v += 8) { t = M32(cells + 8 * (y * w + x)); if (M32(v + 4) != t || fresh) { M32(v) = M32(v + 4) = t; } }
     if (fresh) choose(w, h, cells); vc = cells;
     for (y = 0; y < h + 2; y++) { u8 *o = MEM(VIEW + z * 8 + y * (w + 2)); memcpy(o + 2, MEM(fog + min(max(y - 1, 1), h - 2) * w + 1), w - 2); o[0] = o[1] = o[2]; o[w + 1] = o[w] = o[w - 1]; }
     M32(0x4585d4) = w + 2; M32(0x4585d8) = h + 2; M32(0x4585dc) = VIEW; M32(0x4585ec) = VIEW + z * 8; EAX += 32; EDX += 32; f(c); M32(0x4585d4) = w; M32(0x4585d8) = h; M32(0x4585dc) = cells; M32(0x4585ec) = fog;
@@ -390,7 +408,7 @@ u8 *hd_role(int x, int y, int role) { return put(-1, O_SOLID | M_PLATE | M_ROLE 
 u8 *hd_tech(int x, int y, int level) { return put(-1, O_SOLID | M_PLATE | M_ROLE | M_MERC | M_RANK * level, x, y, 12, 13) ? hd_shadow(0, 0) : NULL; }     /* an upgraded vehicle: a cogwheel and one to three lamps */
 u8 *hd_wall(int x, int y, int level) { return put(-1, O_SOLID | M_PLATE | M_ROLE | M_MERC | M_METAL | M_RANK * level, x, y, 12, 13) ? hd_shadow(0, 0) : NULL; }     /* a fortified building or turret: a battlement and one to three lamps */
 u8 *hd_flame(int x, int y, int lit) { return put(-1, O_SOLID | M_PLATE | M_ROLE | M_METAL * (lit ? 1 : 2), x, y, 12, 13) ? hd_shadow(0, 0) : NULL; }     /* a zealot: a flame, or its ashes when he has lost his faith */
-u8 *hd_badge(int x, int y, int rank, int merc) { return put(-1, O_SOLID | M_PLATE | M_RANK * rank | (merc ? M_MERC : 0), x, y, 12, 13) ? hd_shadow(0, 0) : NULL; }
+u8 *hd_badge(int x, int y, int rank, int merc) { return put(-1, O_SOLID | M_PLATE | M_RANK * rank | (merc & 1 ? M_MERC : 0) | (merc & 2 ? M_METAL : 0), x, y, 12, 13) ? hd_shadow(0, 0) : NULL; }
 u8 *hd_solid(int x, int y, int w, int h, u32 rgb) { HdOp *o = put(-1, O_SOLID, x, y, w, h); if (!o) return NULL; rgb3(rgb, o->p); return hd_shadow(0, 0); }
 u8 *hd_letter(u32 g, int x, int y, const u32 *rgb, int n) {     /* rgb: one colour, or n for the rows from the top */
     int w = M16(g), h = M16(g + 2), j, e, i; HdOp *o; if (!live() || g_dead || (e = letter(M32(g + 4), &i)) < 0) return NULL;

@@ -49,6 +49,7 @@ void rts_key(int k) {
     case 3: for (i = 0; i < count(); i++) if (mine(i) && in_view(i)) take(i); if (g_n) select_list(); break;
     case 4: for (n = count(), i = 1; i <= n; i++) { int q = (idle + i + n) % n; u32 u = at(q); if (mine(q) && ((s16)M16(u + 0x264) == 20 || M8(u + 0x210) & 12) && !M16(u + 0x200) && !M16(u + 0x226) && !M16(u + 0x228)) { idle = q; take(q); select_list(); look_at_unit(q); return; } } notice("No idle workers"); break;
     case 5: take_selected(); if (g_n) look_at_unit(g_list[0]); else if (building((s32)M32(0x4586c4))) { u32 b = M32(0x4586b8) + M32(0x4586c4) * 0x114; long long cell = (s32)game(0x40a678, b, 0, 0, 0, 0, 0); if (cell >= 0 && M32(0x4585d4)) look_at((int)(cell % M32(0x4585d4)) * 32 + 32, (int)(cell / M32(0x4585d4)) * 32 + 32); } break;
+    case 6: if (large_on()) lead_do(1); else notice("Only armies in War of Attrition have a leader"); break;
     }
 }
 int rts_double(void) {                                /* 1: a double click on an own unit takes all of its type in view */

@@ -89,6 +89,7 @@ static __inline void movs8(Cpu *c) {                  /* movsd, eight times */
     else for (i = 0; i < 8; i++) movs(c, 4);
 }
 #define APART(n) (EDI - ESI >= (n) && ESI - EDI >= (n))
+void way_none(int s); void way_first(int s, u32 cell); void way_leave(int s, u32 cell); void way_take(int s, u32 cell); u32 way_place(int s, u32 cell); void way_new_map(void); u32 way_head(int s, u32 cell); u32 way_aim(int s, u32 cell, u32 straight, u32 mask); void way_fail(int s, u32 mask); int way_known(u32 unit, int x, int y, u32 mask); extern u32 g_way_ask[4];     /* src/way.c */
 void cell_set(u32 unit, u32 field, u32 cell); u32 cell_get(u32 unit, u32 field); void work_set(u32 extra, u32 cell); u32 work_get(u32 extra); u32 cell_near(u32 low, u32 unit); u32 cell_row(u32 low, int row); u32 order_cell(u32 order, int slot); u32 order_code(u32 code, u32 a, u32 b, u32 d);     /* src/cells.c */
 void page_copy(Cpu *c);                               /* src/settings_ui.c */
 static __inline void bulk_copy(Cpu *c, u32 size) { u32 n = (ECX - 1) * size; if (ECX > 1 && ECX < 0x100000 && APART(n + 4)) { memcpy(MEM(EDI), MEM(ESI), n); ESI += n; EDI += n; ECX = 1; } }

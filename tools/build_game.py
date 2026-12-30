@@ -1,7 +1,7 @@
 """Builds the game program from this source and your own LED.exe, with the renderer you choose, and copies it into the game folder.
 Standard library only. It installs and downloads nothing: what is missing is named, with where to get it.
 
-    python tools/build_game.py --game "C:/Games/LEDWARS" [--renderer d3d11|d3d12|opengl] [--attrition yes|no] [--jobs N] [--dry-run]
+    python tools/build_game.py --game "C:/Games/LEDWARS" [--renderer d3d11|d3d12|vulkan|opengl] [--attrition yes|no] [--jobs N] [--dry-run]
 
 The build is done in build/player inside the source folder. The new ledwars.exe replaces the old one only when everything
 worked; the old one is kept as ledwars.old.exe. Lines "progress N% text" are for the launcher."""
@@ -11,7 +11,7 @@ from pathlib import Path
 
 SHA256 = 'c816c3a9fa713bb6b31e796cecf099f8bc8551702cc08c1215f0a7462f6d1f0d'
 GET_VS = 'Get it from https://visualstudio.microsoft.com/downloads/ (Build Tools for Visual Studio, "Desktop development with C++").'
-RENDERERS = 'd3d11', 'd3d12', 'opengl'
+RENDERERS = 'd3d11', 'd3d12', 'vulkan', 'opengl'
 MARK = 'ledwars-build.txt'              # in the build folder: it is ours and may be emptied
 OUTPUT = 'ledwars.exe', 'ledwars.pdb', 'ledwars-smk.dll'
 
@@ -230,7 +230,7 @@ def build_game(a):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--game', required=True, help='the folder with your own LED.exe; the built game goes there')
-    p.add_argument('--renderer', default='d3d11', type=renderers, help='what the game draws with: d3d11 (default), d3d12 or opengl')
+    p.add_argument('--renderer', default='d3d11', type=renderers, help='what the game draws with: d3d11 (default), d3d12, vulkan or opengl')
     p.add_argument('--attrition', default='yes', choices=('yes', 'no'), help='build in the extra mode War of Attrition (default: yes)')
     p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2), help='compilers at the same time')
     p.add_argument('--dry-run', action='store_true', help='check everything and show the commands, build nothing')

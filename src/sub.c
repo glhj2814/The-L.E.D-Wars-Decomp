@@ -13,7 +13,7 @@ static const struct { const char *name, *what; s16 type, pct, secs; } g_sub[SUBS
     {"Mercenaries", "Five men who fight for money. They hit harder, and want their pay every minute", MAN, 0, 10}, {"Assassin", "Kills soldiers with one blow and hunts leaders. The dearest man of all", MAN, 0, 20},
     {"Veterans", "Two sergeants of your band. They have seen worse", ROCKET, 500, 12}, {"Agent", "", AGENT, 0, 8}, {"Loyal guard", "Three men who love their country. They fight harder, and never for money", MAN, 450, 12},
     {"The faithful", "Two zealots. Every victory makes them stronger", MAN, 450, 12}, {"Volunteers", "Four people from the street with old rifles, nearly for nothing", MAN, 200, 8},
-    {"Guard tank", "The heavy tank of the state guard, with thicker armour", 1, 170, 20}, {"Prototype", "A heavy tank from your laboratory, with a stronger gun", 1, 190, 20}, {"Raider", "A light tank, stripped for speed, with a crew of sergeants", 0, 170, 12},
+    {"Guard tank", "The heavy tank of the state guard, with thicker armour", 1, 170, 20}, {"Prototype", "A heavy tank from your laboratory, with a stronger gun", 1, 190, 20}, {"Raider", "A light tank, stripped for speed, with a veteran crew", 0, 170, 12},
     {"Oath tank", "A heavy tank with a crew of zealots. Others will follow it", 1, 170, 20}, {"Stolen tank", "A heavy tank of your old masters. It has been hit, but it runs, and it is cheap", 1, 55, 12}};
 static struct { int house, sub; u32 from; } g_job[8]; static int g_jobs;     /* what is being trained */
 static struct { int x, y, sub, on, left; } g_cell[8]; static int g_cells;

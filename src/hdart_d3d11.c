@@ -1,4 +1,4 @@
-/* HD art, the graphics card's half in Direct3D 11: keeps the 4x pictures in texture pages and draws the noted calls into a canvas 4 times the size of the frame. */
+/* HD art, the graphics card's half in Direct3D 11: keeps the pictures of the pack in texture pages and draws the noted calls into a canvas HX times the size of the frame. */
 #define COBJMACROS
 #include "video_d3d11.h"
 #include <d3dcompiler.h>
@@ -36,8 +36,8 @@ static int pages(int n) {
 }
 static int load(int i) {
     HdImg *g = &hd_img[i]; HdEnt *e = &hd_ent[i]; D3D11_BOX b = {0}; if (g->page >= 0) return 1; if (!hd_place(g, e->w, e->h, g_pages, pages)) { g->page = -1; return 0; }
-    b.left = g->x * HX; b.top = g->y * HX; b.right = b.left + e->w * HX; b.bottom = b.top + e->h * HX; b.back = 1;
-    ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)t_page[0], g->page, &b, hd_file + e->col, e->w * 16, 0); if (e->mask) ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)t_page[1], g->page, &b, hd_file + e->mask, e->w * 16, 0);
+    b.left = g->x * HX; b.top = g->y * HX; b.right = b.left + HD_BC(e->w); b.bottom = b.top + HD_BC(e->h); b.back = 1;
+    ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)t_page[0], g->page, &b, hd_file + e->col, HD_BC(e->w) * 4, 0); if (e->mask) ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)t_page[1], g->page, &b, hd_file + e->mask, HD_BC(e->w) * 4, 0);
     if (g->has) { b.left = g->x; b.top = g->y; b.right = b.left + e->w; b.bottom = b.top + e->h; ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)t_page[2], g->page, &b, g->aux, e->w * 4, 0); } return 1;
 }
 static void film_load(int i) {
@@ -62,7 +62,7 @@ static void timing(int end) {
     else { ID3D11DeviceContext_End(X, (ID3D11Asynchronous *)q[1]); ID3D11DeviceContext_End(X, (ID3D11Asynchronous *)q[2]); g_qi = (g_qi + 1) & 3; g_qn++; }
 }
 double hdgpu_ms(void) { return g_ms; } int hdgpu_pages(void) { return g_pages; }
-static void base(int n) { struct { float w, h; u32 base, pad; float gain[4]; } k = {(float)g_w, GH, n, hd_n, {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}}; ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)b_c, 0, NULL, &k, 0, 0); }
+static void base(int n) { struct { float w, h; u32 base, pad; float gain[4]; } k = {(float)g_w, GH, n, hd_n | HX << 24, {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}}; ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)b_c, 0, NULL, &k, 0, 0); }
 ID3D11ShaderResourceView *hdgpu_draw(ID3D11Device *dev, ID3D11DeviceContext *ctx, ID3D11ShaderResourceView *frame, ID3D11ShaderResourceView *pal) {
     D3D11_MAPPED_SUBRESOURCE q; D3D11_VIEWPORT v = {0, 0, (float)g_w * HX, GH * HX, 0, 1}; ID3D11ShaderResourceView *r[7], *none[7] = {0}; float black[4] = {0, 0, 0, 1}; int i, a, n = 0;
     if (g_failed || !setup(dev, ctx) || !sized() || !hd_load_all(load)) return NULL; if (!g_pages && !pages(1)) { g_failed = 1; return NULL; } for (i = 0; i <= HD_FILMS; i++) film_load(i);

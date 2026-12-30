@@ -8,7 +8,7 @@ One file per film: `<hd_dir()>\films\NAME.hdv`, NAME being the upper-case name o
 The films are decoded by the remaster's `src/smk.c`, built as a DLL with the Visual C compiler (`cl`) unless `--smkdll` gives a ready one (the launcher
 passes its `ledwars-smk.dll`, so players need no compiler). `--only NAME` makes one film.
 
-In the launcher this is "Create HD films": about 140 MB, about 4 minutes on one PC with an RTX 3080 while other work ran.
+In the launcher this is "Create HD films": about 200 MB, about 8 minutes on one PC with an RTX 3080 while other work ran.
 
 ## NAME.hdv (little-endian)
 
@@ -19,7 +19,7 @@ Header, 64 bytes:
 | 0 | char[8] | `LEDHDFLM` |
 | 8 | u32 | version = 1 |
 | 12 | u32, u32 | original width, height (at most 1024) |
-| 20 | u32, u32 | HD width, height: exactly 4x |
+| 20 | u32, u32 | HD width, height: the same whole number of times the original, 4 to 12, at most 8192 |
 | 28 | u32 | frame count, same as the original's |
 | 32 | u32, u32 | 0 |
 | 40 | u64 | size of the original .smk in bytes |
@@ -35,11 +35,12 @@ the file. A picture that does not decode to the stated size switches HD off for 
 
 ## How the pictures are made
 
-4x with `sgi.pth`; the 96x72 talking heads are mixed half and half with plain bicubic so faces do not look painted. Steadying: the previous
+Enlarged with `sgi.pth`: 12x (3840x2160) for the 320x180 films, which fill the screen, 5x for the others; `--scale 4` makes all of them 4x. The model enlarges 4x. Films of up to 200 frames go through it a second time and are
+then made as small as needed; the long talking heads are enlarged from 4x to 5x without it, which would take an hour. The 96x72 talking heads are mixed half and half with plain bicubic so faces do not look painted. Steadying: the previous
 HD pixel is kept unless the film pixel under it changed, a neighbouring one changed by more than 32 of 255, or the new HD colour
 is more than 20 to 32 of 255 away. When more than half of the pixels change by more than 40 of 255 (a scene cut), everything is redrawn.
 
-The 640x68 and 84x64 films are animated parts of a larger picture: within 16 HD pixels of their border the colours are
+The 640x68 and 84x64 films are animated parts of a larger picture: within 4 original pixels of their border the colours are
 pulled back to the original's, so no seam shows. Nothing is shifted or cropped.
 
 `make_films.py` prints `progress NN% text` lines for the launcher's bar.

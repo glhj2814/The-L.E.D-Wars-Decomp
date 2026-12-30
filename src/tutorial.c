@@ -69,14 +69,18 @@ int tutorial_file(char *path, int room) { if (!*g_file) return 0; strncpy(path, 
 
 /* ---- the map ---- */
 u32 game(u32 fn, u32 a, u32 d, u32 b, u32 x) { Cpu *c = cur_cpu(); Reg sv[8]; u32 r; memcpy(sv, c->r, sizeof sv); EAX = a; EDX = d; EBX = b; ECX = x; r = guest_call(fn, 0); memcpy(c->r, sv, sizeof sv); return r; }
+int unit_home(int type) { return type == U_HARVESTER ? B_REFINERY : type == U_SEEDER ? B_SEEDS : 0; }     /* the kind of building it brings its load to or fetches seeds from. The factory tells it to a unit that is made there; without it a harvester stands in the field for ever, full */
 void place_unit(int type, int player, int x, int y) {
     u32 t = M32(0x4585f0) + type * 0x266; if (type >= (int)M32(0x4585f4)) return;
-    M16(t + 0x212) = (u16)player; M16(t + 0x232) = 0xffff; M16(M32(t + 0x1c) + 6) = M16(M32(t + 0x1c) + 8) = 0; if (!game(0x437e7c, x * 32, y * 32, t, 0)) LOG("tutorial: no room for unit %d at %d,%d", type, x, y);
+    M16(t + 0x212) = (u16)player; M16(t + 0x232) = 0xffff; M16(M32(t + 0x1c) + 6) = M16(M32(t + 0x1c) + 8) = 0; if (unit_home(type)) { M16(M32(t + 0x1c) + 6) = 0xffff; M16(M32(t + 0x1c) + 8) = (u16)unit_home(type); if (type == U_SEEDER) M16(M32(t + 0x1c)) = 50; else M16(M32(t + 0x1c) + 2) = 0; } if (!game(0x437e7c, x * 32, y * 32, t, 0)) LOG("tutorial: no room for unit %d at %d,%d", type, x, y);
 }
-void place_house(int type, int player, int x, int y) { u32 t = M32(0x4586b0) + type * 0x114; if (type >= (int)M32(0x4586b4)) return; static const s8 near_[9][2] = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}; int i;
+void unit_homes(void) {                               /* for wars that were begun or saved before this was put right */
+    int i, n = 0; for (i = 0; i < (int)M32(0x4585fc); i++) { u32 u = M32(0x4585f8) + i * 0x266, e = M32(u + 0x1c); int h = unit_home((s16)M16(u + 0x264)); if (!h || M8(u + 0x21c) & 2 || M16(e + 8) == h) continue; M16(e + 6) = 0xffff; M16(e + 8) = (u16)h; n++; } if (n) LOG("homes: %d harvesters and seeders learn where they belong", n);
+}
+void place_house(int type, int player, int x, int y) { u32 t = M32(0x4586b0) + type * 0x114; if (type < 0 || type >= (int)M32(0x4586b4) || x < 2 || y < 2 || x > (int)M32(0x4585d4) - 2 || y > (int)M32(0x4585d8) - 2) return; static const s8 near_[9][2] = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}; int i;
     for (i = 0; i < 9 && !game(0x40a79c, x + near_[i][0], y + near_[i][1], t, 0xffffffff); i++); if (i == 9) { LOG("tutorial: no room for building %d at %d,%d", type, x, y); return; }
     M16(t + 0x92) = (u16)player; game(0x406cbc, (x + near_[i][0]) * 32, (y + near_[i][1]) * 32, t, 0); }
-void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) {     /* every map and saved game comes through here */
+void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) { way_new_map();     /* every map and saved game comes through here */
     int i; u32 m; orig_004121AC(c); g_on = 0; ruin_new_map(); large_loaded(); if (M32(0x4587d4) || M32(0x4585d4) != TUT_W || M32(0x4585d8) != TUT_H || !(m = M32(0x4585dc))) return;
     for (i = 0; i < TUT_W * TUT_H; i++) if ((int)M32(m + 8 * i) != g_ground[i]) return;
     g_on = 1; g_step = g_wait = g_recall = g_look = 0; g_done = 0; g_begun = now_ms(); g_base = -1;
@@ -87,7 +91,7 @@ void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) {     /* every map and sa
     game(0x40a0e0, 0, 0, 0, 0);                       /* uncover the ground around the new units */
     g_look = 1; LOG("tutorial: %d units and %d buildings placed", M32(0x4585fc), M32(0x4586bc));
 }
-void orig_00436120(Cpu *c); void hook_00436120(Cpu *c) { ruin_tick(); if ((!g_on || M32(0x4587d4)) && !war_lesson()) { large_ai(); orig_00436120(c); } else RET(0); }     /* the enemy leaves beginners alone; its soldiers still defend themselves */
+void orig_00436120(Cpu *c); void hook_00436120(Cpu *c) { ruin_tick(); trial_tick(); if ((!g_on || M32(0x4587d4)) && !war_lesson()) { large_ai(); orig_00436120(c); } else RET(0); }     /* the enemy leaves beginners alone; its soldiers still defend themselves */
 
 /* ---- the lessons ---- */
 static u32 at(int i) { return M32(0x4585f8) + i * 0x266; }
@@ -149,7 +153,7 @@ static void words(char *o, int room, const char *s) {
 static void next(void) { LOG("tutorial: lesson %d (%s) over", g_step + 1, g_lesson[g_step].name); if (g_step < N - 1) { g_step++; begin(); } g_done = 0; g_begun = now_ms(); g_base = -1; }
 void tutorial_jump(int n) { war_lesson_jump(n); if (g_on && n > 0 && n <= N) { g_step = n - 2; if (g_step < 0) g_step = 0; next(); } }
 void tutorial_frame(void) {                           /* in the picture of a mission, before the clicks on the map */
-    const Lesson *l = &g_lesson[g_step]; char head[80], body[400]; int over, held = M32(0x48823c) & 1; war_lesson_frame(); if (!tutorial_on() || M32(0x458840)) return;
+    const Lesson *l = &g_lesson[g_step]; char head[80], body[1000]; int over, held = M32(0x48823c) & 1; war_lesson_frame(); film_frame(); if (!tutorial_on() || M32(0x458840)) return;
     if (M32(0x45847c)) { if (M32(0x458568) == 0x20) M32(0x458568) = 0x51; if (M32(0x45847c) != 2) return; lesson_panel("Well done", "You know all you need for the campaign. Press Space to go back to the title screen and choose New Game.", "", 1); return; }     /* leave as Shift and Q does, not into the campaign */
     if (g_look) { int x = 20 * 32 - (int)M32(0x45859c) / 2, y = 50 * 32 - (int)M32(0x4585a0) / 2; M32(0x45872c) = max(x, 0); M32(0x458730) = max(y, 0); M32(0x45873c) = 1; g_look = 0; }
     if (M32(0x45871c)) return;

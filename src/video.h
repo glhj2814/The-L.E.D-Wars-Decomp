@@ -11,6 +11,6 @@ typedef struct {
     int (*adapters)(void); const char *(*adapter)(int i);                          /* graphics cards to choose from; -1: it cannot choose */
     const char *(*current)(void);
 } Video;
-extern const Video video_d3d11, video_d3d12, video_opengl;
+extern const Video video_d3d11, video_d3d12, video_vulkan, video_opengl;
 void shot_write(const char *path, const u8 *rgba, int pitch, int w, int h);
 #endif

@@ -1,17 +1,20 @@
-/* HD art: the game's own drawing calls are noted in order and repeated on the graphics card with 4x pictures from art.pack. */
+/* HD art: the game's own drawing calls are noted in order and repeated on the graphics card with the larger pictures of art.pack. */
 #ifndef HDART_H
 #define HDART_H
 #include "settings.h"
-#define HX 4                                          /* pack pictures and the HD canvas are this many times the original */
+extern int hd_x;                                      /* pack pictures and the HD canvas are this many times the original: 4, or 5 for a 4K screen; art.pack says it */
+#define HX hd_x
+#define HD_BC(n) (((n) * HX + 3) & ~3)                /* a side of a picture as it is stored: whole blocks of 4 pixels */
+#define HD_SIZE(e) ((u64)HD_BC((e)->w) * HD_BC((e)->h))     /* bytes of its colours, and of its mask */
 #define HD_MAXOP 16384
-#define HD_PAGE 1024                                  /* a texture page in original pixels; 4096 x 4096 HD pixels */
+#define HD_PAGE 1024                                  /* a texture page in original pixels; HX times as large */
 #define HD_MAXPAGE 16
 #define HD_CELL 16
 enum { O_COPY, O_RAW, O_UNIT, O_BLEND, O_TINT, O_FILL, O_DIM, O_FILM, O_FOG, O_SOLID, O_GLYPH, O_INK, O_FX,     /* whole rectangle, see-through, team + shadow, effect colours, brightened, one colour, darkened, film, unexplored black, any colour, letter with its rim, a blast or shot of fx.c, letter in one colour (may change from top to bottom) */
        M_FLIP = 16, M_MASK = 32, M_AUX = 64, M_BLINK = 128, M_FLIPY = 256, M_METAL = 512 /* times 0 to 3: how far a vehicle is improved, or a building fortified */, M_PLATE = 2048 /* a building: plates with seams and rivets; with O_SOLID the badge of a rank */, M_RANK = 4096 /* times 0 to 3 */, M_MERC = 16384, M_LIT = 65536 /* the modern look may light it */, M_ROLE = 32768 /* with the badge: what an agent does */ };
 #define HAS_IMG(m) (((m) & 15) < O_FILL || ((m) & 15) == O_GLYPH || ((m) & 15) == O_INK)                           /* added to the mode */
 typedef struct { u16 kind, id, w, h; u32 flags, zero; u64 col, mask; } HdEnt;     /* as in the file, docs/hdart_format.md */
-typedef struct { u32 hash; u8 *aux; s16 page, x, y; u8 ok, bad, has; int holes; } HdImg;      /* aux: 1x RGBA: darken, lighten, where, animated colour */
+typedef struct { u32 hash; u8 *aux, *tone /* with art that is not 4x: the mean colour and cover of every original pixel */; s16 page, x, y; u8 ok, bad, has; int holes; } HdImg;      /* aux: 1x RGBA: darken, lighten, where, animated colour */
 typedef struct { s16 x, y, w, h, u, v; s32 img; u32 mode; float p[3], q[3]; u32 paint; } HdOp;
 typedef struct { int x, y, w, h, fw, fh, used, fresh, direct; u8 *want; u8 *rgba; int upload; } HdFilm;     /* a film picture and the 8-bit pixels it stands for */
 #define HD_SIGNS HD_FILMS                              /* one more picture behind the films: the signs of the armies, sign.c */
@@ -32,7 +35,7 @@ typedef struct { float x, y, w, h, u, v, ax, ay, iw, ih; u32 page, mode; float p
 #define HD_LOOK ((g_set[S_LOOK] - 50) / 50.f)            /* -1 the original pixels, 0 HD art, 1 the modern look */
 void hd_fx(int x, int y, int w, int h, int flip, int kind, int margin, const float *rgb, const float *how);     /* fx.c */
 int hd_wreck(int id, int x, int y, int flip, float k);
-void hd_sign(int x, int y, int cell, int cells, float turn); void hd_dots(int x, int y, const u8 *px, int w, int h);
+void hd_sign(int x, int y, int h, int cell, int cells, float turn); void hd_dots(int x, int y, const u8 *px, int w, int h);
 extern int hd_hue; extern float hd_hue_rgb[3];           /* what is drawn now glows in this colour */
 #define M_SWAY (1 << 22)     /* a tree: its top moves in the wind by q[0] HD pixels */
 #define M_HUE (1 << 21)

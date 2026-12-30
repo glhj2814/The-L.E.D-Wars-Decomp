@@ -64,11 +64,12 @@ jobs:
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
           cmake -G Ninja -B build/ci -DCMAKE_BUILD_TYPE=Release -DLEDWARS_STANDIN=ON -DLEDWARS_UPDATES=ON "-DLEDWARS_REPO=%REPO%" "-DLEDWARS_VERSION=%VERSION%" || exit /b 1
           cmake --build build/ci || exit /b 1
-          for %%r in (d3d12 opengl) do (
+          for %%r in (d3d12 vulkan opengl) do (
             cmake -G Ninja -B build/%%r -DCMAKE_BUILD_TYPE=Release -DLEDWARS_STANDIN=ON -DLEDWARS_RENDERERS=%%r -DLEDWARS_ATTRITION=OFF || exit /b 1
             cmake --build build/%%r --target ledwars || exit /b 1
           )
           ctest --test-dir build/ci --output-on-failure --no-tests=error || exit /b 1
+          python tools/spirv.py --check || exit /b 1
           python -m compileall -q tools tests || exit /b 1
           cmake --install build/ci --prefix build/package || exit /b 1
           if exist build\package\ledwars.exe (echo The package must not hold the game program & exit /b 1)

@@ -11,7 +11,7 @@ static int plays(int p) { return p >= 0 && p < 4 && M16(0x477288 + p * 0x8e + 0x
 void plan_new_map(void) { g_kind = g_page = g_told = g_in = g_place = g_out = 0; g_foe = -1; g_word[0] = 0; }
 int plan_allies(void) { int p, n = 0; for (p = 0; p < 4; p++) n += ally(p); return n; }
 int plan_on(void) { return g_kind; } int plan_page(void) { return g_page; } int plan_height(void) { return 236 + 18 * plan_allies() + (plan_allies() > 2 ? 0 : 0); }
-static void say(const char *s) { strcpy(g_word, s); LOG("plan: %s", s); if (!g_page) notice(s); }
+static void say(const char *s) { snprintf(g_word, sizeof g_word, "%s", s); LOG("plan: %s", s); if (!g_page) notice(s); }
 static int home(int *x, int *y) { int i; for (i = 0; i < houses(); i++) if (!(M8(B(i) + 0xc8) & 2) && (s16)M16(B(i) + 0x92) == me()) { *x = (s16)M16(B(i) + 0xc4) / 32; *y = (s16)M16(B(i) + 0xc6) / 32; return 1; } return band_camp(me(), x, y); }
 /* what army p has to do: 0 what it wants, else the enemy, the target and the meeting point */
 int plan_for(int p, int *q, int *tx, int *ty, int *mx, int *my) { if (!g_kind || !ally(p) || !(g_in >> p & 1)) return 0; *q = g_foe; *tx = g_tx; *ty = g_ty; *mx = g_mx; *my = g_my; return g_kind; }

@@ -34,6 +34,7 @@ int input_key(UINT m, WPARAM w, LPARAM l) {
     int i, moved = 0;
     if (m == WM_KILLFOCUS) { memset(g_held, 0, 4); g_dragon = 0; return 0; }
     if (m == WM_KEYDOWN) g_device = 1;
+    if (w == VK_ESCAPE && (m == WM_CHAR || m == WM_KEYDOWN) && l & 1 << 30 && !in_mission()) return 1;     /* Esc still held after a film would leave the briefing too */
     if (g_eatup && (m == WM_KEYUP || m == WM_CHAR || (m == WM_KEYDOWN && (int)w == g_eatup && l & 1 << 30))) { if (m == WM_KEYUP && (int)w == g_eatup) g_eatup = 0; return 1; }
     if (settings_open()) { if (m == WM_KEYUP) settings_message(m, w, l); if (m == WM_KEYDOWN) { settings_message(m, w, l); if (!settings_open()) g_eatup = (int)w; } return 1; }
     if (m == WM_CHAR && w == VK_ESCAPE && in_mission() && !M32(0x458738)) return 1;     /* the original answered it with a hint */
