@@ -50,8 +50,7 @@ Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-360
 | Quiet mission *(uncapped)* | 2560×1440 | `~1,360 FPS` |
 | 80-unit battle *(uncapped)* | 2560×1440 | `480 – 535 FPS` |
 | 80-unit battle *(modern lighting 100%)* | 2560×1440 | Held `240 FPS` |
-| 4 armies, ~800 units *(War of Attrition)* | 2560×1440 | `144 – 165 FPS` *(2–3 late frames / 1,000)* |
-| 4 armies on the three large maps, biggest battles included | 2560×1440 | Held `60` / `120` / `144` / `240 FPS`; at most `1.6%` late frames, on the largest island map at `240` *(Direct3D 11)* |
+| 4 armies on the three large maps, biggest battles included | 2560×1440 | Held `60` / `120` / `144` / `240 FPS`; at most `1.6%` late frames, on the largest island map at `240` |
 | 80-unit battle, 5× art *(modern lighting 100%)* | 3840×2160 | Held `60` and `144 FPS` with all four renderers; at a `240` limit Direct3D 11 and 12 held `240`, OpenGL and Vulkan `210 – 216` *(rendered at 4K, not seen on a 4K monitor above 60 Hz)* |
 
 ## Known Limitations &amp; What's Next
