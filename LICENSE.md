@@ -36,6 +36,7 @@ None of these are included in this repository. Each stays under its own licence.
 | [Visual C++ and the Windows SDK](https://visualstudio.microsoft.com/) | Microsoft | Microsoft licence terms | compiling |
 | [CMake](https://github.com/Kitware/CMake) | Kitware and contributors | BSD-3-Clause | building |
 | [Ninja](https://github.com/ninja-build/ninja) | Evan Martin and contributors | Apache-2.0 | building |
+| [NSIS](https://nsis.sourceforge.io/) | Nullsoft and contributors | zlib/libpng and others | making the setup program, which contains its installer code |
 | [NumPy](https://github.com/numpy/numpy) | NumPy developers | BSD-3-Clause and others | picture and sound tools |
 | [Pillow](https://github.com/python-pillow/Pillow) | Jeffrey A. Clark, Fredrik Lundh and contributors | MIT-CMU | picture tools, checking pictures |
 | [Claude Code](https://claude.com/claude-code) | Anthropic | Anthropic terms | writing and testing the remaster |
