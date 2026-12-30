@@ -92,6 +92,8 @@ for turn in range(6 if HUGE else 9 if LARGE else 20):
         pure = len({int(want[y, x]), int(want[y, x + 1]), int(want[y + 1, x]), int(want[y + 1, x + 1])}) == 1
         c += rng.gumbel(size=len(o)) * -(max(T, 16) if pure else T) / 6          # plain ground stays mixed, edges settle
         g[y, x] = o[int(np.argmin(c))]
+from tidy import tidy
+g = tidy(g, game, [cand[k, k, k, k] for k in (0, 1) if (k, k, k, k) in cand])
 print('no tile for', missing)
 if HUGE and LARGE != 'hugeland':                                                # where the harbours can be: the first water from the corner's side
     print('shore', [next(((x, y) for x, y in line if want[y, x] == 2), None) for line in ([(i, i) for i in range(60, 248)], [(440, i) for i in range(60, 248)], [(440, i) for i in range(436, 248, -1)])])

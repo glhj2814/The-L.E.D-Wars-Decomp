@@ -1,7 +1,7 @@
 /* The shaders of the frame, for Direct3D 11 and 12: palette, HD filter, scaling to the window. */
 static const char shader[] =
 "Texture2D<uint> img:register(t0); Texture2D<float4> pal:register(t1); Texture2D<float4> src:register(t2); SamplerState lin:register(s0);\n"
-"cbuffer C:register(b0){float4 a,m;};\n"             /* a: brightness, contrast, colour, scanlines   m: filter, picture size */
+"cbuffer C:register(b0){float4 a,m;};\n"             /* a: brightness, contrast, colour, scanlines   m: filter, picture size, how many times larger the HD art is */
 "struct V{float4 p:SV_Position;float2 t:T;};\n"
 "V vs(uint i:SV_VertexID){V o;o.t=float2((i<<1)&2,i&2);o.p=float4(o.t*float2(2,-2)+float2(-1,1),0,1);return o;}\n"
 "float4 ps_pal(V v):SV_Target{return float4(pal.Load(int3(img.Load(int3(v.p.xy,0)),0,0)).rgb,1);}\n"
@@ -27,7 +27,7 @@ static const char shader[] =
 "float3 canvas(float2 u,int2 z){float2 w=abs(fwidth(u)); int n=clamp(int(ceil(max(w.x,w.y)-.02)),1,6); if(n==1) return cubic(u,z); float3 o=0; [loop] for(int y=0;y<n;y++)[loop] for(int x=0;x<n;x++) o+=src.SampleLevel(lin,(u+((float2(x,y)+.5)/n-.5)*w*.9)/z,0).rgb; return o/(n*n);}\n"
 "float4 ps_out(V v):SV_Target{\n"
 "  float2 s=m.yz,t=v.t*s; float3 o;\n"
-"  if(m.x==4) o=canvas(v.t*s*4,int2(s)*4); else if(m.x==3) o=cubic(v.t*s*3,int2(s)*3); else {\n"     /* sharp scaling: only pixel edges are blended */
+"  if(m.x==4) o=canvas(v.t*s*m.w,int2(s)*int(m.w)); else if(m.x==3) o=cubic(v.t*s*3,int2(s)*3); else {\n"     /* sharp scaling: only pixel edges are blended */
 "    float2 w=max(fwidth(t),1e-5),b=floor(t-.5),g=t-.5-b,f=saturate((g-.5)/min(w,1)+.5); if(m.x==1)f=g; if(m.x==2)f=step(.5,g); int2 c=int2(b),z=int2(s);\n"
 "    o=lerp(lerp(S(c,z),S(c+int2(1,0),z),f.x),lerp(S(c+int2(0,1),z),S(c+int2(1,1),z),f.x),f.y); }\n"
 "  o=lerp(dot(o,float3(.299,.587,.114)).xxx,o,a.z); o=(o-.5)*a.y+.5; o*=a.x; o*=1-a.w*(.5+.5*cos(6.2831853*t.y));\n"

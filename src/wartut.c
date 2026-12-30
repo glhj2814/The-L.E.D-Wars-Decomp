@@ -2,7 +2,7 @@
    Next. After the last one the others wake up and it goes on as an ordinary war; a saved game of it is an ordinary war as well. */
 #include "settings.h"
 #include "tutorial.h"
-enum { W_WAR, W_SIDES, W_LAND, W_OPEN, W_GIFT, W_ALLY, W_FRIENDS, W_PLAN, W_AGENT, W_REPORT, W_READ, W_ROLES, W_SUIT, W_CLAIM, W_FORT, W_RESEARCH, W_SHOP, W_RANK, W_HIRE, W_LOYAL, W_ZEALOT, W_LEADER, W_VICTORY, W_COMPANY, W_END, LESSONS };
+enum { W_WAR, W_SIDES, W_LAND, W_OPEN, W_GIFT, W_ALLY, W_FRIENDS, W_PLAN, W_AGENT, W_REPORT, W_READ, W_ROLES, W_SUIT, W_CLAIM, W_FORT, W_RESEARCH, W_SHOP, W_RANK, W_HIRE, W_LOYAL, W_ZEALOT, W_LEADER, W_ORDERS, W_BOUNTY, W_JOBS, W_VICTORY, W_COMPANY, W_ECON, W_BELIEF, W_END, LESSONS };
 static const struct { const char *name, *text; } g_lesson[LESSONS] = {
     {"A larger war", "War of Attrition is about LED. Two or four armies fight on one huge map, make friends and betray each other. In these lessons nobody attacks you, so take your time."},
     {"Countries and companies", "You lead a country. It has a large base, oil, seeds and rich fields. Its troops cost a fifth less, and victories make them stronger. A company has less land, but refined LED, mercenaries and assassins, and buys its strength with combat pay."},
@@ -21,13 +21,18 @@ static const struct { const char *name, *text; } g_lesson[LESSONS] = {
     {"Fortify", "Click one of your buildings and press Fortify in its panel. Three levels make it stronger and change its walls. Repair is in the same panel. Turrets and rocket towers have a panel too: fortify them, and give them better guns. A badge with a small wall shows the level."},
     {"Research", "Click your Research centre and develop Armour or Weapons. Every new vehicle is then better, looks more like steel and costs a little more."},
     {"Upgrades", "Click your Vehicule factory and press Upgrade a vehicle. That is quick and expensive. A vehicle that survives a hard battle and is repaired gets better for nothing. Its icon is a cogwheel."},
-    {"Ranks", "Some of your soldiers have destroyed three enemies. Press <pact> and then Promote. A shield shows the rank. They become stronger, but cost more to keep."},
+    {"Ranks", "Some of your soldiers have destroyed three enemies. Press <pact> and then Promote. A shield shows the rank. Vehicle crews have ranks of their own, a hexagon: tanks load faster, pilots are harder to hit, ships shoot further. All cost more to keep."},
     {"Mercenaries", "Press <pact>, then Mercenaries. They are expensive and hit hard, and go to the highest bidder: a richer enemy can hire them away. Pay them on time and they stay longer, miss three paydays and they leave. A foot soldier among them can become an assassin after 30 kills, or 10 vehicles."},
     {"Loyalty", "Press the Loyalty button in the same panel. Loyal soldiers fight harder, but may leave you as rebels when you are losing badly."},
     {"Zealots", "One of your soldiers has become a zealot: white uniform, a flame as his icon. He worships his country. Victories feed that faith, and enemies join him. From faith 5 on they are blessed: stronger still, and they heal. Three lost battles in a row end it all."},
-    {"Your leader", "Every army has one leader. Press <pact> and then the button to find yours: a President, whose nearby soldiers take less damage. The panel below calls up conscripts. Leaders are very hard to kill, but when one falls the army fights worse for a minute, and a new one costs 2000 LED."},
+    {"Your leader", "Every army has one leader. Press <pact> and then the button to find yours. Each form of rule has its own, a President or an Emperor for example, with gifts of his own; you choose the rule before a war. He is a Led Man, the strongest soldier there is. When he falls the army fights worse for a minute, and a new one costs 2000 LED."},
+    {"Orders to all", "Your leader can command the whole army at once. Select him, or press <pact> and then Army orders, and press Defend our base. He can also send everybody against the resources, the army or the base of an enemy. When he falls, his order ends. Press L to find him, C to find your constructor."},
+    {"Bounties", "On the same page you can offer LED for the leader, the constructor or the best fighter of an enemy. Whoever does it brings back half as much again and a bonus of your faction. Only an assassin can take a contract: he strikes better and brings double. Others put bounties on your people too."},
+    {"Everybody has a job", "Select a unit and read what it is good at. Jeeps hunt harvesters, light tanks hunt long guns, rocket men hunt vehicles, transports heal soldiers beside them, constructors mend vehicles, and long guns step back when somebody comes too close."},
     {"A victory", "Enemies have come close to your army. Beat them. Every battle won makes a country's army hit harder, up to five times. A lost one takes a step back."},
     {"The others", "A band has few but very strong soldiers and no base: it sends an agent into one, or forces a surrender. To zealots LED is the blessing of the land, to mercenaries a claim to a company that never dies. A beaten army may turn into rebels, who never give up."},
+    {"Economies", "Press <pact> and then Economy: it shows what brings you LED. Countries plan: rations, support when stocks are low. Companies live from interest and from ruthless deals, mercenaries from loot, zealots from gifts, rebels from friends and scrap. Beside it you choose whether idle troops help each other."},
+    {"What they fight for", "Press <pact> and then Beliefs. A democracy defends itself best at home, military rule strikes best far away, a company grows or saves. The goal of the war adds something of its own. The Assassins Guild hits hardest of all, and pays the most for it."},
     {"Now it is serious", "That is all. You need not destroy everybody: press <pact>, then Goals, for other ways to win. Press Finish and the others wake up: this becomes a real war, and you know how to win it."}};
 static int g_want, g_on, g_step, g_base, g_wait, g_press, g_x, g_y, g_foe; static double g_done; static char g_level[40];
 static int me(void) { return (int)M32(0x4585b4); } static int units(void) { return (int)M32(0x4585fc); } static u32 U(int i) { return M32(0x4585f8) + i * 0x266; } static int own(u32 u) { return (s16)M16(u + 0x212); } static int kind(u32 u) { return (s16)M16(u + 0x264); }
@@ -51,6 +56,7 @@ static int finished(void) {
     case W_GIFT: for (i = 0; i < 4; i++) if (i != m && pact_lesson(1, i)) return 1; return 0;
     case W_ALLY: for (i = 0; i < 4; i++) if (i != m && pact_side(i) == 1) return 1; return 0;
     case W_PLAN: return plan_on();
+    case W_ORDERS: return duty_order() != 0;
     case W_AGENT: i = (s32)M32(0x458608); return M32(0x458604) != 2 && i >= 0 && i < units() && own(U(i)) == m && kind(U(i)) == 12;
     case W_REPORT: k = spy_sent(); if (g_base < 0) g_base = k; if (k == g_base) return 0; for (i = 0; i < 4; i++) if (i != m && pact_side(i) != 1 && pact_units(i)) intel_report(m, i); return 1;
     case W_READ: return intel_page() && pact_lesson(0, 0);
@@ -68,11 +74,13 @@ static int finished(void) {
 }
 static void next(void) { LOG("war lessons: %d (%s) over", g_step + 1, g_lesson[g_step].name); g_done = 0; if (g_step < LESSONS - 1) { g_step++; begin(); } else { g_on = 0; LOG("war lessons: the war begins"); notice("The other countries wake up. Good luck"); } }
 void war_lesson_jump(int n) { if (war_lesson() && n > 0 && n <= LESSONS) { g_step = n - 1; g_done = 0; begin(); } }     /* for test scripts */
+static char g_head[80], g_body[1000]; static const char *g_button; static int g_green;
+void war_lesson_again(void) { if (g_button) lesson_low(g_head, g_body, g_button, g_green); }     /* pact.c: flags and badges of units are drawn later than the lesson, so it comes once more over them */
 void war_lesson_frame(void) {                         /* below the panels */
-    char head[80], body[400], *o = body; const char *s, *k; int over, held = M32(0x48823c) & 1, i; if (!war_lesson() || g_want || !playing() || M32(0x4587d4) || M32(0x458840) || M32(0x45847c) || M32(0x45871c)) return;
+    char *o = g_body; const char *s, *k; int over, held = M32(0x48823c) & 1, i; g_button = NULL; if (!war_lesson() || g_want || !playing() || M32(0x4587d4) || M32(0x458840) || M32(0x45847c) || M32(0x45871c)) return;
     if (!g_done && finished()) g_done = now_ms(); if (g_done && now_ms() - g_done > 2000) next(); if (!g_on) return;
-    for (s = g_lesson[g_step].text; *s; ) if (!strncmp(s, "<pact>", 6)) { for (i = 0; i < g_nact && strcmp(g_act[i].id, "pact"); i++); k = i < g_nact && g_key[i] > 0 ? key_name(g_key[i]) : "A"; strcpy(o, k); o += strlen(o); s += 6; } else *o++ = *s++; *o = 0;
-    sprintf(head, "%d of %d: %s", g_step + 1, LESSONS, g_lesson[g_step].name);
-    over = lesson_low(head, body, g_done ? "Done" : g_step < LESSONS - 1 ? "Next" : "Finish", g_done != 0); if (held && !g_press) g_wait = over; g_press = held;
+    for (s = g_lesson[g_step].text; *s && o < g_body + sizeof g_body - 40; ) if (!strncmp(s, "<pact>", 6)) { for (i = 0; i < g_nact && strcmp(g_act[i].id, "pact"); i++); k = i < g_nact && g_key[i] > 0 ? key_name(g_key[i]) : "A"; strcpy(o, k); o += strlen(o); s += 6; } else *o++ = *s++; *o = 0;
+    sprintf(g_head, "%d of %d: %s", g_step + 1, LESSONS, g_lesson[g_step].name);
+    g_button = g_done ? "Done" : g_step < LESSONS - 1 ? "Next" : "Finish"; g_green = g_done != 0; over = lesson_low(g_head, g_body, g_button, g_green); if (held && !g_press) g_wait = over; g_press = held;
     if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && over == 2 && g_wait == 2 && !g_done) next(); M32(0x48822c) = 0; }
 }

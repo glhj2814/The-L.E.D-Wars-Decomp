@@ -13,7 +13,8 @@ static int kind(u32 u) { return (s16)M16(u + 0x264); } static u32 T(int k) { ret
 static int kills(u32 u) { return (s16)M16(M32(u + 0x1c) + 0x20); } static int g_test = -1, g_foe = -1, g_left; static u32 g_tick, g_told;
 int assassin(u32 u) { return M16(M32(u + 0x1c) + 0x4a) == TAG; }
 static int points(u32 u) { return assassin(u) ? M16(M32(u + 0x1c) + 0x48) : 0; }
-int in_bloodlust(u32 u) { return points(u) >= FULL; }
+static int full(u32 u) { return own(u) >= 0 && own(u) < 4 && army_guild(own(u)) ? 14 : FULL; }     /* the guild trains them for it */
+int in_bloodlust(u32 u) { return points(u) >= full(u); } void assassin_rage(u32 u) { if (assassin(u)) M16(M32(u + 0x1c) + 0x48) = (u16)max(points(u), full(u)); }
 static int light(u32 u);
 #define NEED 30
 static int rolled(u32 u) { u16 r = M16(M32(u + 0x1c) + 0x40); return (r & 0xff00) == 0x5200 ? r >> 2 & 63 : 0; }     /* vehicles among his kills */
@@ -23,7 +24,7 @@ void assassin_kill(u32 a, u32 victim) { int k = kind(victim), foot = k == 12 || 
     if (own(a) >= 0 && own(a) < 4 && k != 12 && k != 16 && k != 19) roll(a, rolled(a) + 1); }
 int assassin_ready(u32 u) { return lives(u) && own(u) >= 0 && own(u) < 4 && (kind(u) == 16 || kind(u) == 19) && hire_firm(u) && !assassin(u) && merit(u) >= NEED; }
 int assassin_price(void) { int i, m = 0; for (i = 0; i < (int)M32(0x4585f4); i++) m = max(m, (s16)M16(T(i) + 0x1dc)); return min(m * 2, 30000); }     /* a captain of the dearest type costs seven quarters of it */
-int bloodlust(u32 u) { return min(points(u) * 100 / FULL, 100); }     /* per cent more damage */
+int bloodlust(u32 u) { int g = own(u) >= 0 && own(u) < 4 && army_guild(own(u)); return min(points(u) * 100 / full(u), 100) * (g ? 3 : 2) / 2; }     /* per cent more damage */
 static int light(u32 u) { return kind(u) != 12 && (s16)M16(T(kind(u)) + 0x1e8) <= (s16)M16(T(0) + 0x1e8); }     /* on foot, or no tougher than a light tank */
 int assassin_make(u32 u, int pay) {
     int p = own(u), c = assassin_price(); char b[120]; if (pay && !pact_pay(p, c)) { if (p == me()) notice("You cannot pay that many LED"); return 0; }
@@ -56,7 +57,7 @@ void assassin_frame(void) {
     if (n && (!g_told || t - g_told > 2400)) { g_told = t; notice(n == 1 ? "One of your mercenaries has earned the rank of assassin. Select him" : "Some of your mercenaries have earned the rank of assassin. Select one of them"); }
 }
 void assassin_panel(void) {                           /* while one is selected alone, or a man who can become one */
-    static int was, began; int held = M32(0x48823c) & 1, i = (int)M32(0x458608), w = 440, x, y = 30, over, on = 0, r, suit = -2; u32 u; char b[160]; if (M32(0x458604) == 2 || i < 0 || i >= units() || !lives(u = U(i)) || own(u) != me() || lead_kind(u) || (!(r = assassin_ready(u)) && !assassin(u) && (!hire_zealot(u) || rank_ready(u)))) { was = held; return; }
+    static int was, began; int held = M32(0x48823c) & 1, i = (int)M32(0x458608), w = 440, x, y = 30, over, on = 0, r, suit = -2; u32 u; char b[160]; if (M32(0x458604) == 2 || i < 0 || i >= units() || !lives(u = U(i)) || own(u) != me() || lead_kind(u) || (!(r = assassin_ready(u)) && !assassin(u) && (!hire_zealot(u) || rank_ready(u) || (s16)M16(u + 0x264) == 12))) { was = held; return; }     /* an agent has a panel of his own in the same place */
     if (assassin(u)) w = 520; x = (g_w - w) / 2; y = ui_mid(assassin(u) ? 92 : 64); over = ui_begin(x, y, w, assassin(u) ? 92 : 64); if (!was) began = held ? over : 1; was = held;
     if (r) { sprintf(b, "%d kills, %d vehicles: he can become an assassin", kills(u), rolled(u)); ui_text(x + 28, y + 12, 1, b); sprintf(b, "Make him an assassin: %d LED", assassin_price()); on = ui_button(x + 28, y + 36, ui_width(b) + 20, b); }
     else if (!assassin(u)) { int p = own(u), g = blessed(u); if (faith_lost(p)) strcpy(b, "A zealot who has lost his faith"); else sprintf(b, "Zealot, faith %d of 9", faith(p)); ui_text(x + 28, y + 12, 1, b); if (g) sprintf(b, "Blessings of the Faithful: damage +%d, harm -%d", 6 * g, 3 * g); else sprintf(b, "Blessings of the Faithful from faith %d on", GRACE + 1); ui_text(x + 28, y + 36, g ? 4 : 2, b); }

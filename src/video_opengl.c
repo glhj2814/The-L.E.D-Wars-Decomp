@@ -33,7 +33,7 @@ typedef char GLchar;
     X(GLuint, CreateShader, (GLenum)) X(void, ShaderSource, (GLuint, GLsizei, const GLchar *const *, const GLint *)) X(void, CompileShader, (GLuint)) X(void, GetShaderiv, (GLuint, GLenum, GLint *)) \
     X(void, GetShaderInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *)) X(void, DeleteShader, (GLuint)) X(GLuint, CreateProgram, (void)) X(void, AttachShader, (GLuint, GLuint)) X(void, LinkProgram, (GLuint)) \
     X(void, GetProgramiv, (GLuint, GLenum, GLint *)) X(void, GetProgramInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *)) X(void, UseProgram, (GLuint)) X(void, Uniform1ui, (GLint, GLuint)) \
-    X(void, Uniform1f, (GLint, GLfloat)) X(void, Uniform2f, (GLint, GLfloat, GLfloat)) X(void, Uniform4fv, (GLint, GLsizei, const GLfloat *)) X(void, ActiveTexture, (GLenum)) \
+    X(void, Uniform1f, (GLint, GLfloat)) X(void, Uniform1i, (GLint, GLint)) X(void, Uniform2f, (GLint, GLfloat, GLfloat)) X(void, Uniform4fv, (GLint, GLsizei, const GLfloat *)) X(void, ActiveTexture, (GLenum)) \
     X(void, GenVertexArrays, (GLsizei, GLuint *)) X(void, BindVertexArray, (GLuint)) X(void, GenBuffers, (GLsizei, GLuint *)) X(void, BindBuffer, (GLenum, GLuint)) X(void, BindBufferBase, (GLenum, GLuint, GLuint)) \
     X(void, BufferData, (GLenum, ptrdiff_t, const void *, GLenum)) X(void, GenFramebuffers, (GLsizei, GLuint *)) X(void, DeleteFramebuffers, (GLsizei, const GLuint *)) X(void, BindFramebuffer, (GLenum, GLuint)) \
     X(void, FramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) X(GLenum, CheckFramebufferStatus, (GLenum)) X(void, TexStorage2D, (GLenum, GLsizei, GLenum, GLsizei, GLsizei)) \
@@ -77,12 +77,12 @@ static const char ps_out[] = SRC
 "vec3 canvas(vec2 u,ivec2 z){vec2 w=abs(fwidth(u)); int n=clamp(int(ceil(max(w.x,w.y)-.02)),1,6); if(n==1) return cubic(u,z); vec3 o=vec3(0);\n"
 "  for(int y=0;y<n;y++) for(int x=0;x<n;x++) o+=textureLod(src,(u+((vec2(x,y)+.5)/float(n)-.5)*w*.9)/vec2(z),0.).rgb; return o/float(n*n);}\n"
 "void main(){ vec2 s=m.yz,r=t*s; vec3 o;\n"
-"  if(m.x==4.) o=canvas(t*s*4.,ivec2(s)*4); else if(m.x==3.) o=cubic(t*s*3.,ivec2(s)*3); else {\n"
+"  if(m.x==4.) o=canvas(t*s*m.w,ivec2(s)*int(m.w)); else if(m.x==3.) o=cubic(t*s*3.,ivec2(s)*3); else {\n"
 "    vec2 w=max(fwidth(r),vec2(1e-5)),b=floor(r-.5),g=r-.5-b,f=saturate((g-.5)/min(w,vec2(1))+.5); if(m.x==1.)f=g; if(m.x==2.)f=step(vec2(.5),g); ivec2 c=ivec2(b),z=ivec2(s);\n"
 "    o=mix(mix(S(c,z),S(c+ivec2(1,0),z),f.x),mix(S(c+ivec2(0,1),z),S(c+ivec2(1,1),z),f.x),f.y); }\n"
 "  o=mix(vec3(dot(o,vec3(.299,.587,.114))),o,a.z); o=(o-.5)*a.y+.5; o*=a.x; o*=1.-a.w*(.5+.5*cos(6.2831853*r.y));\n"
 "  o_=vec4(saturate(o),1);}\n";
-#define ART "layout(location=0) uniform vec2 size; layout(location=1) uniform uint base; layout(location=2) uniform vec4 gain; layout(location=4) uniform uint scene;\n" \
+#define ART "layout(location=0) uniform vec2 size; layout(location=1) uniform uint base; layout(location=2) uniform vec4 gain; layout(location=4) uniform uint scene; layout(location=5) uniform int Zi;\n#define Z float(Zi)\n#define R4 (4./float(Zi))\n" \
 "struct Inst{vec4 d;vec2 uv,at,sz;uint page,mode;vec4 p,q;}; layout(std430,binding=0) readonly buffer B0{Inst inst[];}; layout(std430,binding=1) readonly buffer B1{uint cells[];};\n"
 #define CORNERS "const vec2 K[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(0,1),vec2(0,1),vec2(1,0),vec2(1,1));\n"
 static const char vs_art[] = ART CORNERS
@@ -95,14 +95,14 @@ static const char ps_art[] = ART DUAL
 "Inst i;\n"
 "vec4 A1(ivec2 q){return texelFetch(aux,ivec3(ivec2(i.at)+clamp(q,ivec2(0),ivec2(i.sz)-1),int(i.page)),0);}\n"
 "#define float2 vec2\n#define float3 vec3\n#define float4 vec4\n#define lerp mix\n#define frac fract\n"
-"float Q(vec2 z){ivec2 q=clamp(ivec2(z),ivec2(0),ivec2(i.sz)*4-1); return dot(texelFetch(col,ivec3(ivec2(i.at*4.)+q,int(i.page)),0).rgb,vec3(.3,.59,.11));}\n"
-"float E(vec2 z){ivec2 q=clamp(ivec2(z),ivec2(0),ivec2(i.sz)*4-1); return texelFetch(col,ivec3(ivec2(i.at*4.)+q,int(i.page)),0).a;}\n"
+"float Q(vec2 z){ivec2 q=clamp(ivec2(z*Z*.25+.01),ivec2(0),ivec2(i.sz)*Zi-1); return dot(texelFetch(col,ivec3(ivec2(i.at*Z)+q,int(i.page)),0).rgb,vec3(.3,.59,.11));}\n"
+"float E(vec2 z){ivec2 q=clamp(ivec2(z*Z*.25+.01),ivec2(0),ivec2(i.sz)*Zi-1); return texelFetch(col,ivec3(ivec2(i.at*Z)+q,int(i.page)),0).a;}\n"
 MODERN_SKIN
 MODERN_FX
-"void main(){ i=inst[n]; float T=1.; vec2 vp=gl_FragCoord.xy; int md=int(i.mode),m=md&15; ivec2 d=ivec2(vp)-ivec2(i.d.xy*4.); if((md&16)!=0) d.x=int(i.d.z)*4-1-d.x; if((md&256)!=0) d.y=int(i.d.w)*4-1-d.y;\n"
-"  if(m==12){ vec4 f=fx(vec2(d)+.5,i.d.zw*4.,int(i.uv.x),i.uv.y,i.p.rgb,i.q.rgb); oc=f; ok=vec4(1.-f.a); oc.a=f.a>.5?1.:0.; ok.a=1.-oc.a; return; }\n"
+"void main(){ i=inst[n]; float T=1.; vec2 vp=gl_FragCoord.xy; int md=int(i.mode),m=md&15; ivec2 d=ivec2(vp)-ivec2(i.d.xy*Z); if((md&16)!=0) d.x=int(i.d.z)*Zi-1-d.x; if((md&256)!=0) d.y=int(i.d.w)*Zi-1-d.y; vec2 dc=(vec2(d)+.5)*R4, dd=dc-.5;\n"
+"  if(m==12){ vec4 f=fx(dc,i.d.zw*4.,int(i.uv.x),i.uv.y,i.p.rgb,i.q.rgb); oc=f; ok=vec4(1.-f.a); oc.a=f.a>.5?1.:0.; ok.a=1.-oc.a; return; }\n"
 "  if(m==5){oc=vec4(0,0,0,1);ok=vec4(0);return;}\n"
-"  if(m==9&&(i.mode&2048u)!=0u){ int R=int((i.mode>>12)&3u); vec2 q=vec2(d)+.5-vec2(24.,24.); float x=abs(q.x), g0=q.y<4.?20.:20.*sqrt(max(0.,1.-(q.y-4.)*(q.y-4.)/440.)), e=min(g0-x,q.y+22.), al=smoothstep(-1.,1.,e); vec3 M=R==1?vec3(.86,.52,.26):R==2?vec3(.86,.9,.95):vec3(1.,.8,.18);\n"
+"  if(m==9&&(i.mode&2048u)!=0u){ int R=int((i.mode>>12)&3u); vec2 q=dc-vec2(24.,24.); float x=abs(q.x), g0=q.y<4.?20.:20.*sqrt(max(0.,1.-(q.y-4.)*(q.y-4.)/440.)), e=(i.mode&33280u)==512u?21.-max(x*.866+abs(q.y)*.5,abs(q.y)):min(g0-x,q.y+22.), al=smoothstep(-1.,1.,e); vec3 M=R==1?vec3(.86,.52,.26):R==2?vec3(.86,.9,.95):vec3(1.,.8,.18);\n"
 "    if((i.mode&32768u)!=0u){ int wall=(i.mode&17920u)==16896u?1:0; vec3 F=wall!=0?vec3(.13,.1,.08):(i.mode&1536u)==1536u?(R==1?vec3(.62,.02,.04):R==2?vec3(.96,.92,.8):R==3?vec3(.72,.27,.02):vec3(.055,.045,.055)):(i.mode&512u)!=0u?vec3(.93,.89,.8):(i.mode&1024u)!=0u?vec3(.2,.2,.22):(i.mode&16384u)!=0u?R>0?vec3(.07,.17,.23):vec3(.5,.04,.05):R==0?vec3(.5,.2,.03):R==1?vec3(.17,.07,.28):R==2?vec3(.06,.25,.6):vec3(.04,.28,.14), S=vec3(.8,.84,.9); vec3 v=e<4.?S*(q.x+q.y<0.?1.1:.7):F;\n"
 "      if(e>=4.5){ float z; int L=int((i.mode>>9)&3u); if(wall!=0) { vec2 w=q-vec2(0.,-6.); z=min(max(abs(w.x)-13.,abs(w.y-2.)-6.5),max(min(abs(w.x)-3.,abs(abs(w.x)-10.5)-2.5),abs(w.y+7.)-3.5)); float up=floor((w.y+4.5)/4.4), jx=4.5-abs(fract(w.x/9.+(fract(up*.5)>.25?.5:0.))-.5)*9., jy=2.2-abs(fract((w.y+4.5)/4.4)-.5)*4.4; v=mix(v,vec3(.76,.78,.8)*(w.y<-4.5?1.12:1.-.015*w.y),1.-smoothstep(-.8,.8,z)); if(w.y>-5.) v=mix(v,vec3(.25,.27,.3),(1.-smoothstep(-.8,.8,z+.5))*(1.-smoothstep(.3,1.1,min(jx,jy)))); for(int j=0;j<3;j++) v=mix(v,j<R?vec3(1.,.8,.18):vec3(.02,.05,.07),(1.-smoothstep(-.8,.8,length(q-vec2(float(j)*8.-8.,9.))-3.))); } else if(L==3&&R==3){ vec2 w2=q-vec2(0.,-1.); float l=length(w2), t=abs(fract(atan(w2.x,-w2.y)/1.25664+.5)-.5)*1.25664; z=(l*cos(t)-15.)*.397+l*sin(t)*.918; v=mix(v,vec3(1.,.93,.62)*(w2.x<0.?1.:.8),1.-smoothstep(-.8,.8,z)); } else if(L==3&&R==2){ for(int j=0;j<12;j++){ float a=float(j)*.5236; vec2 w2=q+vec2(0.,1.), n2=vec2(sin(a),-cos(a)); float s1=dot(w2,n2); z=max(abs(w2.x*n2.y-w2.y*n2.x)-.8,abs(s1-15.)-2.6); v=mix(v,vec3(1.,.78,.25),1.-smoothstep(-.8,.8,z)); } z=abs(length(vec2(q.x,(q.y+13.)*2.4))-8.)-1.5; v=mix(v,vec3(.95,.66,.1),1.-smoothstep(-.8,.8,z)); { float w=clamp((q.y+9.)/14.,0.,1.), f=q.y<5.?abs(q.x-2.4*sin((5.-q.y)*.2))-7.5*pow(w,.8):length(q-vec2(0.,5.))-7.5; z=f; v=mix(v,vec3(.95,.42,.05),1.-smoothstep(-.8,.8,z));  f=q.y<7.?abs(q.x-1.*sin((7.-q.y)*.2))-3.6*pow(clamp((q.y+1.)/8.,0.,1.),.9):length(q-vec2(0.,7.))-3.6; z=f; v=mix(v,vec3(1.,.92,.5),1.-smoothstep(-.8,.8,z)); } } else if(L==3){ z=max(abs(q.x)-3.6*clamp((15.-q.y)/9.,0.,1.),abs(q.y-4.)-11.); v=mix(v,vec3(.86,.9,.95)*(q.x<0.?1.:.62),1.-smoothstep(-.8,.8,z)); z=max(abs(q.x)-9.,abs(q.y+7.)-1.7); z=min(z,max(abs(q.x)-2.2,abs(q.y+12.)-5.)); v=mix(v,R==1?vec3(.12,.01,.02):vec3(.85,.06,.08),1.-smoothstep(-.8,.8,z)); if(R==1){ for(int j=0;j<4;j++){ vec2 w2=vec2(x,q.y)-(j==0?vec2(14.,-1.):j==1?vec2(8.,4.):j==2?vec2(12.,-15.):vec2(7.,-14.)); z=length(vec2(w2.x*1.25,w2.y>0.?w2.y:w2.y*.6))-(j==0?3.:2.2); v=mix(v,vec3(1.,.35,.3),1.-smoothstep(-.8,.8,z)); } } } else if(L>0){ float w=clamp((q.y+15.)/18.,0.,1.), f=q.y<3.?abs(q.x-3.5*sin((3.-q.y)*.17))-9.*pow(w,.8):length(q-vec2(0.,3.))-9., h=q.y<5.?abs(q.x-1.5*sin((5.-q.y)*.2))-4.6*pow(clamp((q.y+5.)/10.,0.,1.),.9):length(q-vec2(0.,5.))-4.6; v=mix(v,L==1?vec3(.93,.36,.05):vec3(.38,.38,.4),1.-smoothstep(-.8,.8,f)); v=mix(v,L==1?vec3(1.,.86,.3):vec3(.56,.56,.6),1.-smoothstep(-.8,.8,h)); }\n"
 "        else if((i.mode&16384u)!=0u&&R>0){ vec2 c0=q-vec2(0.,-6.); float l=length(c0), t=atan(c0.x,-c0.y); z=max(l-7.-2.2*smoothstep(-.25,.25,cos(8.*t)),3.4-l); v=mix(v,vec3(.5,.86,.97),(1.-smoothstep(-.8,.8,z))); for(int j=0;j<3;j++) v=mix(v,j<R?vec3(1.,.8,.18):vec3(.02,.05,.07),(1.-smoothstep(-.8,.8,length(q-vec2(float(j)*8.-8.,9.))-3.))); }\n"
@@ -112,28 +112,28 @@ MODERN_FX
 "        else if(R==2){ z=max(abs(q.x+9.)-1.3,abs(q.y+1.)-14.); v=mix(v,vec3(.8,.65,.35),(1.-smoothstep(-.8,.8,z))); float y=q.y+7.+1.5*sin(q.x*.35); z=max(abs(q.x-1.5)-9.5,abs(y)-6.5); v=mix(v,vec3(.96,.97,1.)*(.9+.1*cos(q.x*.35)),(1.-smoothstep(-.8,.8,z))); }\n"
 "        else { float p=abs(x-9.5); z=min(max(x-1.4,abs(q.y)-13.),max(x-11.,abs(q.y+10.)-1.4)); z=min(z,max(x-6.,abs(q.y-13.)-1.4)); z=min(z,max(abs(p-(q.y+10.)*.45)-.9,abs(q.y+4.5)-5.5)); z=min(z,max(length(vec2(x-9.5,q.y-1.))-5.5,1.-q.y)); v=mix(v,vec3(1.,.8,.18),(1.-smoothstep(-.8,.8,z))); } }\n"
 "      oc=vec4(v*al,al); ok=vec4(1.-al); return; }\n"
-"    vec3 w=e<4.?M*(q.x+q.y<0.?1.1:.72):(i.mode&16384u)!=0u?vec3(.5,.04,.05):vec3(.06,.1,.2); if(e>=5.5){ float s=0.; if(R<3) for(int j=0;j<R;j++) s=max(s,(1.-smoothstep(2.4,3.6,abs(q.y+(R==1?-3.:1.)-float(j)*9.+4.-x*.62)))*step(x,12.5)); else { vec2 z=q+vec2(0.,3.); float t=abs(fract(atan(z.x,-z.y)/1.2566371+.5)-.5)*2.; s=1.-smoothstep(-1.,1.,length(z)-mix(14.,5.6,pow(t,.75))); } w=mix(w,M,s); }\n"
+"    vec3 w=e<4.?M*(q.x+q.y<0.?1.1:.72):(i.mode&16384u)!=0u?vec3(.5,.04,.05):vec3(.06,.1,.2); if(e>=5.5){ float s=0.; if(R<3&&(i.mode&512u)!=0u) for(int j=0;j<R;j++) s=max(s,(1.-smoothstep(1.8,3.,abs(q.y-(float(j)*2.-float(R)+1.)*5.)))*step(x,11.)); else if(R<3) for(int j=0;j<R;j++) s=max(s,(1.-smoothstep(2.4,3.6,abs(q.y+(R==1?-3.:1.)-float(j)*9.+4.-x*.62)))*step(x,12.5)); else { vec2 z=q+vec2(0.,3.); float t=abs(fract(atan(z.x,-z.y)/1.2566371+.5)-.5)*2.; s=1.-smoothstep(-1.,1.,length(z)-mix(14.,5.6,pow(t,.75))); } w=mix(w,M,s); }\n"
 "    oc=vec4(w*al,al); ok=vec4(1.-al); return; }\n"
 "  if(m==9){oc=vec4(i.p.rgb,1);ok=vec4(0);return;}\n"
-"  if(m>=10){ vec4 g=texelFetch(col,ivec3(ivec2(i.at*4.)+d+ivec2(i.uv*4.),int(i.page)),0); if(m==11){oc=vec4(mix(i.p.rgb,i.q.rgb,t.y)*g.r,g.r);ok=vec4(1.-g.r);} else {oc=vec4(mix(i.q.rgb,i.p.rgb,g.r)*g.a,g.a);ok=vec4(1.-g.a);} return;}\n"
-"  if(m==8){ vec2 q=vp/4.-.5,b=floor(q),f=q-b,f2=f*f,f3=f2*f,g0=(1.-3.*f+3.*f2-f3+3.*f3-6.*f2+4.)/6.,g1=1.-g0,h0=b-.5+(3.*f3-6.*f2+4.)/6./g0,h1=b+1.5+f3/6./g1; h0/=size; h1/=size;\n"
+"  if(m>=10){ vec4 g=texelFetch(col,ivec3(ivec2(i.at*Z)+d+ivec2(i.uv*Z),int(i.page)),0); if(m==11){oc=vec4(mix(i.p.rgb,i.q.rgb,t.y)*g.r,g.r);ok=vec4(1.-g.r);} else {oc=vec4(mix(i.q.rgb,i.p.rgb,g.r)*g.a,g.a);ok=vec4(1.-g.a);} return;}\n"
+"  if(m==8){ vec2 q=vp/Z-.5,b=floor(q),f=q-b,f2=f*f,f3=f2*f,g0=(1.-3.*f+3.*f2-f3+3.*f3-6.*f2+4.)/6.,g1=1.-g0,h0=b-.5+(3.*f3-6.*f2+4.)/6./g0,h1=b+1.5+f3/6./g1; h0/=size; h1/=size;\n"
 "    float e=g0.y*(g0.x*textureLod(fog,vec2(h0.x,h0.y),0.).r+g1.x*textureLod(fog,vec2(h1.x,h0.y),0.).r)+g1.y*(g0.x*textureLod(fog,vec2(h0.x,h1.y),0.).r+g1.x*textureLod(fog,h1,0.).r); oc=vec4(0); ok=vec4(vec3(1.-smoothstep(.12,.88,e)),1.); return;}\n"
 "  if(m==6){oc=vec4(i.p.yyy,0);ok=vec4(vec3((1.-i.p.x)*(1.-i.p.y)),1);return;}\n"
-"  ivec2 s=d+ivec2(i.uv*4.); if((md&4194304)!=0){ float h=1.-float(s.y)/(float(i.sz.y)*4.); s.x=clamp(s.x+int(round(i.q.x*h*h)),0,int(i.sz.x)*4-1); } ivec3 at=ivec3(ivec2(i.at*4.)+s,int(i.page)); vec4 c=texelFetch(col,at,0); vec2 k=(md&32)!=0?texelFetch(msk,at,0).rg:vec2(0); float a=c.a,grey=c.r; c.rgb=saturate(c.rgb*gain.rgb); float dark=0.,light=0.;\n"
-"  if(m==2) c.rgb=mix(c.rgb,grey*mix(i.p.rgb,i.q.rgb,smoothstep(-.25,.25,sin(float(d.x+d.y)*.2))),k.r); if(m==2){ if((md&64)==0) dark=.38*k.g; } else if(m!=3){c.rgb=mix(c.rgb,saturate(grey*vec3(.74,.03,.9)*gain.rgb),k.r);if(m==1) dark=.38*k.g; else {c.rgb=mix(c.rgb,vec3(0,1,0),k.g/max(k.g+a,1e-3)*(k.g>a?1.:0.));a=max(a,k.g);}}\n"
+"  ivec2 s=d+ivec2(i.uv*Z); if((md&4194304)!=0){ float h=1.-float(s.y)/(float(i.sz.y)*Z); s.x=clamp(s.x+int(round(i.q.x*h*h*Z*.25)),0,int(i.sz.x)*Zi-1); } ivec3 at=ivec3(ivec2(i.at*Z)+s,int(i.page)); vec4 c=texelFetch(col,at,0); vec2 k=(md&32)!=0?texelFetch(msk,at,0).rg:vec2(0); float a=c.a,grey=c.r; c.rgb=saturate(c.rgb*gain.rgb); float dark=0.,light=0.;\n"
+"  if(m==2) c.rgb=mix(c.rgb,grey*mix(i.p.rgb,i.q.rgb,smoothstep(-.25,.25,sin((dd.x+dd.y)*.2))),k.r); if(m==2){ if((md&64)==0) dark=.38*k.g; } else if(m!=3){c.rgb=mix(c.rgb,saturate(grey*vec3(.74,.03,.9)*gain.rgb),k.r);if(m==1) dark=.38*k.g; else {c.rgb=mix(c.rgb,vec3(0,1,0),k.g/max(k.g+a,1e-3)*(k.g>a?1.:0.));a=max(a,k.g);}}\n"
 "  if(m==2&&(i.mode&268435456u)!=0u){ vec3 P=floor(mod(i.p.w/vec3(65536.,256.,1.),256.))/255.; float g=dot(c.rgb,vec3(.3,.59,.11)), hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)), w=(i.mode&536870912u)!=0u?(a>.97?k.g:0.):smoothstep(.10,.24,g)*(1.-smoothstep(.7,.9,lo))*.8; c.rgb=mix(c.rgb,clamp(P*(.10+2.1*g)+.10*smoothstep(.45,.9,g),0.,1.),w*(1.-k.r)*.92); }\n"
-"  if(m==2&&(i.mode&2048u)!=0u){ int L=int((i.mode>>9)&3u); vec2 u=fract(vec2(d)/32.)*32.; float g=dot(c.rgb,vec3(.3,.59,.11)), seam=min(u.x,u.y), sh=pow(.5+.5*sin((float(d.x)*.9+float(d.y)*1.7)*.06+g*4.),6.); vec3 st=(L==3?vec3(.56,.62,.72):vec3(.84,.92,1.))*(g*1.25+.06)+sh*.14*smoothstep(.12,.5,g); st*=seam<2.?.5:seam<3.5?1.3:1.; if(length(u-8.)<3.) st=st*1.6+.08; c.rgb=mix(c.rgb,saturate(st),(.4+.14*float(L))*(1.-.85*k.r)*(1.-.75*smoothstep(.3,.5,c.r-c.b))); }\n"
-"  if(m==2&&(i.mode&1536u)!=0u&&(i.mode&2048u)==0u){ float M=float((i.mode>>9)&3u)/3., g=dot(c.rgb,vec3(.3,.59,.11)), sh=pow(.5+.5*sin((float(d.x)*.9+float(d.y)*1.7)*.11+g*5.),6.); c.rgb=mix(c.rgb,clamp(vec3(.84,.93,1.)*(g*1.25+.05)+sh*.32*smoothstep(.12,.5,g),0.,1.),M*(1.-.6*k.r)*.85); }\n"
+"  if(m==2&&(i.mode&2048u)!=0u){ int L=int((i.mode>>9)&3u); vec2 u=fract(dd/32.)*32.; float g=dot(c.rgb,vec3(.3,.59,.11)), seam=min(u.x,u.y), sh=pow(.5+.5*sin((dd.x*.9+dd.y*1.7)*.06+g*4.),6.); vec3 st=(L==3?vec3(.56,.62,.72):vec3(.84,.92,1.))*(g*1.25+.06)+sh*.14*smoothstep(.12,.5,g); st*=seam<2.?.5:seam<3.5?1.3:1.; if(length(u-8.)<3.) st=st*1.6+.08; c.rgb=mix(c.rgb,saturate(st),(.4+.14*float(L))*(1.-.85*k.r)*(1.-.75*smoothstep(.3,.5,c.r-c.b))); }\n"
+"  if(m==2&&(i.mode&1536u)!=0u&&(i.mode&2048u)==0u){ float M=float((i.mode>>9)&3u)/3., g=dot(c.rgb,vec3(.3,.59,.11)), sh=pow(.5+.5*sin((dd.x*.9+dd.y*1.7)*.11+g*5.),6.); c.rgb=mix(c.rgb,clamp(vec3(.84,.93,1.)*(g*1.25+.05)+sh*.32*smoothstep(.12,.5,g),0.,1.),M*(1.-.6*k.r)*.85); }\n"
 "  if(m==2&&(i.mode&32768u)!=0u){ float g=dot(c.rgb,vec3(.3,.59,.11)); c.rgb=mix(c.rgb,clamp(vec3(1.,.97,.9)*(.16+g*1.45),0.,1.),.88*(1.-k.r)); }\n"     /* a zealot: in white, with the colours of his army */
 "  int R=int((i.mode>>12)&3u); if(m==2&&R>0){ vec3 M=R==1?vec3(.86,.52,.26):R==2?vec3(.86,.9,.95):vec3(1.,.8,.18); float e=0., g=dot(c.rgb,vec3(.3,.59,.11)); if((i.mode&16384u)!=0u) c.rgb*=mix(vec3(.5,.5,.56),vec3(1.,1.,1.),k.r);\n"
-"    for(int j=0;j<8;j++){ ivec2 z=clamp(s+ivec2(j<3?-3:j<5?0:3,j==0||j==3||j==5?-3:j==1||j==6?0:3),ivec2(0,0),ivec2(i.sz)*4-1); e=max(e,1.-texelFetch(col,ivec3(ivec2(i.at*4.)+z,int(i.page)),0).a); } c.rgb=mix(c.rgb,M*(.62+.7*g),smoothstep(.35,.75,e)*saturate(a*2.-.6)); }\n"
-"  if(m==0&&(i.mode&1536u)!=0u){ int L=int((i.mode>>9)&3u); vec2 P=i.p.xy*128.+vec2(d), e2=min(P,i.p.z*128.-1.-P); float e=min(e2.x,e2.y), n=max(e2.x,e2.y), g=dot(c.rgb,vec3(.3,.59,.11));\n"
+"    int far=int(round(Z*.75)); for(int j=0;j<8;j++){ ivec2 z=clamp(s+ivec2(j<3?-1:j<5?0:1,j==0||j==3||j==5?-1:j==1||j==6?0:1)*far,ivec2(0,0),ivec2(i.sz)*Zi-1); e=max(e,1.-texelFetch(col,ivec3(ivec2(i.at*Z)+z,int(i.page)),0).a); } c.rgb=mix(c.rgb,M*(.62+.7*g),smoothstep(.35,.75,e)*saturate(a*2.-.6)); }\n"
+"  if(m==0&&(i.mode&1536u)!=0u){ int L=int((i.mode>>9)&3u); vec2 P=i.p.xy*128.+dd, e2=min(P,i.p.z*128.-1.-P); float e=min(e2.x,e2.y), n=max(e2.x,e2.y), g=dot(c.rgb,vec3(.3,.59,.11));\n"
 "    vec2 u=fract(P/32.)*32.; float seam=min(u.x,u.y), green=smoothstep(.02,.12,c.g-max(c.r,c.b)); vec3 st=(L==3?vec3(.62,.68,.78):vec3(.84,.92,1.))*(g*1.3+.05); st*=seam<2.?.55:seam<3.5?1.25:1.; if(length(u-7.)<2.6) st=st*1.5+.06; c.rgb=mix(c.rgb,saturate(st),(.25+.2*float(L))*(1.-green));\n"
 "    float W=L==1?15.:L==2?18.:24., lim=L==1?46.:1e5, T=L==2?32.:40., N=.93+.14*fract(sin(dot(P,vec2(12.99,78.23)))*43758.5); if(e<W+6.&&n<lim+6.) c.rgb*=.5;\n"
 "    if(e<W&&n<lim){ float h=e/W, j=fract((e2.x<e2.y?P.y:P.x)/48.)*48.; vec3 w=vec3(.4,.44,.49)*(h<.15?1.5:h>.85?.5:1.1-.35*h); if(j<2.5) w*=.5; if(length(vec2(j-10.,e-W*.5))<3.) w*=1.7; if(L==3&&h>.3&&h<.72&&n<150.) w=fract((P.x+P.y)/22.)<.5?vec3(.9,.58,.08):vec3(.08,.08,.09); c.rgb=w*N; }\n"
 "    if(L>1&&n<T+5.) c.rgb*=.5; if(L>1&&n<T){ float r=length(e2-T*.5)/T; vec3 w=vec3(.5,.55,.6)*(e<3.?1.4:n>T-4.?.5:.95); if(r<.32) w=r>.25?vec3(.14,.15,.17):L==3?vec3(.95,.3,.1)*(1.3-2.*r):vec3(.72,.8,.88)*(1.2-2.*r); c.rgb=w*N; } }\n"
 "  if((md&64)!=0){\n"
-"    vec2 q=(vec2(s)+.5)/4.-.5; ivec2 b=ivec2(floor(q)); vec2 f=q-vec2(b);\n"
+"    vec2 q=(vec2(s)+.5)/Z-.5; ivec2 b=ivec2(floor(q)); vec2 f=q-vec2(b);\n"
 "    if(m==3||(m==2&&k.g>0.)){\n"
 "      vec2 f2=f*f,f3=f2*f; vec2 w[4]=vec2[4]((1.-f)*(1.-f)*(1.-f)/6.,(3.*f3-6.*f2+4.)/6.,(-3.*f3+3.*f2+3.*f+1.)/6.,f3/6.); vec3 e=vec3(0);\n"
 "      for(int y=0;y<4;y++) for(int x=0;x<4;x++) e+=A1(b+ivec2(x-1,y-1)).rgb*w[x].x*w[y].y;\n"
@@ -142,28 +142,28 @@ MODERN_FX
 "    if(nn>0.) c.rgb=mix(c.rgb,l/nn,smoothstep(.3,.6,nn)); }}\n"
 "  if(m==4) c.rgb=1.-(1.-c.rgb*(1.-i.p.x))*(1.-i.p.y);\n"
 "  if((i.mode&2097152u)!=0u){ float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)), hot=smoothstep(.18,.45,(hi-lo)/max(hi,.02))*smoothstep(.12,.3,hi), core=max(hot,smoothstep(.8,.95,lo)); c.rgb=mix(c.rgb,mix(i.q.rgb*(.25+hi),vec3(1.,1.,1.),smoothstep(.45,.95,lo+.25*hi)),core); }\n"     /* fire in the colour of its army */
-"  if((md&65536)!=0){ float y=dot(c.rgb,vec3(.3,.59,.11)); if(m==0) T=(md&131072)!=0?.42+.3*y:.04+.24*y; else { float d2=0.; for(int j=0;j<16;j++){ float w=float(j)*.7854+(j>7?.4:0.); ivec2 z=clamp(s+ivec2(vec2(cos(w),sin(w))*(j>7?12.:5.)),ivec2(0),ivec2(i.sz)*4-1); d2+=texelFetch(col,ivec3(ivec2(i.at*4.)+z,int(i.page)),0).a; } int made=(md>>18)&7; if(made>0&&made<7&&a>.02) c.rgb=mix(c.rgb,skin(c.rgb,vec2(s),made,m==2?k.r:0.),gain.w); T=made==7?.04+.24*y:.27+.42*saturate(d2/8.-1.)+.14*y; } }\n  float F=1.-float((md>>23)&31)/31.; if(m==0){oc=vec4(c.rgb*a,T)*F;ok=vec4(1.-F);return;}\n"
+"  if((md&65536)!=0){ float y=dot(c.rgb,vec3(.3,.59,.11)); if(m==0) T=(md&131072)!=0?.42+.3*y:.04+.24*y; else { float d2=0.; for(int j=0;j<16;j++){ float w=float(j)*.7854+(j>7?.4:0.); ivec2 z=clamp(s+ivec2(vec2(cos(w),sin(w))*(j>7?12.:5.)*Z*.25),ivec2(0),ivec2(i.sz)*Zi-1); d2+=texelFetch(col,ivec3(ivec2(i.at*Z)+z,int(i.page)),0).a; } int made=(md>>18)&7; if(made>0&&made<7&&a>.02) c.rgb=mix(c.rgb,skin(c.rgb,vec2(s)*R4,made,m==2?k.r:0.),gain.w); T=made==7?.04+.24*y:.27+.42*saturate(d2/8.-1.)+.14*y; } }\n  float F=1.-float((md>>23)&31)/31.; if(m==0){oc=vec4(c.rgb*a,T)*F;ok=vec4(1.-F);return;}\n"
 "  oc=vec4(c.rgb*a+light*(1.-a),T*a)*F; ok=1.-(1.-vec4(vec3((1.-dark)*(1.-light)*(1.-a)),1.-a))*F;}\n";
 static const char ps_film[] = ART DUAL "layout(binding=8) uniform sampler2D film; void main(){vec4 p=inst[n].p,q=inst[n].q; if(p.z<.5){oc=vec4(textureLod(film,t,0.).rgb,1);ok=vec4(0);return;}\n"
-"  float C=max(abs(q.x),.03), e=.035*abs(q.y), sd=q.x*q.y<0.?-1.:1., x=t.x-.5, X=(x+sd*e)/C+.5, rim=0.; vec4 f=vec4(0); if(X>0.&&X<1.) f=textureLod(film,vec2(p.x+X*p.y,t.y),0.);\n"
-"  for(int j=0;j<5;j++){ float Y=(x+sd*e*(.5-float(j)*.375))/C+.5; if(Y>0.&&Y<1.) rim=max(rim,textureLod(film,vec2(p.x+Y*p.y,t.y),0.).a); }\n"
+"  float C=max(abs(q.x),.03), e=.035*abs(q.y), sd=q.x*q.y<0.?-1.:1., x=t.x-.5, X=(x+sd*e)/C+.5, rim=0.; vec4 f=vec4(0); if(X>0.&&X<1.) f=textureLod(film,vec2(p.x+X*p.y,t.y*p.z),0.);\n"
+"  for(int j=0;j<5;j++){ float Y=(x+sd*e*(.5-float(j)*.375))/C+.5; if(Y>0.&&Y<1.) rim=max(rim,textureLod(film,vec2(p.x+Y*p.y,t.y*p.z),0.).a); }\n"
 "  float a=max(f.a,rim), sh=.62+.38*C, gl=smoothstep(.10,0.,abs(X-.5-(q.y*1.6)+(t.y-.5)*.4))*.35; vec3 r=mix(vec3(.30,.33,.38)*(.6+.5*(1.-t.y)),clamp(f.rgb/max(f.a,.02)*sh+gl*C,0.,1.),f.a); oc=vec4(r*a,.5*a); ok=vec4(1.-a);}\n";
 static const char ps_over[] =
-"layout(location=0) uniform vec2 size; layout(location=2) uniform vec4 gain; layout(binding=6) uniform sampler2D src; layout(binding=7) uniform usampler2D left; out vec4 o_;\n"
+"layout(location=0) uniform vec2 size; layout(location=2) uniform vec4 gain; layout(location=5) uniform int Zi; layout(binding=6) uniform sampler2D src; layout(binding=7) uniform usampler2D left; out vec4 o_;\n"
 "ivec2 L(ivec2 c){return clamp(c,ivec2(0),ivec2(size)-1);}\n"
 "vec3 S(ivec2 c){return texelFetch(src,L(c),0).rgb;}\n"
 "vec4 T(ivec2 c){c=L(c);return texelFetch(left,c,0).r!=0u?vec4(texelFetch(src,c,0).rgb,1):vec4(0);}\n" EDGE
 "#define N(i,j) S(c+ivec2(i,j)*q)\n"
-"void main(){ ivec2 vp=ivec2(gl_FragCoord.xy),c=vp/4; vec2 f=(vec2(vp%4)+.5)/4.; uint any_=0u; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++) any_|=texelFetch(left,L(c+ivec2(x,y)),0).r; if(any_==0u&&gain.w>=0.) discard;\n"
+"void main(){ ivec2 vp=ivec2(gl_FragCoord.xy),c=vp/Zi; vec2 f=(vec2(vp%Zi)+.5)/float(Zi); uint any_=0u; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++) any_|=texelFetch(left,L(c+ivec2(x,y)),0).r; if(any_==0u&&gain.w>=0.) discard;\n"
 "  vec3 E=S(c); vec4 o=T(c);\n"
 "  for(int k=0;k<4;k++){ ivec2 q=ivec2((k&1)!=0?-1:1,(k&2)!=0?-1:1); vec2 p=.5+(f-.5)*vec2(q);\n" EDGES
 "    ivec2 e=D(E,F)<=D(E,H)?ivec2(1,0):ivec2(0,1); o=mix(o,T(c+e*q),con*smoothstep(-.17,.17,l)); }\n"
 "  if(gain.w<0.) o=mix(o,vec4(E,1),-gain.w); o_=o;}\n";
 static const char ps_modern[] = ART "#define float2 vec2\n#define float3 vec3\n#define float4 vec4\n#define lerp mix\n#define frac fract\n"
 "layout(binding=8) uniform sampler2D film; out vec4 o_;\n"
-"float4 P(float2 q){return texelFetch(film,clamp(ivec2(q),ivec2(0),ivec2(size)*4-1),0);}\n"
+"float4 P(float2 q){return texelFetch(film,clamp(ivec2(q*Z*.25),ivec2(0),ivec2(size)*Zi-1),0);}\n"
 MODERN_NOISE MODERN_LIGHT
-"void main(){o_=vec4(modern(gl_FragCoord.xy,scene,gain.w),1);}\n";
+"void main(){o_=vec4(modern(gl_FragCoord.xy*R4,scene,gain.w),1);}\n";
 
 /* ---- the window and its context ---- */
 static HWND win; static HDC dc; static char g_now[80] = "-"; static int g_ready, g_width;
@@ -219,7 +219,7 @@ static int pages(int n) {                             /* colour, mask, and the 1
     g_pages = n; return 1;
 }
 static int load(int i) {
-    HdImg *g = &hd_img[i]; HdEnt *e = &hd_ent[i]; int w = e->w * HX, h = e->h * HX; if (g->page >= 0) return 1; if (!hd_place(g, e->w, e->h, g_pages, pages)) { g->page = -1; return 0; }
+    HdImg *g = &hd_img[i]; HdEnt *e = &hd_ent[i]; int w = HD_BC(e->w), h = HD_BC(e->h); if (g->page >= 0) return 1; if (!hd_place(g, e->w, e->h, g_pages, pages)) { g->page = -1; return 0; }
     use(0, GL_TEXTURE_2D_ARRAY, a_page[0]); glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, g->x * HX, g->y * HX, g->page, w, h, 1, GL_DXT5, w * h, hd_file + e->col);
     if (e->mask) { use(0, GL_TEXTURE_2D_ARRAY, a_page[1]); glCompressedTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, g->x * HX, g->y * HX, g->page, w, h, 1, GL_RGTC2, w * h, hd_file + e->mask); }
     if (g->has) { use(0, GL_TEXTURE_2D_ARRAY, a_page[2]); glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, g->x, g->y, g->page, e->w, e->h, 1, GL_RGBA, GL_UNSIGNED_BYTE, g->aux); } return 1;
@@ -234,7 +234,7 @@ static int art_ready(void) {
     if (g_artw != g_w) { g_artw = 0; drop(&a_canvas, &a_fbo); drop(&a_lit, &a_lfbo); drop(&a_mask, NULL); drop(&a_fog, NULL); a_mask = texture(g_w, GH, GL_R8UI); a_fog = texture(g_w, GH, GL_R8); if (!canvas(g_w * HX, GH * HX, &a_canvas, &a_fbo) || !canvas(g_w * HX, GH * HX, &a_lit, &a_lfbo)) { g_failed = 1; return bad("no canvas for the HD art"); } g_artw = g_w; g_full = 1; }
     return 1;
 }
-static void art_program(GLuint p, int base) { glUseProgram(p); glUniform2f(0, (float)g_w, GH); { float k[4] = {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}; glUniform4fv(2, 1, k); } if (p == p_art || p == p_film) glUniform1ui(1, base); if (p == p_mod) glUniform1ui(4, hd_n); }
+static void art_program(GLuint p, int base) { glUseProgram(p); glUniform2f(0, (float)g_w, GH); { float k[4] = {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}; glUniform4fv(2, 1, k); } glUniform1i(5, HX); if (p == p_art || p == p_film) glUniform1ui(1, base); if (p == p_mod) glUniform1ui(4, hd_n); }
 static GLuint art(void) {
     static HdInst inst[HD_MAXOP + 1 + HD_LIGHTS]; static u32 cells[GWMAX * GH / HD_CELL / HD_CELL]; int i, a, n = 0, all; if (!art_ready() || !hd_load_all(load)) return 0; if (!g_pages && !pages(1)) { g_failed = 1; return 0; } for (i = 0; i <= HD_FILMS; i++) film_load(i);
     all = hd_instances(inst); glBindBuffer(GL_SHADER_STORAGE_BUFFER, b_inst); glBufferData(GL_SHADER_STORAGE_BUFFER, all * sizeof *inst, inst, GL_STREAM_DRAW); glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, b_inst);
@@ -254,7 +254,7 @@ static void pass(GLuint to, GLuint prog, GLuint from, int x, int y, int w, int h
 }
 static GLuint g_art;                                 /* the HD art picture in the window, if the last one was */
 static GLuint picture(const u8 *px, const u32 *pal, int again, float *k) {     /* the finished frame in full colour, enlarged when HD is on */
-    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH}; GLuint a; memcpy(k, q, sizeof q);
+    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH, (float)HX}; GLuint a; memcpy(k, q, sizeof q);
     if (again && f == 4 && g_art) return g_art; fill(t_img, g_w, GH, GL_RED_INTEGER, px); fill(t_pal, 256, 1, GL_RGBA, pal); use(1, GL_TEXTURE_2D, t_pal); use(0, GL_TEXTURE_2D, t_img);
     pass(f_src, p_pal, 0, 0, 0, g_w, GH, k, 1);
     if (f == 4) { if (hd_compose(px, pal) && (a = art())) return a; k[4] = 3; }     /* HD art, or the filter where there is none */

@@ -6,9 +6,11 @@
 #include <d3d11.h>
 #include <d3d12.h>
 #include <GL/gl.h>
+#define VK_NO_PROTOTYPES
+#include "../third_party/vulkan/vulkan_core.h"
 
-const wchar_t *const g_rname[R_COUNT] = {L"Direct3D 11", L"Direct3D 12", L"OpenGL 4.3"};
-const wchar_t *const g_rarg[R_COUNT] = {L"d3d11", L"d3d12", L"opengl"};
+const wchar_t *const g_rname[R_COUNT] = {L"Direct3D 11", L"Direct3D 12", L"Vulkan 1.1", L"OpenGL 4.3"};
+const wchar_t *const g_rarg[R_COUNT] = {L"d3d11", L"d3d12", L"vulkan", L"opengl"};
 
 /* ---- Windows and the graphics cards ---- */
 static void check_windows(Pc *p) {
@@ -69,7 +71,22 @@ static void check_gl(Pc *p) {
     }
     if (rc43) del(rc43); if (rc) del(rc); if (dc) ReleaseDC(w, dc); DestroyWindow(w); UnregisterClassW(cls, wc.hInstance);
 }
-void pc_check(Pc *p) { memset(p, 0, sizeof *p); check_windows(p); check_d3d(p); check_gl(p); }
+
+/* ---- Vulkan: the same questions as in src/video_vulkan.c, without a window ---- */
+static void check_vk(Pc *p) {
+    HMODULE m = LoadLibraryExW(L"vulkan-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); PFN_vkGetInstanceProcAddr get = m ? (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(m, "vkGetInstanceProcAddr") : NULL; PFN_vkCreateInstance create; PFN_vkEnumerateInstanceVersion version; PFN_vkDestroyInstance destroy; PFN_vkEnumeratePhysicalDevices list; PFN_vkGetPhysicalDeviceProperties props; PFN_vkGetPhysicalDeviceFeatures features;
+    VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO}; VkInstanceCreateInfo ic = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO}; VkInstance v = NULL; VkPhysicalDevice d[16]; uint32_t n = 16, i, api = VK_API_VERSION_1_0;
+    if (!get || !(create = (PFN_vkCreateInstance)get(NULL, "vkCreateInstance"))) return; version = (PFN_vkEnumerateInstanceVersion)get(NULL, "vkEnumerateInstanceVersion"); if (version) version(&api);
+    app.apiVersion = api >= VK_API_VERSION_1_1 ? VK_API_VERSION_1_1 : VK_API_VERSION_1_0; ic.pApplicationInfo = &app; if (create(&ic, NULL, &v)) return;
+    destroy = (PFN_vkDestroyInstance)get(v, "vkDestroyInstance"); list = (PFN_vkEnumeratePhysicalDevices)get(v, "vkEnumeratePhysicalDevices"); props = (PFN_vkGetPhysicalDeviceProperties)get(v, "vkGetPhysicalDeviceProperties"); features = (PFN_vkGetPhysicalDeviceFeatures)get(v, "vkGetPhysicalDeviceFeatures");
+    if (list && props && features && list(v, &n, d) >= 0) for (i = 0; i < n; i++) {
+        VkPhysicalDeviceProperties q; VkPhysicalDeviceFeatures f; int major, minor, ok; props(d[i], &q); features(d[i], &f); major = VK_API_VERSION_MAJOR(q.apiVersion); minor = VK_API_VERSION_MINOR(q.apiVersion);
+        ok = api >= VK_API_VERSION_1_1 && q.apiVersion >= VK_API_VERSION_1_1 && f.dualSrcBlend && f.textureCompressionBC && q.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU;
+        if (ok > p->vk_ok || (ok == p->vk_ok && (major > p->vk_major || (major == p->vk_major && minor > p->vk_minor)))) { p->vk_ok = ok; p->vk_major = major; p->vk_minor = minor; strncpy(p->vk_name, q.deviceName, sizeof p->vk_name - 1); }
+    }
+    if (destroy) destroy(v, NULL);
+}
+void pc_check(Pc *p) { memset(p, 0, sizeof *p); check_windows(p); check_d3d(p); check_gl(p); check_vk(p); }
 
 static Pc g_pc; static volatile LONG g_pcdone; static HWND g_pcwnd;
 static DWORD WINAPI pc_work(void *arg) { (void)arg; pc_check(&g_pc); InterlockedExchange(&g_pcdone, 1); PostMessageW(g_pcwnd, WM_HD, 0, 0); return 0; }
@@ -82,13 +99,15 @@ int pc_get(Pc *out) { if (!InterlockedCompareExchange(&g_pcdone, 0, 0)) return 0
 /* ---- what can run, and what to recommend ---- */
 static int d3d_card(const Pc *p) { return p->d3d_hw >= 0xb000; }
 static int d3d12_ok(const Pc *p) { return p->d3d12; }
+static int vk_ok(const Pc *p) { return p->vk_ok; }
 static int gl_ok(const Pc *p) { return (p->gl_major > 4 || (p->gl_major == 4 && p->gl_minor >= 3)) && p->gl_s3tc && strcmp(p->gl_name, "GDI Generic"); }
 static int always(const Pc *p) { (void)p; return 1; }
 /* the rules: the first that holds is the recommendation */
 static const struct { int (*when)(const Pc *); int renderer, software; const wchar_t *why; } g_rules[] = {
     {d3d_card, R_D3D11, 0, L"Your graphics card runs Direct3D 11, the remaster's main renderer."},
     {d3d12_ok, R_D3D12, 0, L"Your graphics card cannot run Direct3D 11 here, but it can run Direct3D 12."},
-    {gl_ok, R_OPENGL, 0, L"Neither Direct3D can run on your graphics card, but OpenGL 4.3 can."},
+    {vk_ok, R_VULKAN, 0, L"Neither Direct3D can run on your graphics card, but Vulkan can."},
+    {gl_ok, R_OPENGL, 0, L"Neither Direct3D nor Vulkan can run on your graphics card, but OpenGL 4.3 can."},
     {always, R_D3D11, 1, L"No graphics card here can run any of them, so Direct3D 11 in software is the choice; it is slower."},
 };
 Rec recommend(const Pc *p) {
@@ -106,6 +125,11 @@ int renderer_blocked(const Pc *p, int r, wchar_t *why, int room) {
         if (d3d12_ok(p)) return 0;
         if (p->win_major && p->win_major < 10) _snwprintf(why, room - 1, L"Needs Windows 10 or newer.");
         else _snwprintf(why, room - 1, L"The graphics card or its driver has no Direct3D 12 at feature level 11_0.");
+    } else if (r == R_VULKAN) {
+        if (vk_ok(p)) return 0;
+        if (!p->vk_major) _snwprintf(why, room - 1, L"Needs Vulkan 1.1. No Vulkan was found; it comes with the graphics card's driver.");
+        else if (p->vk_major == 1 && p->vk_minor < 1) _snwprintf(why, room - 1, L"Needs Vulkan 1.1. This PC has %d.%d.", p->vk_major, p->vk_minor);
+        else _snwprintf(why, room - 1, L"The graphics card's Vulkan lacks a function the game needs (dualSrcBlend or textureCompressionBC).");
     } else {
         if (gl_ok(p)) return 0;
         if (!p->gl_major) _snwprintf(why, room - 1, L"Needs OpenGL 4.3. No OpenGL was found.");
@@ -124,7 +148,7 @@ int renderers_in(const wchar_t *exe) {
     r = FindResourceW(m, L"RENDERERS", MAKEINTRESOURCEW(10));     /* RT_RCDATA */
     if (r && (g = LoadResource(m, r)) != NULL && (d = LockResource(g)) != NULL) {
         n = SizeofResource(m, r); if (n > sizeof s - 1) n = sizeof s - 1; memcpy(s, d, n); s[n] = 0;
-        if (strstr(s, "d3d11")) bits |= 1 << R_D3D11; if (strstr(s, "d3d12")) bits |= 1 << R_D3D12; if (strstr(s, "opengl")) bits |= 1 << R_OPENGL; if (strstr(s, "attrition")) bits |= HAS_ATTRITION;
+        if (strstr(s, "d3d11")) bits |= 1 << R_D3D11; if (strstr(s, "d3d12")) bits |= 1 << R_D3D12; if (strstr(s, "vulkan")) bits |= 1 << R_VULKAN; if (strstr(s, "opengl")) bits |= 1 << R_OPENGL; if (strstr(s, "attrition")) bits |= HAS_ATTRITION;
     }
     FreeLibrary(m); return bits ? bits : 1 << R_D3D11;
 }

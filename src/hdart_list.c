@@ -3,6 +3,7 @@
 #include <math.h>
 static int g_shelfx, g_shelfy, g_shelfh, g_shelfp;
 int hd_place(HdImg *g, int w, int h, int pages, int (*grow)(int n)) {            /* rows of pictures, first fit */
+    if (HX & 3) { w = (w + 3) & ~3; h = (h + 3) & ~3; }     /* places are whole blocks of 4 x 4 HD pixels */
     if (g_shelfx + w > HD_PAGE) { g_shelfx = 0; g_shelfy += g_shelfh; g_shelfh = 0; }
     if (h > g_shelfh && g_shelfh && g_shelfx + w <= HD_PAGE) { g_shelfx = 0; g_shelfy += g_shelfh; g_shelfh = 0; }
     if (g_shelfy + h > HD_PAGE) { g_shelfx = g_shelfy = g_shelfh = 0; g_shelfp++; }
@@ -14,9 +15,9 @@ int hd_load_all(int (*load)(int i)) {
         LOG("hd art: pages full, starting over"); hd_forget(); g_shelfx = g_shelfy = g_shelfh = g_shelfp = 0; } return 0;
 }
 static void glow(int e, float *o) {                   /* what a picture shines with: the colour of its hot parts, and how much of it is hot */
-    const HdEnt *t = &hd_ent[e]; const u8 *b = hd_file + t->col; int i, k, n = t->w * t->h, all = 0, hot = 0, pale = 0; float s[3] = {0}; o[3] = 0; if (n > 256 * 256) return;
+    const HdEnt *t = &hd_ent[e]; const u8 *b = hd_file + t->col; int i, k, n = (int)(HD_SIZE(t) / 16), all = 0, hot = 0, pale = 0; float s[3] = {0}; o[3] = 0; if (t->w * t->h > 256 * 256) return;
     for (i = 0; i < n; i++, b += 16) { if (b[0] + b[1] < 200) continue; all++; for (k = 0; k < 2; k++) { int c = b[8 + 2 * k] | b[9 + 2 * k] << 8, R = (c >> 11) * 8, G = (c >> 5 & 63) * 4, B = (c & 31) * 8; if (R > 110 && G > 110 && B > 80 && max(R, G) - B < 60) pale++; if (R > 170 && G > 70 && R * 2 > B * 3 && R + G > 270) { hot++; s[0] += R; s[1] += G; s[2] += B; } } }
-    if (pale > all) o[3] = -1; if (hot < 8 || hot * 4 < all) return;     /* -1: smoke and dust, never lit */ for (k = 0; k < 3; k++) o[k] = s[k] / hot / 255; o[3] = min(1.f, .35f + hot / 260.f);
+    if (pale > all) o[3] = -1; if (hot * 16 < 8 * HX * HX || hot * 4 < all) return;     /* -1: smoke and dust, never lit */ for (k = 0; k < 3; k++) o[k] = s[k] / hot / 255; o[3] = min(1.f, .35f + hot * 16 / (260.f * HX * HX));
 }
 static const float *shine(int e) {                    /* the same, remembered */
     static struct { u8 known; float c[4]; } *g; static int room; static const HdEnt *of; static const float none[4]; if (of != hd_ent) { of = hd_ent; free(g); g = NULL; room = 0; }
@@ -44,11 +45,11 @@ int hd_instances(HdInst *o) {                        /* room for HD_MAXOP + 1 + 
 }
 int hd_scene(HdInst *o) {
     int i, j, n = 0, lit = HD_LOOK > 0 && playing(); HdInst *l = o + 1; memset(o, 0, sizeof *o); if (!lit) return 1;
-    for (i = 0; i < hd_n; i++) { HdOp *p = &hd_op[i]; int m = p->mode & 15; float c[4], x, y; if (m == O_FX && (p->u || p->q[0] < .6f)) { memcpy(c, p->p, 12); c[3] = p->u ? .16f : (1 - p->q[0]) * .6f; x = (p->x + p->w * (p->u ? p->mode & M_FLIP ? .15f : .85f : .5f)) * HX; y = (p->y + p->h * (p->u ? p->mode & M_FLIPY ? .15f : .85f : .5f)) * HX; goto add; } if (p->img < 0 || (m != O_RAW && m != O_BLEND && m != O_TINT) || hd_ent[p->img].kind != 1) continue;
-        memcpy(c, shine(p->img), sizeof c); if (c[3] <= 0) continue; if (p->mode & M_HUE) memcpy(c, p->q, 12); x = (p->x + p->w * .5f) * HX; y = (p->y + p->h * .5f) * HX;
+    for (i = 0; i < hd_n; i++) { HdOp *p = &hd_op[i]; int m = p->mode & 15; float c[4], x, y; if (m == O_FX && p->u >= 5 && p->u < 8) continue; if (m == O_FX && (p->u || p->q[0] < .6f)) { memcpy(c, p->p, 12); c[3] = p->u ? .16f : (1 - p->q[0]) * .6f; x = (p->x + p->w * (p->u ? p->mode & M_FLIP ? .15f : .85f : .5f)) * 4; y = (p->y + p->h * (p->u ? p->mode & M_FLIPY ? .15f : .85f : .5f)) * 4; goto add; } if (p->img < 0 || (m != O_RAW && m != O_BLEND && m != O_TINT) || hd_ent[p->img].kind != 1) continue;
+        memcpy(c, shine(p->img), sizeof c); if (c[3] <= 0) continue; if (p->mode & M_HUE) memcpy(c, p->q, 12); x = (p->x + p->w * .5f) * 4; y = (p->y + p->h * .5f) * 4;
     add:
         for (j = 0; j < n; j++) if (fabsf(l[j].x - x) + fabsf(l[j].y - y) < 100) break; if (j < n) { l[j].h = min(l[j].h + c[3] * .3f, 1.4f); continue; }     /* fires side by side are one light */
-        if (n == HD_LIGHTS) { for (j = 0, n--; j < n; j++) if (l[j].h < l[n].h) { HdInst t = l[j]; l[j] = l[n]; l[n] = t; } if (l[n].h >= c[3]) { n++; continue; } } memset(&l[n], 0, sizeof *l); l[n].x = x; l[n].y = y; l[n].w = 90 + 2.4f * HX * min(max(p->w, p->h), 90); l[n].h = c[3]; memcpy(l[n].p, c, 12); n++; }
+        if (n == HD_LIGHTS) { for (j = 0, n--; j < n; j++) if (l[j].h < l[n].h) { HdInst t = l[j]; l[j] = l[n]; l[n] = t; } if (l[n].h >= c[3]) { n++; continue; } } memset(&l[n], 0, sizeof *l); l[n].x = x; l[n].y = y; l[n].w = 90 + 2.4f * 4 * min(max(p->w, p->h), 90); l[n].h = c[3]; memcpy(l[n].p, c, 12); n++; }
     o->x = (float)n; o->y = (float)fmod(now_ms() / 1000, 600); o->u = (float)M32(0x45872c); o->v = (float)M32(0x458730); return 1 + n;
 }
 int hd_cells(u32 *c) {                                /* only the parts of the screen that need the filter */

@@ -342,14 +342,17 @@ def recompile(pe, code, outdir, parts):
             for t, x in w.items():
                 if retlive.get(t, 0) | x != retlive.get(t, 0): retlive[t] = retlive.get(t, 0) | x; ch = True
         if not ch: break
-    chunks = [[] for _ in range(parts)]; load = [0]*parts; unsup = collections.Counter()
+    hots = []; chunks = [[] for _ in range(parts)]; load = [0]*parts; unsup = collections.Counter()
     for f in sorted(funcs.values(), key=lambda f: -len(f.order)):
-        k = load.index(min(load)); load[k] += len(f.order); chunks[k].append(emit_func(f, code, em, unsup))
+        text = emit_func(f, code, em, unsup)
+        if f.entry in HOT: assert f.entry not in HOOKS; hots.append(hot(text)); continue
+        k = load.index(min(load)); load[k] += len(f.order); chunks[k].append(text)
     os.makedirs(outdir, exist_ok=True)
     def save(name, text):
         p = os.path.join(outdir, name)
         if not os.path.exists(p) or open(p).read() != text: open(p, 'w', newline='\n').write(text)
     for k, ch in enumerate(chunks): save('code%02d.c' % k, '#include "cpu.h"\n#include "funcs.h"\n' + '\n'.join(ch))
+    save('hot.c', '#include "cpu.h"\n#include "hot.h"\n#include "funcs.h"\n' + '\n'.join(hots))
     save('funcs.h', ''.join('void f_%08X(Cpu*c);\n' % f for f in funcs))
     save('table.c', '#include "cpu.h"\n#include "funcs.h"\nconst FuncEntry g_funcs[]={\n' + ''.join('{0x%xu,f_%08X},\n' % (f, f) for f in funcs) + '};\nconst int g_nfuncs=%d;\nconst u32 g_entry=0x%xu;\n' % (len(funcs), pe.entry))
     save('imports.c', '#include "cpu.h"\nconst ImportEntry g_imports[]={\n' + ''.join('{0x%xu,"%s","%s"},\n' % (s, d, n) for s, (d, n) in sorted(pe.imports.items())) + '};\nconst int g_nimports=%d;\n' % len(pe.imports))
@@ -361,6 +364,7 @@ def recompile(pe, code, outdir, parts):
 HOOKS = {0x416cec, 0x416b78, 0x4398bc, 0x428f38, 0x4435d8,    # smooth.c
          0x43d748, 0x43f730, 0x43143c, 0x43f544, 0x43cdf4, 0x43cf34, 0x43cfd0, 0x4121ac, 0x409b64, 0x409e74, 0x4362a0, 0x42d3a8, 0x4418E0, 0x4167E0, 0x416e0c, 0x425cac, 0x436120, 0x4144c8, 0x41b6e0, 0x40fdd0, 0x40fec0, 0x43850c, 0x406f94, 0x4154b0, 0x415528, 0x431864, 0x410d34}    # rts.c, ai.c, pact.c, spy.c ...
 # The same for src/hdart.c, which notes what is drawn: blitters, unpacking of sprites, start of a mission frame, briefing, credits, .PCX loading.
+HOOKS |= {0x4379a0, 0x4097e4}      # field.c, econ.c
 HOOKS |= {0x43e5e8}      # sub.c
 HOOKS |= {0x4417b0, 0x441854}      # fx.c
 HOOKS |= {0x41205c, 0x4452bf, 0x4452e9, 0x4452cd, 0x4452c6, 0x4452d4, 0x445328, 0x445321, 0x4452f0, 0x448dd0, 0x415078, 0x4485b0, 0x448633, 0x44869f, 0x448726, 0x4487b7, 0x448908, 0x448a4d, 0x448ba1, 0x4164d0, 0x4334f8, 0x433f54, 0x40c354, 0x418d14, 0x42d7b8, 0x42d6b8, 0x430810, 0x430984}
@@ -440,9 +444,33 @@ WIDE = {0x4014ac: 'ECX=(ECX-M32(0x4585e8u))/0x1au;',
         0x437fe2: 'work_set(EDX,EAX);',
         0x4395c9: 'cell_set(ESI,0x252u,cell_get(ESI,0x18u));'}
 PATCH.update(WIDE)
+# The sorted list of the way finding without walking along it, src/way.c. [ESP+0xc] is the side that searches.
+WAY = {0x40142f: 'M32(ECX+0x12u)=0x0u;way_first(M32(ESP+0xcu)&1,ECX);', 0x401482: 'way_take(M32(ESP+0xcu)&1,EAX);M32(0x45a024u)=EAX;', 0x401695: 'way_leave(M32(ESP+0xcu)&1,ECX);M16(ECX+0x4u)=AX;',
+       0x4016d0: 'way_first(M32(ESP+0xcu)&1,EDI);M32(EDI+0x16u)=ECX;', 0x40181e: 'M32(0x45a018u)=way_head(M32(ESP+0xcu)&1,EDI);', 0x401861: 'M32(0x45a020u)=way_place(M32(ESP+0xcu)&1,EDI);', 0x401867: 'FZF=1;'}
+WAY.update({0x401849: 'M16(ECX+0x8u)=(u16)way_aim(M32(ESP+0xcu)&1,ECX,AX,M32(ESP+0x68u));',     # the search follows the land
+       0x4012ba: 'EBX=M32(ESP+0x28u);g_way_ask[0]=M32(ESP+0x14u);g_way_ask[1]=EBX;g_way_ask[2]=ECX;g_way_ask[3]=M32(ESP+0x6cu);',
+       0x4012c3: 'if(EAX&&way_known(g_way_ask[0],g_way_ask[1],g_way_ask[2],g_way_ask[3]))EAX=0;{u32 r=EAX;FZF=(r==0);}',
+       0x40147a: 'FZF=(EAX==0);if(!EAX)way_fail(M32(ESP+0xcu)&1,M32(ESP+0x68u));'})     # a goal that is walled off is not searched for again and again
+PATCH.update(WAY)
 for y in range(32):                                    # a ground tile: 32 rows of eight movsd
     PATCH[0x448a62 + 10 * y] = 'movs8(c);'
     for x in range(1, 8): PATCH[0x448a62 + 10 * y + x] = ';'
+
+
+# The busiest functions of a large battle: their registers become local variables, src/hot.h
+HOT = {0x401194}
+def hot(text):
+    text = re.sub(r'PUSH\((0x\w+)\);f_0044457C\(c\);AFTER\(\1\);', r'CHOP(\1)', text)
+    def call(m):
+        n = m[1]
+        if n in ('fpush', 'fist32'): return m[0]           # only the numbers of the coprocessor
+        if n == 'idiv32': return 'IDIV(%s)' % m[2][2:]
+        return 'KEEP %s(%s);BACK ' % (n, m[2])
+    out = []
+    for l in text.split('\n'):
+        a, _, note = l.partition(' /*'); a = re.sub(r'\b(\w+)\((c(?:,[^;]*)?)\);', call, a); assert not re.search(r'\bif\([^;]*\(c[,)]', a), l
+        a = re.sub(r'\breturn;', '{KEEP return;}', a); a = re.sub(r'^(void \w+\(Cpu\*c\)\{)', r'\1HOT ', a); out.append(a + _ + note)
+    return '\n'.join(out)
 
 
 def emit_func(f, code, em, unsup):

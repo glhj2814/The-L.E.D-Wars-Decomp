@@ -9,7 +9,7 @@
 #define R(p) (0x477288 + (p) * 0x8e)
 #define MASK(p) M16(R(p) + 0x8a)
 #define COL(p) (0x49303c + 16 * (p))                  /* the uniform, uniform.c */
-enum { PEACE, PACT, SALE };                                 /* what an offer to the player is about: surrender, alliance */
+enum { PEACE, PACT, SALE, TRUCE };                                 /* what an offer to the player is about: surrender, alliance */
 static int g_units[MAXP], g_houses[MAXP], g_topu[MAXP], g_toph[MAXP], g_gift[MAXP], g_press_[MAXP][MAXP], g_broken, g_share = 1, g_open, g_offer, g_from, g_sure, g_told;
 static u32 g_deaf[MAXP]; static int g_noes[MAXP]; static u32 g_when, g_ask[MAXP], g_said; static char g_word[160];
 static const char *g_name(int p) { return army_name(p); }
@@ -48,10 +48,10 @@ static void join(int p, int with) {                   /* p leaves its old friend
 }
 static void leave(int p) { int q; for (q = 0; q < MAXP; q++) if (q != p) { game(0x42d588, p, q, 0, 0); game(0x42d588, q, p, 0, 0); } ai_new_plan(p); }
 static int g_alive;     /* the armies that still had something at the last count */
-static void surrender(int p, int to) { int a, b; if (p != me() && !allied(p, me())) warsound_defeat(); if (p != me() && band_homeless(to)) { hand_over(p, to, 0, stock(p, 0)); hand_over(p, to, 3, stock(p, 3)); g_alive &= ~(1 << p); leave(p); band_wins(p, to); halt(to); say("%s gives up. Its base and its army belong to %s now", g_name(p), g_name(to)); return; } join(p, to); a = hand_over(p, to, 0, stock(p, 0) / 2); b = hand_over(p, to, 3, stock(p, 3) / 2); g_topu[p] = g_units[p]; g_toph[p] = g_houses[p]; say("%s surrenders to %s, joins its alliance and pays %d LED and %d oil", g_name(p), g_name(to), a, b); }
+static void surrender(int p, int to) { int a, b; LOG("pact: army %d surrenders to army %d", p, to); if (p != me() && !allied(p, me())) warsound_defeat(); if (p != me() && band_homeless(to)) { hand_over(p, to, 0, stock(p, 0)); hand_over(p, to, 3, stock(p, 3)); g_alive &= ~(1 << p); leave(p); band_wins(p, to); halt(to); say("%s gives up. Its base and its army belong to %s now", g_name(p), g_name(to)); return; } join(p, to); a = hand_over(p, to, 0, stock(p, 0) / 2); b = hand_over(p, to, 3, stock(p, 3) / 2); g_topu[p] = g_units[p]; g_toph[p] = g_houses[p]; say("%s surrenders to %s, joins its alliance and pays %d LED and %d oil", g_name(p), g_name(to), a, b); }
 
 static int strongest(int not_) { int q, b = -1; for (q = 0; q < MAXP; q++) if (plays(q) && !allied(not_, q) && (b < 0 || bloc(q) > bloc(b) || (bloc(q) == bloc(b) && size(q) > size(b)))) b = q; return b; }
-static int beaten(int p, int by, int hard) { int k = war_kind(p); return (g_units[p] * 100 < g_topu[p] * (hard ? (k < 2 ? 22 : k == 2 || k == 4 ? 38 : 30) : 45) || g_houses[p] * 100 < g_toph[p] * (hard ? 40 : 60)) && size(p) * 2 < bloc(by); }
+static int beaten(int p, int by, int hard) { int k = war_kind(p); return (g_units[p] * 100 < g_topu[p] * (army_band(p) ? (hard ? 15 : 25) : army_company(p) ? (hard ? 20 : 34) : hard ? (k < 2 ? 22 : k == 2 || k == 4 ? 38 : 30) : 45) || g_houses[p] * 100 < g_toph[p] * (hard ? 40 : 60)) && size(p) * 2 < bloc(by); }
 int pact_failing(int p) { p &= 3; return pact_worn(p) < 45 || g_houses[p] * 2 < g_toph[p]; }     /* the leader fails, or the country is close to its end */
 static int rebels(int p, int by) {                    /* a beaten army that would rather go on in the hills than give up: decided once */
     int q, i; if (army_rebel(p)) return 1; if (war_even() || p == me()) return 0; if (!g_mood[p]) g_mood[p] = war_any(100) < (war_kind(p) == 1 ? 50 : army_company(p) ? 12 : 30) + min(hire_count(p) * 200 / max(g_units[p], 1), 40) ? 1 : -1;     /* the more devoted soldiers, the likelier */ if (g_mood[p] < 0) return 0;
@@ -61,7 +61,7 @@ static int rebels(int p, int by) {                    /* a beaten army that woul
 }
 static const char *refuses(int p, int from) {        /* why army p does not want this alliance, or NULL */
     int q, all = 0, s = 0, h = strongest(p); for (q = 0; q < MAXP; q++) if (plays(q)) all += size(q);
-    if (war_lesson() && from == me() && g_gift[p] > 0) return NULL; if (army_rebel(p)) return "will fight until the end. Rebels talk to nobody"; if (army_zealot(p) && army_company(from)) return "will never stand beside soldiers of fortune"; if (army_zealot(from) && army_company(p)) return "takes no part in a holy war for a nation"; if (!alone(p)) return "is loyal to its allies"; if (!foes_left(from, p)) return "is the last enemy. It can only surrender"; if ((bloc(from) + size(p)) * 100 > all * 78) return "fears that you would rule everything";
+    if (war_lesson() && from == me() && g_gift[p] > 0) return NULL; if (army_rebel(p)) return "will fight until the end. Rebels talk to nobody"; if (army_zealot(p) && army_company(from)) return "will never stand beside soldiers of fortune"; if (army_zealot(from) && army_company(p)) return "takes no part in the wars of zealots"; if (!alone(p)) return "is loyal to its allies"; if (!foes_left(from, p)) return "is the last enemy. It can only surrender"; if ((bloc(from) + size(p)) * 100 > all * 78) return "fears that you would rule everything";
     if (h >= 0 && !allied(h, from) && bloc(h) * 10 > size(p) * 11) s += 45;     /* a common, stronger enemy */
     if (size(p) * 10 < bloc(from) * 8) s += 20; s += min(g_gift[p] / 50, 60); if (from == me()) s -= 40 * g_broken; s -= min(g_press_[p][from] / 40, 40) + war_grudge(p, from) / 5; if (war_kind(p) == 0) s -= 20; if (war_kind(p) == 2 || war_kind(p) == 4) s += 15;
     if (s >= 40) return NULL; return war_grudge(p, from) > 100 ? "has not forgiven what was done to it. Gifts would help" : from == me() && g_broken ? "does not trust you after the broken treaty" : g_press_[p][from] > 800 ? "will not talk while your army stands at its base" : "sees no reason yet. Gifts would help";
@@ -83,18 +83,20 @@ void pact_new_map(int saved) {                        /* a saved game: the units
     for (p = 0; p < MAXP; p++) for (q = 0; q < MAXP; q++) if (MASK(p) >> q & 1) MASK(q) |= 1 << p;
 }
 
-static void offer(int kind, int p) { if (g_offer) return; g_offer = kind + 1; g_from = p; g_came = M32(0x4585cc); if (kind == PEACE) g_quit[p] = g_came + 2400; else g_ask[p] = g_came + 2400; LOG("pact: %s offers %s", g_name(p), kind == PEACE ? "its surrender" : kind == SALE ? "LED for a claim" : "an alliance"); }
-int pact_paused(void) { return large_on() && !war_lesson() && !M32(0x4587d4) && !M32(0x45847c) && (g_open || g_offer || war_reading()); }     /* nobody is attacked while he reads and decides */
+static void offer(int kind, int p) { if (g_offer || M32(R(me())) == 1) return;     /* the computer plays for him: nobody could answer */ g_offer = kind + 1; g_from = p; g_came = M32(0x4585cc); if (kind == PEACE) g_quit[p] = g_came + 2400; else g_ask[p] = g_came + 2400; LOG("pact: %s offers %s", g_name(p), kind == PEACE ? "its surrender" : kind == TRUCE ? "a cease-fire" : kind == SALE ? "LED for a claim" : "an alliance"); }
+int pact_paused(void) { return ui_reading() || (large_on() && !M32(0x4587d4) && !M32(0x45847c) && M32(R(me())) != 1 && (g_open || g_offer || war_reading())); }     /* nobody is attacked while he reads and decides */
+void pact_truce(int p) { offer(TRUCE, p); }     /* a diplomat proposes a cease-fire */
+static const char *talker(int p) { return army_rebel(p) || army_band(p) ? "negotiator" : army_company(p) && !army_mix(p) ? "lawyer" : "diplomat"; }
 void pact_deal(int p) { if (g_offer) { claim_answer(0); return; } offer(SALE, p); }     /* a counteroffer for land that the player claims */
 void pact_calm(int p) { g_doubt[p & 3] = 0; war_hurt(p & 3, me(), -40); }
 /* Friends of today: an alliance holds as long as it pays. A losing side, a weak friend with full stores, old wounds and the whispers of an agent loosen it; gifts hold it together */
 static int temptation(int p, int *victim) {           /* 0 loyal ... 30 */
     int q, s = 0, h = strongest(p), f = -1; for (q = 0; q < MAXP; q++) if (q != p && plays(q) && allied(p, q) && (f < 0 || size(q) < size(f))) f = q; *victim = f; if (f < 0 || h < 0) return 0;
     if (bloc(h) * 10 > bloc(p) * 13) s += war_kind(p) == 3 || war_kind(p) == 4 ? 10 : 6; if (size(f) * 10 < size(p) * 6) s += war_kind(p) == 0 || war_kind(p) == 3 || war_kind(p) == 5 ? 8 : 3; if (pact_worn(f) < 50 && pact_worn(p) > 75) s += 3;
-    if (stock(p, 0) < 1500 && stock(f, 0) > 8000) s += 4; s += war_grudge(p, f) / 25 + g_doubt[p] / 5; if (war_kind(p) == 1) s -= 3; if (army_company(p)) s += 2; s += 2 * hist(f, p); if (g_given[p][f] - g_given[f][p] > 3000) s += 3; if (allied(p, me())) s -= min(g_gift[p] / 1000, 5); s -= claim_trust(p); return min(max(s, 1), 30);
+    if (stock(p, 0) < 1500 && stock(f, 0) > 8000) s += 4; s += war_grudge(p, f) / 25 + g_doubt[p] / 5; if (war_kind(p) == 1) s -= 3; if (army_company(p)) s += 2 + (int)econ_drive(p) / 4; s += 2 * hist(f, p); if (g_given[p][f] - g_given[f][p] > 3000) s += 3; if (allied(p, me())) s -= min(g_gift[p] / 1000, 5); s -= claim_trust(p); return min(max(s, 1), 30);
 }
 static void betray(int p, int f) {
-    hist_add(p, f, 1);
+    hist_add(p, f, 1); econ_ruthless(p, 4);
     int q, all = 0, h = strongest(p), lost; for (q = 0; q < MAXP; q++) if (plays(q)) all += size(q); if (h < 0) return; lost = bloc(h) * 10 > bloc(p) * 13; for (q = 0; q < MAXP; q++) if (q != p && allied(p, q)) war_hurt(q, p, 200); g_doubt[p] = 0; g_ask[p] = M32(0x4585cc) + 3600;
     if (lost && !allied(h, me()) && (bloc(h) + size(p)) * 100 <= all * 85) { join(p, h); say("%s betrays %s and changes sides to %s", g_name(p), g_name(f), g_name(h)); }
     else { leave(p); say("%s betrays %s and turns its guns on its ally", g_name(p), g_name(f)); if (lost && allied(h, me()) && (bloc(h) + size(p)) * 100 <= all * 85) offer(PACT, p); }
@@ -106,7 +108,7 @@ static const char *g_why(int p) {
     if (temptation(p, &v) >= 11) { sprintf(b, "%s is about to change sides", g_name(p)); return b; } if (pact_worn(p) > 80 && pact_worn(me()) < 45) { sprintf(b, "%s lets you bleed alone", g_name(p)); return b; } return NULL;
 }
 static void backstab(int p) {
-    int q, m = me(), a, b, h, n = 0, i, just = g_why(p) != NULL; u32 u = 0; char t[160]; pact_rob(p, m, &a, &b); h = strongest(m); for (q = 0; q < MAXP; q++) if (q != m && allied(m, q)) war_hurt(q, m, just ? 60 : 200); leave(m); war_hurt(p, m, 300); g_ask[p] = M32(0x4585cc) + 6000; hist_add(m, p, 1); if (!just) g_broken++;
+    int q, m = me(), a, b, h, n = 0, i, just = g_why(p) != NULL; u32 u = 0; char t[160]; pact_rob(p, m, &a, &b); h = strongest(m); for (q = 0; q < MAXP; q++) if (q != m && allied(m, q)) war_hurt(q, m, just ? 60 : 200); leave(m); war_hurt(p, m, 300); g_ask[p] = M32(0x4585cc) + 6000; hist_add(m, p, 1); econ_ruthless(m, 4); if (!just) g_broken++;
     if (h >= 0) { war_hurt(h, m, -150); g_gift[h] += just ? 2000 : 1000; }     /* the enemies of a sold ally are pleased */
     for (i = 0; i < (int)M32(0x4585fc) && !u; i++) { u32 v = M32(0x4585f8) + i * 0x266; if (!(M8(v + 0x21c) & 2) && (s16)M16(v + 0x212) == m) u = v; } n = spy_turn(p, m, just ? 8 : 4);
     for (q = 0; q < MAXP; q++) halt(q); ai_turn_on(p, m); sprintf(t, "You backstab %s: %d LED, %d oil and %d of its units are yours. ", g_name(p), a, b, n); strcat(t, just ? "Few will blame you" : "Nobody will trust you now"); story_sold(); story_deed(just ? "You sold out an ally who had not kept the bargain. The others understood." : "You sold out a loyal ally. The valley has not forgotten it."); LOG("pact: backstab of army %d, %s", p, just ? "with a reason" : "without a reason"); say("%s", t); (void)u;
@@ -121,20 +123,20 @@ void pact_poison(int q, int by) {                     /* an agent of "by" whispe
 }
 void pact_envoy(int from, int to) {                   /* an agent as a diplomat: what he says counts like a gift */
     const char *no; if (!plays(to) || allied(from, to)) return; if (to == me()) { if (!army_rebel(from)) offer(PACT, from); return; } g_gift[to] += 1000; war_hurt(to, from, -40); if (!army_rebel(to) && beaten(to, from, 0)) { if (!rebels(to, from)) surrender(to, from); return; }
-    if ((no = refuses(to, from)) == NULL) { join(to, from); say("%s signs a treaty with %s", g_name(to), g_name(from)); } else if (from == me()) say("%s hears your envoy, but it %s", g_name(to), no);
+    if ((no = refuses(to, from)) == NULL) { join(to, from); say("%s signs a treaty with %s", g_name(to), g_name(from)); } else if (from == me()) { sprintf(g_word, "%s hears your %s, but it %s", g_name(to), talker(from), no); notice(g_word); };
 }
 int pact_lesson(int what, int p) { return what ? g_gift[p & 3] > 0 : g_open; }
 static void talks(u32 tick) {                         /* every ten seconds: what the computer's armies want */
-    int p, q, h; if (war_lesson()) return; if (g_offer && tick - g_came > 1200) { if (g_offer == SALE + 1) claim_answer(0); g_offer = 0; say("The envoy of %s has left", g_name(g_from)); } if (loyalty(tick)) return; for (p = 0; p < MAXP; p++) { int by = -1; if (p == me() || !plays(p) || !foes_left(p, -1)) continue;
+    int p, q, h; if (war_lesson()) return; if (g_offer && tick - g_came > 1200) { if (g_offer == SALE + 1) claim_answer(0); g_offer = 0; sprintf(g_word, "The %s of %s has left", talker(g_from), g_name(g_from)); notice(g_word); } if (loyalty(tick)) return; for (p = 0; p < MAXP; p++) { int by = -1; if (p == me() || !plays(p) || !foes_left(p, -1)) continue;
         for (q = 0; q < MAXP; q++) if (plays(q) && !allied(p, q) && (by < 0 || g_press_[p][q] > g_press_[p][by])) by = q; if (by >= 0 && !g_press_[p][by]) by = strongest(p);
         if (army_rebel(p)) continue; if (by >= 0 && tick > 1200 && tick > g_quit[p] && beaten(p, by, 1) && !(g_offer && allied(by, me()))) { if (rebels(p, by)) return; if (by == me() || allied(by, me())) offer(PEACE, p); else { g_quit[p] = tick + 2400; surrender(p, by); } return; }
         if (tick < 3600 || !alone(p) || tick < g_ask[p] || (h = strongest(p)) < 0 || bloc(h) * 10 < size(p) * 11) continue;     /* balance of power: together against the strongest */
         for (q = 0; q < MAXP; q++) if (q != p && plays(q) && !allied(q, h) && alone(q) && tick >= g_ask[q] && war_grudge(p, q) < 100 && war_grudge(q, p) < 100 && !(q == me() && (g_offer || tick < g_deaf[p])) && (q == me() ? !refuses(p, q) : !refuses(q, p))) { g_ask[p] = tick + 2400; if (q == me()) offer(PACT, p); else { join(p, q); say("%s and %s form an alliance against %s", g_name(p), g_name(q), g_name(h)); } return; } }
 }
 static void aid(void) {                               /* twice a minute: who runs short gets help from the richest member, who keeps a reserve */
-    int p, q, r, k; for (k = 0; k < 2; k++) for (r = k ? 3 : 0, p = 0; p < MAXP; p++) { int rich = -1; if (!plays(p) || stock(p, r) >= 500 || (p == me() && !g_share)) continue;
+    int p, q, r, k, gift; for (k = 0; k < 2; k++) for (r = k ? 3 : 0, p = 0; p < MAXP; p++) { int rich = -1; if (!plays(p) || stock(p, r) >= (econ_model(p) == 2 ? 1500 : 500) || (p == me() && !g_share)) continue;
         for (q = 0; q < MAXP; q++) if (q != p && plays(q) && allied(p, q) && (q != me() || g_share) && stock(q, r) > 5000 && (rich < 0 || stock(q, r) > stock(rich, r))) rich = q;
-        if (rich >= 0) { g_given[rich][p] += hand_over(rich, p, r, 500); LOG("pact: %s sends %s 500 %s", g_name(rich), g_name(p), k ? "oil" : "LED"); if (p == me() || rich == me()) { char b[120]; sprintf(b, "%s sends %s 500 %s", g_name(rich), g_name(p), k ? "oil" : "LED"); notice(b); } } }
+        if (rich >= 0) { g_given[rich][p] += hand_over(rich, p, r, gift = econ_model(rich) == 2 ? 1000 : 500); LOG("pact: %s sends %s %d %s", g_name(rich), g_name(p), gift, k ? "oil" : "LED"); if (p == me() || rich == me()) { char b[120]; sprintf(b, "%s sends %s %d %s", g_name(rich), g_name(p), gift, k ? "oil" : "LED"); notice(b); } } }
 }
 static void sight(u32 tick) {                         /* members show each other the land */
     u32 i; int p; for (i = tick % 20; i < M32(0x4585fc); i += 20) { u32 u = M32(0x4585f8) + i * 0x266; p = (s16)M16(u + 0x212); if (p != me() && p >= 0 && p < MAXP && !(M8(u + 0x21c) & 2) && !M16(M32(u + 0x1c) + 0x10) && allied(me(), p)) game(0x4379a0, u, 0, 0, 0); }
@@ -155,14 +157,20 @@ void pact_do(int what, int p) {                       /* the buttons: 1 alliance
     case 14: if (!allied(m, p)) break; if (g_sure != what * 8 + p) { g_sure = what * 8 + p; sprintf(g_word, "%s. Click again to take stores and units.", g_why(p) ? g_why(p) : "It kept the bargain, so nobody will trust you afterwards"); g_said = M32(0x4585cc); break; } g_sure = 0; backstab(p); break;
     case 15: rank_do(1); break;
     case 7: g_share = !g_share; break;
-    case 8: if (!g_offer) break; n = g_offer - 1; g_offer = 0; if (!plays(g_from)) break; if (n == SALE) claim_answer(1); else if (n == PEACE) surrender(g_from, m); else { join(g_from, m); say("%s joins your alliance", g_name(g_from)); } break;
+    case 8: if (!g_offer) break; n = g_offer - 1; g_offer = 0; if (!plays(g_from)) break; if (n == SALE) claim_answer(1); else if (n == TRUCE) dipl_agree(g_from, m); else if (n == PEACE) surrender(g_from, m); else { join(g_from, m); say("%s joins your alliance", g_name(g_from)); } break;
     case 31: hire_do(10, 0); break;
+    case 45: econ_toggle(); g_word[0] = 0; break;
+    case 46: ai_help(); say(ai_helps() ? "Troops with nothing to do now help their comrades nearby, choose the best target and go for repairs" : "Your troops only do what you tell them"); break;
     case 32: hire_do(11, p); break;
     case 33: if (getenv("LEDWARS_SCRIPT")) faith_test(m, p); break;
     case 26: case 27: case 28: case 29: case 30: intel_do(what - 25, p); break;
     case 41: tower_do(p); break;
     case 42: lead_test(p); break;
     case 43: lead_do(p); break;
+    case 47: if (!g_open) { pact_toggle(); } duty_do(p, 0); break;     /* 1 orders and bounties, 2 what they fight for */
+    case 48: duty_do(p, 0); break;
+    case 50: if (getenv("LEDWARS_SCRIPT")) duty_choose(); break;
+    case 49: duty_do(20, p); break;
     case 40: if (p > 1 && getenv("LEDWARS_SCRIPT")) goal_test(p); else goal_toggle(); break;
     case 39: if (getenv("LEDWARS_SCRIPT")) { hire_minute(m, p); LOG("hire: test payday, paid %d, %d units left", p, pact_size(m)); } break;
     case 38: if (getenv("LEDWARS_SCRIPT")) assassin_test(p); break;
@@ -185,26 +193,26 @@ void pact_do(int what, int p) {                       /* the buttons: 1 alliance
 }
 int pact_shaky(int p) { int v; return temptation(p & 3, &v) >= 11; } int pact_sharing(void) { return g_share; }
 int pact_treason(int p) { int q, n = p == me() ? g_broken : 0; for (q = 0; q < MAXP; q++) if (q != p && M16(R(q) + 0x8c)) n += hist(p, q); return n; }     /* broken treaties and betrayals */
-void pact_toggle(void) { if (goal_page()) goal_toggle(); if (intel_page()) intel_do(1, 0); if (hire_page()) hire_do(7, 0); if (plan_page()) plan_do(1, 0); g_open = !g_open; g_sure = 0; }
+void pact_toggle(void) { if (duty_page()) duty_do(3, 0); if (econ_page()) econ_toggle(); if (goal_page()) goal_toggle(); if (intel_page()) intel_do(1, 0); if (hire_page()) hire_do(7, 0); if (plan_page()) plan_do(1, 0); g_open = !g_open; g_sure = 0; }
 
 static int g_click; static int button(int x, int *at, int y, const char *s, int what, int p) { int w = ui_width(s) + 20, over = ui_button(x + *at, y, w, s); if (over && g_click) pact_do(what, p); *at += w + 8; return over; }
 static void screen(void) {
-    static int was, began; int held = M32(0x48823c) & 1, w = 520, x = (g_w - w) / 2, y = 64, h, p, over, at, who, rows = 0; char b[200]; for (p = 0; p < MAXP; p++) rows += p != me() && M16(R(p) + 0x8c); h = g_offer ? 150 : goal_page() ? goal_height() : intel_page() ? intel_height() : hire_page() ? hire_height() : plan_page() ? plan_height() : 168 + rows * 54 + (lead_button() ? 24 : 0);
+    static int was, began; int held = M32(0x48823c) & 1, w = 520, x = (g_w - w) / 2, y = 64, h, p, over, at, who, rows = 0; char b[200]; for (p = 0; p < MAXP; p++) rows += p != me() && M16(R(p) + 0x8c); h = g_offer ? 150 : duty_page() ? duty_height() : econ_page() ? econ_height() : goal_page() ? goal_height() : intel_page() ? intel_height() : hire_page() ? hire_height() : plan_page() ? plan_height() : 192 + rows * 54 + 24;
     if (!g_open && !g_offer) { was = held; return; } y = ui_page(h, war_lesson() ? 64 : GH); over = ui_begin(x, y, w, h); if (!was) began = held ? over : 1; was = held; g_click = M32(0x48822c) == 1 && over && began;
-    if (g_offer) { int kind = g_offer - 1; ui_text(x + 28, y + 16, 1, "An envoy of "); ui_text(x + 28 + ui_width("An envoy of "), y + 16, 1, g_name(g_from));
-        if (kind == SALE) claim_terms(b); ui_flow(x + 28, y + 38, w - 56, kind == SALE ? b : kind == PEACE ? "We lay down our arms. Our terms: we join your alliance, wear its uniform and give you half of our LED and oil. In return you spare us." : "One power is growing too strong for either of us. Join us against it. We share sight and resources and wear one uniform.");
+    if (g_offer) { int kind = g_offer - 1; char d[80]; sprintf(d, "A %s of %s", talker(g_from), g_name(g_from)); ui_text(x + 28, y + 16, 1, d);
+        if (kind == SALE) claim_terms(b); ui_flow(x + 28, y + 38, w - 56, kind == SALE ? b : kind == TRUCE ? "We propose a cease-fire of two minutes. Nobody shoots, both sides count their dead, and who attacks first has broken his word before everybody." : kind == PEACE ? "We lay down our arms. Our terms: we join your alliance, wear its uniform and give you half of our LED and oil. In return you spare us." : "One power is growing too strong for either of us. Join us against it. We share sight and resources and wear one uniform.");
         at = 0; button(x + 28, &at, y + h - 40, "Accept", 8, 0); button(x + 28, &at, y + h - 40, "Refuse", 9, 0);
-    } else if (goal_page()) goal_draw(x, y, w, g_click); else if (intel_page()) intel_draw(x, y, w, h, g_click); else if (hire_page()) hire_draw(x, y, w, g_click); else if (plan_page()) plan_draw(x, y, w, g_click); else {
+    } else if (duty_page()) duty_draw(x, y, w, g_click); else if (econ_page()) econ_draw(x, y, w, g_click); else if (goal_page()) goal_draw(x, y, w, g_click); else if (intel_page()) intel_draw(x, y, w, h, g_click); else if (hire_page()) hire_draw(x, y, w, g_click); else if (plan_page()) plan_draw(x, y, w, g_click); else {
         ui_text(x + 28, y + 16, 1, "Alliances"); { int z = hire_zealots(me()); if (z) sprintf(b, "You: %d units, %d very loyal, %d zealot%s, ", g_units[me()], hire_count(me()), z, z > 1 ? "s" : ""), faith_lost(me()) ? (void)strcat(b, "no faith") : (void)sprintf(b + strlen(b), "faith %d", faith(me())); else sprintf(b, "You: %d units, %d very loyal, %d buildings%s", g_units[me()], hire_count(me()), g_houses[me()], spy_spirit(me())); } ui_text(x + w - 28 - ui_width(b), y + 16, 3, b);
         for (rows = p = 0; p < MAXP; p++) { int Y = y + 40 + rows * 54; if (p == me() || !M16(R(p) + 0x8c)) continue; rows++; ui_colours(x + 28, Y, COL(p)); ui_text(x + 60, Y, 3, g_name(p));
             sprintf(b, "%s: %d units, %d buildings%s", !plays(p) ? "Destroyed" : allied(me(), p) ? (temptation(p, &who) < 5 ? "Loyal ally" : temptation(p, &who) < 11 ? "Uneasy ally" : "Shaky ally") : army_rebel(p) ? "Rebels" : alone(p) ? "At war" : "At war, allied", g_units[p], g_houses[p], spy_spirit(p)); if (plays(p) && !intel_knows(p)) { char *e = strstr(b, ": "); if (e) strcpy(e, ", strength unknown"); } if (ui_width(b) + ui_width(g_name(p)) + 100 > w && strrchr(b, ',')) *strrchr(b, ',') = 0;     /* a long name */ ui_text(x + w - 28 - ui_width(b), Y, allied(me(), p) && plays(p) ? 2 : 4, b); if (!plays(p)) continue; at = 0;
             if (allied(me(), p)) { button(x + 60, &at, Y + 20, "Send 1000 LED", 2, p); button(x + 60, &at, Y + 20, "Send 1000 oil", 6, p); button(x + 60, &at, Y + 20, "Leave", 5, p); button(x + 60, &at, Y + 20, "Backstab", 14, p); }
             else { if (spy_hired(p) && intel_knows(p)) button(x + 60, &at, Y + 20, "Outbid", 12, p); button(x + 60, &at, Y + 20, "Ally", 1, p); button(x + 60, &at, Y + 20, "Gift", 2, p); button(x + 60, &at, Y + 20, "Demand surrender", 3, p); button(x + 60, &at, Y + 20, "Surrender", 4, p); } }
-        if (g_word[0]) ui_flow(x + 28, y + 40 + rows * 54, w - 56, g_word); { const char *s = lead_button(); if (s) { at = 0; button(x + 28, &at, y + h - 112, s, 43, 1); } } at = 0; button(x + 28, &at, y + h - 40, "Spy reports", 26, 0); button(x + 28, &at, y + h - 40, "Send agent", 24, 0); button(x + 28, &at, y + h - 40, "Goals", 40, 1); if (plan_allies()) button(x + 28, &at, y + h - 40, "Plan with allies", 36, 1); { int led, n = rank_waiting(me(), &led); at = 0; button(x + 28, &at, y + h - 88, hire_level(), 31, 0); if (army_share(me()) && !combat_paid(me())) { sprintf(b, "Combat pay: %d LED", combat_price(me())); button(x + 28, &at, y + h - 88, b, 34, 0); } if (n) { sprintf(b, "Promote %d: %d LED", n, led); button(x + 28, &at, y + h - 88, b, 15, 0); } } if (at = 0, button(x + 28, &at, y + h - 64, "Hire agent: 1200 LED", 10, 0), army_zealot(me()) ? (void)0 : (void)button(x + 28, &at, y + h - 64, "Mercenaries: hire and pay", 21, 0), ui_button(x + w - 28 - ui_width("Close") - 20, y + h - 40, ui_width("Close") + 20, "Close") && g_click) g_open = 0;
+        if (g_word[0]) ui_flow(x + 28, y + 40 + rows * 54, w - 56, g_word); { const char *s = lead_button(); at = 0; if (s) button(x + 28, &at, y + h - 136, s, 43, 1); button(x + 28, &at, y + h - 136, "Army orders", 47, 1); button(x + 28, &at, y + h - 136, "Beliefs", 47, 2); } at = 0; button(x + 28, &at, y + h - 112, "Economy", 45, 0); button(x + 28, &at, y + h - 112, ai_helps() ? "Idle troops: Help each other" : "Idle troops: Wait for orders", 46, 0); at = 0; button(x + 28, &at, y + h - 40, "Spy reports", 26, 0); button(x + 28, &at, y + h - 40, "Send agent", 24, 0); button(x + 28, &at, y + h - 40, "Goals", 40, 1); if (plan_allies()) button(x + 28, &at, y + h - 40, "Plan with allies", 36, 1); { int led, n = rank_waiting(me(), &led); at = 0; button(x + 28, &at, y + h - 88, hire_level(), 31, 0); if (army_share(me()) && !combat_paid(me())) { sprintf(b, "Combat pay: %d LED", combat_price(me())); button(x + 28, &at, y + h - 88, b, 34, 0); } if (n) { sprintf(b, "Promote %d: %d LED", n, led); button(x + 28, &at, y + h - 88, b, 15, 0); } } if (at = 0, button(x + 28, &at, y + h - 64, "Hire agent: 1200 LED", 10, 0), army_zealot(me()) ? (void)0 : (void)button(x + 28, &at, y + h - 64, "Mercenaries: hire and pay", 21, 0), ui_button(x + w - 28 - ui_width("Close") - 20, y + h - 40, ui_width("Close") + 20, "Close") && g_click) g_open = 0;
     }
     ui_end(); if (M32(0x48822c) && over) M32(0x48822c) = 0;
 }
 void pact_frame(void) {
     u32 tick = M32(0x4585cc); if (g_when != tick + 1) { int first = !g_when; g_when = tick + 1; if (first || tick % 20 == 0) { count(); if (first) { int p, q; for (p = 0; p < MAXP; p++) for (q = p + 1; q < MAXP; q++) if (war_pals(p) >> q & 1 && plays(p) && plays(q) && alone(p) && alone(q)) { join(p, q); LOG("pact: army %d and army %d are allies from the first day", p, q); } if (!war_even()) for (p = 0; p < MAXP; p++) for (q = 0; q < MAXP; q++) if (p != q && plays(p) && plays(q) && hist(p, q)) { war_hurt(q, p, 50 * hist(p, q)); LOG("pact: army %d remembers what army %d did", q, p); if (p == me()) say("%s has not forgotten that you betrayed it", g_name(q)); } count(); } if (!foes_left(me(), -1) && g_offer) { claim_answer(0); g_offer = 0; } ai_guard(me()); } sight(tick); if (tick % 200 == 100) talks(tick); if (tick % 600 == 50) aid(); if (tick - g_said > 400) g_word[0] = 0; plan_frame(); spy_frame(); intel_frame(); hire_frame(); rnd_frame(); rank_frame(); }
-    if (!war_frame()) { rank_marks(); claim_draw(); plan_mark(); if (!g_open && !g_offer) { if (!sub_draw()) { fort_panel(); rank_panel(); spy_panel(); rnd_panel(); lead_panel(); } } screen(); }
+    if (g_offer && getenv("LEDWARS_REFUSE")) pact_do(9, g_from); if (!war_frame()) { rank_marks(); claim_draw(); plan_mark(); war_lesson_again(); if (!g_open && !g_offer) { if (!sub_draw()) { fort_panel(); rank_panel(); spy_panel(); rnd_panel(); lead_panel(); duty_strip(); } } screen(); }
 }

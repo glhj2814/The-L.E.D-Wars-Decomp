@@ -26,7 +26,7 @@ static const char *const g_state[CLOTHS] = {"Harbour State Combine", "Crown Esta
     "The queen is the largest shareholder. Her guards wear the crest of the house and are paid by the day.",
     "The miners own the mine, and the mine owns the ministry. Strikes are treason, and dividends a duty.",
     "It lent seed to the farm states until they were its own. The parliament meets in the counting house.",
-    "A company was hired to guard a border and never left. Now it collects the taxes as well.",
+    "A company was hired to guard a border and never left. Now it collects the tolls as well.",
     "Prophets and accountants rule it together. Nobody can tell their sermons apart.",
     "Once the treasury of a kingdom. The king could not pay, so the treasury kept the kingdom.",
     "A strip of docks sold for ninety-nine years. Its police, courts and army are listed on the exchange.",
@@ -59,6 +59,7 @@ static const char *const g_bands[CLOTHS] = {"Broken Lances", "Coin Jackals", "De
     "Veterans without a home. Few of them, and each is worth two of anybody else. They look for a base to take.",
     "An elite band that has fought for everybody and trusts nobody. It has no land, and has come to take some.",
     "A handful of legends. Armies have given up when they heard the name. All that they lack is a place to stay."};
+static const char *const g_guild[CLOTHS] = {"The Quiet Hand", "House of Masks", "Veiled Knives", "The Last Whisper", "Needle and Thread", "Night Auditors", "The Ninth Seal", "The Closed Eye", "Silent Ledger", "Glass Daggers"};
 static const char *const g_devout[CLOTHS] = {"Oath of the Tide", "Eternal Flame", "Sacred Homeland", "The Harvest Vow", "Keepers of the Sword", "The Risen Banner", "The First Dawn", "The Torchbearers", "The Long Vigil", "The Winter Oath"};
 const char *army_lore(int p) {
     if (army_rebel(p)) return p == (int)M32(0x4585b4) ? "Until yesterday you served them. Now you know why nobody should. The people are watching." : "They served another flag until yesterday. Now they have a leader and a cause of their own.";
@@ -66,6 +67,7 @@ const char *army_lore(int p) {
     if (army_zealot(p) && p != (int)M32(0x4585b4) && army_band((int)M32(0x4585b4)) && !army_zealot((int)M32(0x4585b4))) return "Blind, devoted fools. They kneel before LED fields that could make a company immortal.";
     if (army_zealot(p) && p != (int)M32(0x4585b4)) return "To them LED is the blessing of their land. Whoever sells it, or fights for pay, is damned.";
     if (army_zealot(p)) return "Your country is your faith, and LED its blessing. You will restore the empire it once was.";
+    if (army_guild(p)) return p == (int)M32(0x4585b4) ? "Every name has its price, and nobody collects it better than you. Your people cost a fortune, every minute." : "The guild of the assassins. Few of them, dear beyond measure, and deadlier with every kill.";
     if (army_band(p) && army_zealot((int)M32(0x4585b4))) return "They sell their flag to the highest bidder, and the blessing of the land by the crate.";
     if (army_band(p)) return p == (int)M32(0x4585b4) ? "Always for the highest bidder. LED is your claim to a corporation that never dies." : g_band_lore[army_band(p) - 1];
     if (p == (int)M32(0x4585b4)) return army_company(p) ? "Your piece of LED U.S. The nine others want it, and John Faber Jr. is still missing." : "Your people live from their LED fields. The companies offered money, then threats. Now they send tanks.";
@@ -74,12 +76,12 @@ const char *army_lore(int p) {
 int army_rebel(int p) { return !strncmp((char *)MEM(0x4772e0 + (p & 3) * 0x8e), "Rebel", 5); }
 static int left(int p) { switch (M8(0x4772e0 + (p & 3) * 0x8e + 5)) { case 'C': return 1; case 'B': return 2; case 'Z': return 3; default: return 0; } }     /* what these rebels left; "Rebels" in saved games of before: a country */
 int uniform_cloth(int p) { return g_wears[p & 3]; }
-int army_kind(int p) { return army_rebel(p) ? 4 + left(p) : army_mix(p) ? 8 : army_zealot(p) ? 3 : army_band(p) ? 2 : army_company(p) ? 1 : 0; }     /* the sheets of src/emblems.h */
+int army_kind(int p) { return army_rebel(p) ? 4 + left(p) : army_mix(p) ? 8 : army_zealot(p) ? 3 : army_guild(p) ? 9 : army_band(p) ? 2 : army_company(p) ? 1 : 0; }     /* the sheets of src/emblems.h */
 int army_mix(int p) { const char *s = (const char *)MEM(0x4772e0 + (p & 3) * 0x8e); return p >= 0 && p < 4 && !strncmp(s, "Mixed", 5) && s[5] > '0' && s[5] <= '9' ? (s[5] - '0') * 10 : 0; }     /* per cent */
 int army_share(int p) { int m = army_mix(p); return m ? m : army_company(p) ? 100 : 0; }     /* how much of him is a company */
 int army_company(int p) { return army_mix(p) >= 50 || !strcmp((char *)MEM(0x4772e0 + (p & 3) * 0x8e), "Company") || (army_band(p) && !army_zealot(p)); }     /* a band is paid as well */
-void army_type(int p, int company) { char was[32]; if (company >= 20) { sprintf((char *)MEM(0x4772e0 + (p & 3) * 0x8e), "Mixed%d", min(company / 10, 9)); return; } strcpy((char *)MEM(0x4772e0 + (p & 3) * 0x8e), company > 2 ? company == 6 ? "Zeal0" : company == 3 ? "Band1" : company == 4 ? "Band2" : "Band3" : company == 2 ? army_rebel(p) ? strcpy(was, (char *)MEM(0x4772e0 + (p & 3) * 0x8e)) : army_zealot(p) ? "RebelZ" : army_band(p) ? "RebelB" : army_company(p) ? "RebelC" : "Rebels" : company ? "Company" : "Country"); }     /* 2: rebels, 3 to 5: a band */
-const char *army_name(int p) { return p != (int)M32(0x4585b4) && army_rebel(p) ? g_rebels[left(p)][g_wears[p & 3]] : p == (int)M32(0x4585b4) ? army_rebel(p) ? "Your rebels" : army_mix(p) ? "Your state firm" : army_zealot(p) ? "Your faithful" : army_band(p) ? "Your band" : army_company(p) ? "Your company" : "Your country" : (army_mix(p) ? g_state : army_zealot(p) ? g_devout : army_band(p) ? g_bands : army_company(p) ? g_firm : g_land_)[g_wears[p & 3]]; }
+void army_type(int p, int company) { char was[32]; if (company >= 20) { sprintf((char *)MEM(0x4772e0 + (p & 3) * 0x8e), "Mixed%d", min(company / 10, 9)); return; } strcpy((char *)MEM(0x4772e0 + (p & 3) * 0x8e), company > 2 ? company == 6 ? "Zeal0" : company == 7 ? "Band4" : company == 3 ? "Band1" : company == 4 ? "Band2" : "Band3" : company == 2 ? army_rebel(p) ? strcpy(was, (char *)MEM(0x4772e0 + (p & 3) * 0x8e)) : army_zealot(p) ? "RebelZ" : army_band(p) ? "RebelB" : army_company(p) ? "RebelC" : "Rebels" : company ? "Company" : "Country"); }     /* 2: rebels, 3 to 5: a band */
+const char *army_name(int p) { return p != (int)M32(0x4585b4) && army_rebel(p) ? g_rebels[left(p)][g_wears[p & 3]] : p == (int)M32(0x4585b4) ? army_rebel(p) ? "Your rebels" : army_mix(p) ? "Your state firm" : army_zealot(p) ? "Your faithful" : army_guild(p) ? "Your guild" : army_band(p) ? "Your band" : army_company(p) ? "Your company" : "Your country" : (army_mix(p) ? g_state : army_zealot(p) ? g_devout : army_guild(p) ? g_guild : army_band(p) ? g_bands : army_company(p) ? g_firm : g_land_)[g_wears[p & 3]]; }
 void uniform_frame(void) {
     int p, i, me = (int)M32(0x4585b4), own = g_set[S_UNITCOL], net = M32(0x4587d4) != 0; if (!playing()) return;
     if (!own) own = large_on() ? TEAL : -1; else own--; if (net) own = -1;     /* in a network game everyone keeps the colours that all can talk about */

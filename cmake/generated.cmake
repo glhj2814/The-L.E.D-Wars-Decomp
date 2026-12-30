@@ -1,4 +1,4 @@
-set(GEN_SOURCES "${GEN}/imports.c" "${GEN}/table.c")
+set(GEN_SOURCES "${GEN}/imports.c" "${GEN}/table.c" "${GEN}/hot.c")
 math(EXPR last "${PARTS} - 1")
 foreach(i RANGE ${last})
   if(i LESS 10)

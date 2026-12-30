@@ -35,9 +35,9 @@ code, text = run('--game', str(game), '--dry-run')
 check('another LED.exe is refused', code == 1 and 'different version' in text, text)
 bg.SHA256 = hashlib.sha256(b'not the game').hexdigest()
 
-for name in ('d3d12', 'd3d11;d3d12;opengl'):
+for name in ('d3d12', 'vulkan', 'd3d11;d3d12;vulkan;opengl'):
     check('renderer %s is accepted' % name, bg.renderers(name) == name)
-try: bg.renderers('vulkan'); refused = False
+try: bg.renderers('metal'); refused = False
 except Exception: refused = True
 check('another renderer is refused', refused)
 

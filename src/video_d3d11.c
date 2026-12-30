@@ -64,7 +64,7 @@ static void pass(ID3D11RenderTargetView *to, ID3D11PixelShader *ps, ID3D11Shader
 }
 static ID3D11ShaderResourceView *g_art;              /* the HD art picture in the window, if the last one was */
 static ID3D11ShaderResourceView *picture(const u8 *px, const u32 *pal, int again) {     /* the finished frame in full colour, enlarged when HD is on */
-    int hd = g_set[S_FILTER] >= 3; float k[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)g_set[S_FILTER], (float)g_w, GH};
+    int hd = g_set[S_FILTER] >= 3; float k[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)g_set[S_FILTER], (float)g_w, GH, (float)HX};
     ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)tex, 0, NULL, px, g_w, 0); ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)ptex, 0, NULL, pal, 1024, 0); ID3D11DeviceContext_UpdateSubresource(ctx, (ID3D11Resource *)cb, 0, NULL, k, 0, 0);
     ID3D11DeviceContext_IASetPrimitiveTopology(ctx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST); ID3D11DeviceContext_VSSetShader(ctx, vs, NULL, 0); ID3D11DeviceContext_PSSetConstantBuffers(ctx, 0, 1, &cb); ID3D11DeviceContext_PSSetShaderResources(ctx, 0, 2, isrv);
     if (again && g_set[S_FILTER] == 4 && g_art) return g_art;     /* a script may run in the middle of the next frame, whose notes are no longer those of this picture */

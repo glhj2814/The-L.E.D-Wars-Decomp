@@ -1,4 +1,4 @@
-"""Makes HD versions (4x) of the game's Smacker films on the player's PC: films/NAME.hdv (see docs/hdfilm_format.md).
+"""Makes HD versions of the game's Smacker films on the player's PC: films/NAME.hdv (see docs/hdfilm_format.md).
 The films are decoded by the remaster's own src/smk.c, built as a small DLL."""
 import argparse, ctypes as C, io, os, shutil, struct, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -54,15 +54,32 @@ def fnv1a(data):
     return h
 
 @torch.inference_mode()
-def enlarge(net, frames, batch):
+def finer(net, y, scale, tile=320, pad=16):
+    """The model once more on its own 4x picture (3xHxW), then down to scale times the original."""
+    H, W = y.shape[1:]; k = scale / 4; out = torch.empty((3, round(H * k), round(W * k)), device=y.device); x = F.pad(y[None], (pad,) * 4, 'replicate')
+    for a in range(0, H, tile):
+        for b in range(0, W, tile):
+            h, w = min(tile, H - a), min(tile, W - b); p = x[:, :, a:a + h + 2 * pad, b:b + w + 2 * pad]
+            p = net.net(p.half() if net.dev == 'cuda' else p).float()[:, :, pad * 4:-pad * 4, pad * 4:-pad * 4]
+            out[:, round(a * k):round((a + h) * k), round(b * k):round((b + w) * k)] = F.interpolate(p, size=(round((a + h) * k) - round(a * k), round((b + w) * k) - round(b * k)), mode='area')[0].clamp(0, 1)
+    return out
+
+@torch.inference_mode()
+def enlarge(net, frames, batch, scale, twice):
     """Yields (model picture, plain bicubic picture) per frame as 3xHxW tensors, 0..1."""
-    dev, h, w = net.dev, frames.shape[1], frames.shape[2]
+    dev, h, w = net.dev, frames.shape[1], frames.shape[2]; seen = {}
     for a in range(0, len(frames), batch):
         t = torch.from_numpy(frames[a:a + batch]).to(dev).permute(0, 3, 1, 2).float() / 255
         p = F.pad(t, (PAD,) * 4, 'reflect' if min(h, w) > PAD else 'replicate')
         y = net.net(p.half() if dev == 'cuda' else p).float()[:, :, PAD * 4:-PAD * 4, PAD * 4:-PAD * 4].clamp(0, 1)
-        c = F.interpolate(p, scale_factor=4, mode='bicubic', align_corners=False)[:, :, PAD * 4:-PAD * 4, PAD * 4:-PAD * 4].clamp(0, 1)
-        yield from zip(y, c)
+        c = F.interpolate(p, scale_factor=scale, mode='bicubic', align_corners=False)[:, :, PAD * scale:-PAD * scale, PAD * scale:-PAD * scale].clamp(0, 1)
+        if scale != 4 and not twice: y = F.interpolate(y, size=c.shape[2:], mode='bicubic', align_corners=False).clamp(0, 1)
+        for i, (o, plain) in enumerate(zip(y, c)):
+            if scale != 4 and twice:             # a frame that is the same as one before is not worked out again
+                k = frames[a + i].tobytes()
+                if k not in seen: seen[k] = (finer(net, o, scale) * 255 + .5).to(torch.uint8).cpu()
+                o = seen[k].to(dev).float() / 255
+            yield o, plain
 
 NEAR, FAR = 32 / 255, (20 / 255, 32 / 255)
 
@@ -72,24 +89,24 @@ def redraw_mask(src, src_prev, old, new):
     d = (src - src_prev).abs().amax(0)
     if (d > 40 / 255).float().mean().item() > .5: return None
     m = torch.maximum((d > 0).float()[None, None], F.max_pool2d((d > NEAR).float()[None, None], 3, 1, 1))
-    m = F.interpolate(m, scale_factor=4)
+    m = F.interpolate(m, size=new.shape[1:])
     m = torch.maximum(m, F.avg_pool2d(F.pad(m, (2,) * 4, 'replicate'), 5, 1))        # soft edge
     stale = ((new - old).abs().amax(0) - FAR[0]) / (FAR[1] - FAR[0])
     return torch.maximum(m[0], stale.clamp(0, 1))
 
-def match_edges(o, src, band=16):
+def match_edges(o, src, band=4):
     """Films that sit inside a larger picture: pull the colours near the border back to the original's, so no seam shows."""
-    err = src - F.avg_pool2d(o[None], 4)[0]
+    s = o.shape[1] // src.shape[1]; err = src - F.avg_pool2d(o[None], s)[0]
     h, w = o.shape[1:]; y = torch.arange(h, device=o.device); x = torch.arange(w, device=o.device)
     d = torch.minimum(torch.minimum(y, h - 1 - y)[:, None], torch.minimum(x, w - 1 - x)[None, :])
-    return (o + F.interpolate(err[None], scale_factor=4, mode='bilinear', align_corners=False)[0] * (1 - d / band).clamp(0, 1)).clamp(0, 1)
+    return (o + F.interpolate(err[None], scale_factor=s, mode='bilinear', align_corners=False)[0] * (1 - d / (band * s)).clamp(0, 1)).clamp(0, 1)
 
 @torch.inference_mode()
-def process(net, frames, mix=1.0, steady=True, batch=8, edges=False):
+def process(net, frames, mix=1.0, steady=True, batch=8, edges=False, scale=4, twice=False):
     """Yields HD frames (HxWx3 uint8). mix: share of the model picture, the rest is bicubic. steady: keep the previous HD
     pixels where the film stands still."""
     prev = src_prev = None
-    for n, (y, c) in enumerate(enlarge(net, frames, batch)):
+    for n, (y, c) in enumerate(enlarge(net, frames, batch, scale, twice)):
         o = y * mix + c * (1 - mix)
         src = torch.from_numpy(frames[n]).to(net.dev).permute(2, 0, 1).float() / 255
         if edges: o = match_edges(o, src)
@@ -103,7 +120,7 @@ def process(net, frames, mix=1.0, steady=True, batch=8, edges=False):
 def jpeg(pic):
     b = io.BytesIO(); Image.fromarray(pic).save(b, 'JPEG', quality=QUALITY, subsampling=0); return b.getvalue()
 
-def write_hdv(path, data, shape, pictures, step=lambda: None):
+def write_hdv(path, data, shape, scale, pictures, step=lambda: None):
     frames, h, w = shape
     tmp = path.with_suffix('.tmp'); index = []; seen = {}
     with open(tmp, 'wb') as f, ThreadPoolExecutor(8) as pool:
@@ -117,17 +134,20 @@ def write_hdv(path, data, shape, pictures, step=lambda: None):
             if len(jobs) > 16: put(jobs.pop(0))
         for j in jobs: put(j)
         assert len(index) == frames
-        f.seek(0); f.write(struct.pack('<8sIIIIIIIIQQQ', b'LEDHDFLM', 1, w, h, w * 4, h * 4, frames, 0, 0, len(data), fnv1a(data), 0))
+        f.seek(0); f.write(struct.pack('<8sIIIIIIIIQQQ', b'LEDHDFLM', 1, w, h, w * scale, h * scale, frames, 0, 0, len(data), fnv1a(data), 0))
         for off, size in index: f.write(struct.pack('<QII', off, size, 0))
     os.replace(tmp, path)
 
 # share of the model picture by film size: the small talking heads get some bicubic so faces do not look painted
 MIX = {(96, 72): .5}
+FULL = {(320, 180): 12}             # films that fill the screen: 2160 lines, all of a 4K screen
+TWICE = 200                        # films of up to so many frames go through the model a second time: sharper, but 16 times the work
 EDGES = {(640, 68), (84, 64)}      # animated parts of a larger picture
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--game', required=True); ap.add_argument('--models', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--scale', type=int, default=5, choices=(4, 5), help='4: for screens up to 1440 lines, 5: for a 4K screen')
     ap.add_argument('--smkdll'); ap.add_argument('--only', help='one film name'); a = ap.parse_args()
     net = Upscaler(os.path.join(a.models, 'sgi.pth'))
     if net.dev == 'cuda': torch.cuda.set_per_process_memory_fraction(min(1.0, 3 * 2**30 / torch.cuda.get_device_properties(0).total_memory))
@@ -138,17 +158,18 @@ def main():
         def cost(p):                                  # from the file header: width, height, frame count
             head = p.read_bytes()[:16]
             if len(head) < 16: return 0
-            w, h, n = struct.unpack_from('<III', head, 4); return n * frame_work(w, h) if n < 100000 and w <= 1024 and h <= 1024 else 0
+            w, h, n = struct.unpack_from('<III', head, 4); return n * frame_work(w, h) * (17 if a.scale > 4 and n <= TWICE else 1) if n < 100000 and w <= 1024 and h <= 1024 else 0
         bar = Progress(sum(cost(p) for p in films))
         for p in films:
             name = p.stem.upper(); bar.text = 'HD film ' + name; bar.add(0)
             t = time.time(); data = p.read_bytes(); fr = read_film(L, data)
             if fr is None: print(name, 'not a Smacker film, skipped'); continue
             n, h, w, _ = fr.shape; dst = out / (name + '.hdv')
+            s = a.scale if a.scale == 4 else FULL.get((w, h), a.scale); two = s > 4 and n <= TWICE
             batch = max(1, min(4, 40000 // (w * h)))            # small batches: the card may be shared
-            write_hdv(dst, data, (n, h, w), process(net, fr, MIX.get((w, h), 1.0), True, batch, (w, h) in EDGES),
-                      lambda: bar.add(frame_work(w, h)))
-            print(f'{name} {w}x{h} {n} frames -> {w*4}x{h*4}, {dst.stat().st_size/2**20:.1f} MB, {time.time()-t:.0f} s', flush=True)
+            write_hdv(dst, data, (n, h, w), s, process(net, fr, MIX.get((w, h), 1.0), True, batch, (w, h) in EDGES, s, two),
+                      lambda: bar.add(frame_work(w, h) * (17 if two else 1)))
+            print(f'{name} {w}x{h} {n} frames -> {w*s}x{h*s}, {dst.stat().st_size/2**20:.1f} MB, {time.time()-t:.0f} s', flush=True)
     print('progress 100% HD films done', flush=True)
 
 if __name__ == '__main__': main()

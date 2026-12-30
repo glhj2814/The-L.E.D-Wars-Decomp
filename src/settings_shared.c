@@ -13,7 +13,7 @@ const Setting g_defs[S_COUNT] = {
     {"frame_rate", 0, 0, 4}, {"show_frame_rate", 0, 0, 1}, {"pause_in_background", 1, 0, 1},
     {"master_volume", 100, 0, 100}, {"effects_volume", 100, 0, 100}, {"video_volume", 100, 0, 100}, {"music_volume", 100, 0, 100}, {"music", 1, 0, 1}, {"mute_in_background", 0, 0, 1},
     {"scroll_speed", 32, 4, 96}, {"edge_scrolling", 1, 0, 1}, {"keep_pointer_in_window", 1, 0, 1},
-    {"controller", 1, 0, 1}, {"controller_pointer_speed", 50, 10, 100}, {"controller_dead_zone", 20, 5, 60}, {"button_prompts", 0, 0, 2}, {"skip_intro", 0, 0, 1}, {"widescreen", 1, 0, 1}, {"enhanced_sound", 1, 0, 1}, {"smooth_movement", 1, 0, 1}, {"modern_mouse", 1, 0, 1}, {"controls_version", 2, 0, 9}, {"graphics_preset", 0, 0, 5}, {"smarter_enemy", 0, 0, 1}, {"unit_colour", 0, 0, 10}, {"original_to_modern", 100, 0, 100}, {"paint_vehicles", 0, 0, 15}, {"paint_buildings", 0, 0, 15}, {"paint_soldiers", 0, 0, 15}};
+    {"controller", 1, 0, 1}, {"controller_pointer_speed", 50, 10, 100}, {"controller_dead_zone", 20, 5, 60}, {"button_prompts", 0, 0, 2}, {"skip_intro", 0, 0, 1}, {"widescreen", 1, 0, 1}, {"enhanced_sound", 1, 0, 1}, {"smooth_movement", 1, 0, 1}, {"modern_mouse", 1, 0, 1}, {"controls_version", 2, 0, 9}, {"graphics_preset", 0, 0, 5}, {"smarter_enemy", 0, 0, 1}, {"unit_colour", 0, 0, 10}, {"original_to_modern", 100, 0, 100}, {"paint_vehicles", 0, 0, 15}, {"paint_buildings", 0, 0, 15}, {"paint_soldiers", 0, 0, 15}, {"weapon_colours", 0, 0, 2}};
 const char *const g_title[NPAGE] = {"PC Settings", "Display", "Graphics", "Performance", "Audio", "Controls", "Buttons and keys", "System"};
 #define RESET {BUTTON, B_PAGE, "Reset this page", "Puts every setting on this page back to its default."}
 const Row g_rows[NPAGE][16] = {{{HDR}},
@@ -21,7 +21,7 @@ const Row g_rows[NPAGE][16] = {{{HDR}},
      {PICK, S_MONITOR, "Monitor", "The monitor the game is shown on."}, {PICK, S_WINSIZE, "Window size", "Size of the picture in window mode. You can also drag the window's edge."},
      {PICK, S_WIDE, "Widescreen", "Fills a wide screen: more of the map in missions, and wider menus and briefings."}, {PICK, S_SHAPE, "Picture shape", "Original keeps the shape. Exact multiples keeps every pixel the same size."}, {HDR, 0, ""}, RESET, {-1}},
     {{HDR, 0, "Preset"}, {PICK, S_PRESET, "Graphics preset", ""},     /* its help comes from preset.c */
-     {HDR, 0, "Picture"}, {PICK, S_FILTER, "Art style", "AI HD art is made on the launcher's AI upscaling page. Without it you see upscaled pixel art."}, {SLIDE, S_LOOK, "Original to modern", "Left: the picture of 1997. Middle: AI HD art. Right: modern light, shadows and metal. Anything between is a blend."}, {SLIDE, S_SCANLINES, "Scanlines", "Dark lines between the rows, like an old monitor."},
+     {HDR, 0, "Picture"}, {PICK, S_FILTER, "Art style", "AI HD art is made on the launcher's AI upscaling page. Without it you see upscaled pixel art."}, {SLIDE, S_LOOK, "Original to modern", "Left: the picture of 1997. Middle: AI HD art. Right: modern light, shadows and metal. Anything between is a blend."}, {PICK, S_WEAPON, "Weapon colours", "Random: each shot and its explosion share a colour of their own. By army: a colour for each side in War of Attrition. By unit: the colour of who fires, everywhere."}, {SLIDE, S_SCANLINES, "Scanlines", "Dark lines between the rows, like an old monitor."},
      {HDR, 0, "Colour"}, {SLIDE, S_BRIGHTNESS, "Brightness", "100 is the original picture."}, {SLIDE, S_CONTRAST, "Contrast", "100 is the original picture."}, {SLIDE, S_COLOUR, "Colour strength", "100 is the original picture, 0 is black and white."},
      {HDR, 0, "Hardware"}, {PICK, S_DEVICE, "Graphics card", "Which graphics card draws the picture."}, {HDR, 0, ""}, RESET, {-1}},
     {{HDR, 0, "Frame rate"}, {PICK, S_FPS, "Frame rate limit", "Higher is smoother. Steady max finds the highest rate your PC keeps in battle. The game speed never changes."}, {PICK, S_SMOOTH, "Smooth movement", "Glides units between game steps. Off moves them as in 1997. The rules stay the same."}, {PICK, S_VSYNC, "Vertical sync", "Stops tearing. May add a little delay to the pointer."},
@@ -37,7 +37,7 @@ const Row g_rows[NPAGE][16] = {{{HDR}},
      {HDR, 0, "Reset"}, {BUTTON, B_ALL, "Reset all PC settings", "Your saved games are not touched. Starting with Shift held does the same."}, {HDR, 0, "About"}, {INFO, I_GPU, "Drawn by"}, {INFO, I_FILE, "Settings file"}, {-1}}};
 #define K(n, id, ch, vk, pad) {n, id, 0, ch, vk, pad, -1}
 Action g_act[] = {{"Orders", "", 4}, K("Attack or stop", "stance", 's', 'S', LB), K("Return fire mode", "stance2", 'x', 'X', RB), {"Find constructor", "constructor", 0, 'c', 'C', X, SIDE1}, {"Go to last attack", "last_attack", 0, 'h', 'H', LS, SIDE2}, K("Ally or war", "ally", 'a', 'A', -1),
-    {"Selection", "", 4}, {"All of the same type", "same_type", 6, 1, 'T', -1, -1}, {"All fighting units", "army", 6, 2, 'F', -1, -1}, {"All units in view", "in_view", 6, 3, 'E', -1, -1}, {"Next idle worker", "idle_worker", 6, 4, 'I', -1, -1}, {"Go to selection", "go_to", 6, 5, 'G', -1, -1},
+    {"Selection", "", 4}, {"All of the same type", "same_type", 6, 1, 'T', -1, -1}, {"All fighting units", "army", 6, 2, 'F', -1, -1}, {"All units in view", "in_view", 6, 3, 'E', -1, -1}, {"Next idle worker", "idle_worker", 6, 4, 'I', -1, -1}, {"Go to selection", "go_to", 6, 5, 'G', -1, -1}, {"Find your leader", "leader", 6, 6, 'L', -1, -1},
     {"Pointer", "", 4}, {"Select or order", "click", 3, 0, 0, A, -1}, {"Cancel", "cancel", 3, 1, 0, B, -1},
     {"Map", "", 4}, {"Drag the map", "drag_map", 5, 0, 0, -1, MIDDLE}, {"Scroll up", "scroll_up", 2, 0, VK_UP, UP, WUP}, {"Scroll down", "scroll_down", 2, 1, VK_DOWN, DOWN, WDOWN}, {"Scroll left", "scroll_left", 2, 2, VK_LEFT, LEFT, WLEFT}, {"Scroll right", "scroll_right", 2, 3, VK_RIGHT, RIGHT, WRIGHT},
     {"Game", "", 4}, K("Options", "options", 'o', 'O', START), K("Pause", "pause", 'p', 'P', BACK), K("Leave finished mission", "continue", ' ', VK_SPACE, Y), K("Save a picture", "picture", '?', VK_F12, -1),
@@ -50,7 +50,7 @@ int g_key[64], g_btn[64], g_mouse[64];
 void settings_range(int id, int *lo, int *hi) { *lo = g_defs[id].lo; *hi = g_defs[id].hi; }
 void settings_default(int id) { g_set[id] = g_defs[id].def; }
 const char *settings_why_not(int id, int monitors) {
-    if (id == S_MONITOR && monitors < 2) return "Only one monitor is connected."; if ((id == S_LOOK || (id >= S_PAINTV && id <= S_PAINTS)) && g_set[S_FILTER] != 4) return "Only with the art style AI HD art."; if (id == S_WINSIZE && g_set[S_FULLSCREEN]) return "Only for window mode.";
+    if (id == S_MONITOR && monitors < 2) return "Only one monitor is connected."; if ((id == S_LOOK || (id >= S_PAINTV && id <= S_WEAPON)) && g_set[S_FILTER] != 4) return "Only with the art style AI HD art."; if (id == S_WINSIZE && g_set[S_FULLSCREEN]) return "Only for window mode.";
     if (id == S_MUSICVOL && !g_set[S_MUSIC]) return "Music is off."; if ((id == S_PADSPEED || id == S_DEADZONE) && !g_set[S_PAD]) return "The controller is off."; return NULL;
 }
 void settings_value(int id, char *o) {
@@ -63,6 +63,7 @@ void settings_value(int id, char *o) {
     case S_SCROLL: case S_BRIGHTNESS: case S_CONTRAST: case S_COLOUR: sprintf(o, "%d", v); break;
     case S_MASTER: case S_SFX: case S_VIDEOVOL: case S_MUSICVOL: case S_SCANLINES: case S_PADSPEED: case S_DEADZONE: sprintf(o, "%d%%", v); break;
     case S_LOOK: if (v == 0) strcpy(o, "Original"); else if (v == 50) strcpy(o, "AI HD"); else if (v == 100) strcpy(o, "Modern"); else if (v < 50) sprintf(o, "HD %d%%", v * 2); else sprintf(o, "Mod. %d%%", v * 2 - 100); break;
+    case S_WEAPON: strcpy(o, v == 2 ? "By unit" : v ? "By army" : "Random"); break;
     case S_MODERN: strcpy(o, v ? "Modern" : "Original"); break;
     case S_PAINTV: case S_PAINTB: case S_PAINTS: { static const char *pc[] = {"Army stripes", "Unit colour", "Teal", "Blue", "Red", "Green", "Grey", "Purple", "Gold", "Orange", "Black", "White", "Sand", "Olive", "Navy", "Pink"}; strcpy(o, pc[v]); break; }
     case S_UNITCOL: { static const char *uc[] = {"Automatic", "Teal", "Blue", "Red", "Green", "Grey", "Purple", "Gold", "Orange", "Black", "White"}; strcpy(o, uc[v]); break; }

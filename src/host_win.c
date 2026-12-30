@@ -204,6 +204,7 @@ H(h_CreateWindowExA) {
     h = CreateWindowExA(g_test ? WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW : 0, GP(a[1]), "L.E.D. Wars", WS_OVERLAPPEDWINDOW, wa.left + (wa.right - wa.left - (r.right - r.left)) / 2, wa.top + (wa.bottom - wa.top - (r.bottom - r.top)) / 2, r.right - r.left, r.bottom - r.top, NULL, NULL, GetModuleHandleA(NULL), NULL);
     g_hwnd = h; if (h) { if (g_set[S_FULLSCREEN] || g_set[S_MONITOR] || g_set[S_WINSIZE]) window_apply(); ShowWindow(h, g_test ? SW_SHOWNOACTIVATE : SW_SHOW); if (g_test) SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
     { const char *e = getenv("LEDWARS_TESTSIZE"); int w, q; if (g_test && e && sscanf(e, "%dx%d", &w, &q) == 2) { SetWindowLongPtrA(h, GWL_STYLE, WS_POPUP | WS_VISIBLE); SetWindowPos(h, HWND_BOTTOM, 0, 0, w, q, SWP_NOACTIVATE | SWP_FRAMECHANGED); } }     /* test aid: as large as a full screen, behind everything */
+    if (h && getenv("LEDWARS_FILM") && atoi(getenv("LEDWARS_FILM")) == 1) { RECT q = {0, 0, min(1600, wa.right - wa.left - 40), 0}; q.bottom = q.right * 9 / 16; AdjustWindowRect(&q, WS_OVERLAPPEDWINDOW, FALSE); SetWindowPos(h, HWND_TOPMOST, wa.left + (wa.right - wa.left - (q.right - q.left)) / 2, wa.top + 20, q.right - q.left, q.bottom - q.top, SWP_NOACTIVATE); SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
     LOG("window %p, %dx%d", h, (int)r.right, (int)r.bottom);
     return (u32)(uintptr_t)h;
 }
@@ -243,7 +244,9 @@ H(h_SetWindowPlacement) { return HND(a[0]) == (void *)g_hwnd ? 1 : SetWindowPlac
 H(h_GetSystemMetrics) { return a[0] == SM_CXSCREEN ? GW : a[0] == SM_CYSCREEN ? GH : (u32)GetSystemMetrics(a[0]); }
 H(h_MessageBoxA) { LOG("message box from %08x: %s | %s", M32(ESP), (char *)GP(a[2]), a[1] ? (char *)GP(a[1]) : ""); if (g_test) return IDOK; while (ShowCursor(TRUE) < 0); return MessageBoxA(HND(a[0]), GP(a[1]), GP(a[2]), a[3]); }
 extern u8 g_keys[256];
-H(h_GetAsyncKeyState) { SHORT s; if (g_test) { script_poll(); return g_keys[a[0] & 255] ? 0x8001u : 0; } if (g_keys[a[0] & 255] == 2) return 0x8001u; if (GetForegroundWindow() != g_hwnd) return 0; s = GetAsyncKeyState(a[0]); return (u32)(s32)s; }
+u32 film_skip(u32 esc, int mouse);
+static u32 key_down(u32 k) { if (g_test) { script_poll(); return g_keys[k & 255] ? 0x8001u : 0; } if (g_keys[k & 255] == 2) return 0x8001u; if (GetForegroundWindow() != g_hwnd) return 0; return (u32)(s32)GetAsyncKeyState(k); }
+H(h_GetAsyncKeyState) { u32 s = key_down(a[0]); return a[0] == VK_ESCAPE ? film_skip(s, (key_down(VK_LBUTTON) & 0x8000) != 0) : s; }
 H(h_ShowCursor) { return g_test ? 0 : (u32)ShowCursor(a[0]); }
 H(h_SetCapture) { return g_test ? 0 : (u32)(uintptr_t)SetCapture(HND(a[0])); }
 H(h_ShowWindow) { return HND(a[0]) == (void *)g_hwnd ? InvalidateRect(g_hwnd, NULL, FALSE) : ShowWindow(HND(a[0]), a[1]); }

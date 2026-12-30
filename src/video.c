@@ -7,6 +7,9 @@ static const Video *const all[] = {
 #ifdef LEDWARS_D3D12
     &video_d3d12,
 #endif
+#ifdef LEDWARS_VULKAN
+    &video_vulkan,
+#endif
 #ifdef LEDWARS_OPENGL
     &video_opengl,
 #endif

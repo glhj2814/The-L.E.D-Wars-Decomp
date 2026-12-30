@@ -30,7 +30,8 @@ static const short *ground(int great, int k) {        /* the tiles of a map; the
     if (!great) return small_[k]; if (w[k]) return w[k]; if (!(b = malloc(2 * c))) return NULL; if (unpack_raw(z[k], n[k], b, 2 * c) && (w[k] = malloc(2 * c)) != NULL) for (i = 0; i < c; i++) w[k][i] = (short)(b[i] | b[c + i] << 8); free(b); return w[k];
 }
 #endif
-static void measure(int great, int k) { g_great = great; g_map = k; g_dim = great ? WORLD_LAND : 248; g_off = great ? (WORLD_LAND - 248) / 3 : 0; g_big = ground(great, k); }
+static void measure(int great, int k) { g_great = great; g_map = k; g_dim = great ? WORLD_LAND : 248; g_off = great ? (WORLD_LAND - 248) * 41 / 100 : 0;     /* as in make_world.py: on the small maps the bases stand as far apart as the land allows, on the great ones about 350 cells */
+    g_big = ground(great, k); }
 static const short g_port[2][4][2] = {{{74, 74}, {173, 74}, {173, 173}, {74, 173}}, {{0, 0}, {226, 68}, {226, 180}, {0, 0}}};     /* the shore of each corner, on the sea and the coast map */
 static int g_on, g_armies, g_size, g_look; static u32 g_budget;
 
@@ -42,8 +43,29 @@ static int port(int k, int *x, int *y) { if (g_great && g_map) { const short *s 
 int large_port(int p, int *x, int *y) {               /* the harbour of an army: the one on its side of the map */
     int k, h = (int)M32(0x45a150 + p * 0x308), hx, hy; if (!g_map || p < 0 || p > 3 || h <= 0) return 0; hx = h % BIG_W; hy = h / BIG_W; k = hx < BIG_W / 2 ? (hy < BIG_H / 2 ? 0 : 3) : hy < BIG_H / 2 ? 1 : 2; return port(k, x, y);
 }
-static int g_corner, g_army_, g_men; static void spot(int x, int y, int *ox, int *oy) { turned(g_corner, x, y, ox, oy); }     /* cells of the corner of an army */
-static int camp(int i, int *x, int *y) { int f, s; form_spot(g_army_, i, g_men, &f, &s); spot(44 + f + s, 44 + f - s, x, y); form_free(x, y); return 1; }     /* where a band stands */
+/* Where an army begins inside its quarter of the land follows from who it is and what it wants. A country sits in its corner, behind its border posts. A company builds nearer to the rich fields of the middle.
+   Rebels hide at the side of the richest enemy: beside the fields between them if they need LED, further forward if they have some. Mercenaries camp on the way between two who might pay, or be robbed, and
+   zealots stand ahead, facing the enemy. The step grows with the map; a better place has its price: up to a tenth of the men and
+   one turret of the base stay away. Nobody comes nearer to an enemy than two thirds of the usual way */
+static int g_sx[4], g_sy[4]; static void seat(int k, int x, int y, int *ox, int *oy) { turned(k, x + g_sx[k & 3], y + g_sy[k & 3], ox, oy); }
+static int price_of(int k) { return min(10 * max(g_sx[k & 3], g_sy[k & 3]) / (g_great ? 90 : 32), 10); }     /* per cent of the men */
+static int apart(int k, int q) { int a, b, c, d; seat(k, 20, 18, &a, &b); seat(q, 20, 18, &c, &d); return max(abs(a - c), abs(b - d)); }
+static int firm(int k) {                              /* is that solid ground, without water, cliffs or roads in the way */
+    int x, y, X, Y, n = 0, all = 0; for (y = 6; y < 48; y += 3) for (x = 6; x < 48; x += 3) { seat(k, x, y, &X, &Y); all++; if (X > 4 && Y > 4 && X < BIG_W - 5 && Y < BIG_H - 5) { u8 a = M8(M32(0x4585e8) + (Y * BIG_W + X) * 0x1a); n += !(a & 0x31); } } return n * 100 / all;
+}
+static void seats(void) {
+    int p, q, k, at, d, step = g_great ? 90 : 32; memset(g_sx, 0, sizeof g_sx); memset(g_sy, 0, sizeof g_sy); if (war_even() || war_lesson() || g_map == SEA || getenv("LEDWARS_NOSEATS")) return;
+    for (p = 0; p < g_armies; p++) { const char *why = "in its corner"; int rich = -1, side = 0, was; k = corner(p); for (q = 0; q < g_armies; q++) if (q != p && !(war_pals(p) >> q & 1) && (corner(q) - k & 1 || g_armies == 2) && (rich < 0 || war_led(q) > war_led(rich))) rich = q;
+        if (rich >= 0) side = (corner(rich) - k & 3) == 3;     /* the neighbour on the other side */
+        if (war_rebel(p)) { if (war_led(p) < 15000) { g_sx[k] = side ? 0 : step; g_sy[k] = side ? step : 0; why = "hidden beside the fields of its richest enemy"; } else { g_sx[k] = side ? step / 3 : step * 2 / 3; g_sy[k] = side ? step * 2 / 3 : step / 3; why = "forward, near its enemy"; } }
+        else if (war_band(p) == 4) { g_sx[k] = g_sy[k] = step / 3; why = "ahead, facing the enemy"; } else if (war_band(p)) { g_sx[k] = side ? 0 : step * 2 / 3; g_sy[k] = side ? step * 2 / 3 : 0; why = "on the way between two clients"; }
+        else if (war_company(p)) { g_sx[k] = g_sy[k] = step * (war_mix(p) ? 1 : 2) / 6; why = "near the rich fields"; } was = firm(k);
+        for (d = 0; d < 3 && firm(k) < 82 && (g_sx[k] || g_sy[k]); d++) { g_sx[k] /= 2; g_sy[k] /= 2; } if (firm(k) < 82) { g_sx[k] = g_sy[k] = 0; } at = firm(k); LOG("large battle: army %d begins %s, moved by %d,%d, ground %d, asked for %d", p, why, g_sx[k], g_sy[k], at, was); }
+    for (d = 0; d < 6; d++) { int least = (BIG_W - 2 * (g_off + 20)) * 2 / 3, near_ = 0; for (p = 0; p < g_armies; p++) for (q = p + 1; q < g_armies; q++) if (!(war_pals(p) >> q & 1) && apart(corner(p), corner(q)) < least) { near_ = 1; g_sx[corner(p)] = g_sx[corner(p)] * 3 / 4; g_sy[corner(p)] = g_sy[corner(p)] * 3 / 4; g_sx[corner(q)] = g_sx[corner(q)] * 3 / 4; g_sy[corner(q)] = g_sy[corner(q)] * 3 / 4; } if (!near_) break; }
+    for (p = 0; p < g_armies; p++) for (q = p + 1; q < g_armies; q++) LOG("large battle: bases of army %d and %d are %d cells apart", p, q, apart(corner(p), corner(q))); for (p = 0; p < g_armies; p++) LOG("large battle: army %d gives %d per cent of its men for its place", p, price_of(corner(p)));
+}
+static int g_corner, g_army_, g_men; static void spot(int x, int y, int *ox, int *oy) { seat(g_corner, x, y, ox, oy); }     /* cells of the corner of an army */
+static int camp(int i, int *x, int *y) { int f, s; form_spot(g_army_, i, g_men, &f, &s); spot((g_great ? 44 : 40) + f + s, (g_great ? 44 : 40) + f - s, x, y); form_free(x, y); return 1; }     /* where a band stands */
 int large_begin(int armies, int size, int map) {        /* map: 0 by chance */
 #ifdef LEDWARS_NO_ATTRITION
     LOG("War of Attrition is not installed"); (void)armies; (void)size; (void)map; return 0;
@@ -51,10 +73,10 @@ int large_begin(int armies, int size, int map) {        /* map: 0 by chance */
     static const u8 oil[][2] = {{10, 34}, {34, 10}, {58, 44}, {74, 52}}; static const short more[][2] = {{-30, 20}, {20, -30}, {-40, -40}, {112, 40}, {40, 112}, {120, 96}, {150, 150}, {200, 60}, {60, 200}}; char p[MAX_PATH], q[MAX_PATH]; FILE *f; int i, k, x, y; u8 *spring;
     _snprintf(p, MAX_PATH - 1, "%s\\large", user_dir()); p[MAX_PATH - 1] = 0; CreateDirectoryA(p, NULL); _snprintf(q, MAX_PATH - 1, "%s\\LARGE.DAT", p); q[MAX_PATH - 1] = 0; if (!(f = fopen(q, "wb"))) goto bad;
     if (getenv("LEDWARS_WAR") && !strncmp(getenv("LEDWARS_WAR"), "18,", 3)) { size = 150; armies = 4; }
-    { const char *e = getenv("LEDWARS_WAR"); int w = 0, m = -1, coast = 0, X, Y; unsigned seed = GetTickCount(); if (e) sscanf(e, "%d,%u,%d", &w, &seed, &m); srand(seed ^ (unsigned)time(NULL) * !e); k = m >= 0 && m < 6 ? m : map ? (map + 2) % 6 : e ? LAND : 3 + rand() / 7 % 3; measure(k > 2, k % 3); if (!g_big) goto bad; g_shift = e && w < 0 ? 0 : rand() / 7 % 4; g_armies = armies;
+    { const char *e = getenv("LEDWARS_WAR"); int w = 0, m = -1, coast = 0, X, Y; unsigned seed = GetTickCount(); if (e) sscanf(e, "%d,%u,%d", &w, &seed, &m); srand(seed ^ (unsigned)time(NULL) * !e); k = m >= 0 && m < 6 ? m : map ? (map + 2) % 6 : e ? LAND : 3 + rand() / 7 % 3; measure(k > 2, k % 3); if (!g_big) goto bad; g_shift = e && getenv("LEDWARS_FACTIONS") ? seed / 7 % 4 : e && w < 0 ? 0 : rand() / 7 % 4; g_armies = armies;
       for (i = 0; i < armies; i++) if (port(corner(i), &X, &Y)) coast |= 1 << i; war_begin(armies, g_map, coast); LOG("large battle: map %d, turned by %d, harbours %x", g_map, g_shift, coast); }
     for (i = 0; i < armies; i++) fprintf(f, "player%d plays\r\n", i); for (i = 0; i < armies; i++) fprintf(f, "player%d.led=%d\r\nplayer%d.oil=%d\r\nplayer%d.seeds=%d\r\n", i, war_led(i), i, war_oil(i), i, war_seeds(i));
-    for (i = 0; i < armies; i++) fprintf(f, "player%d.name=%s\r\n", i, war_rebel(i) ? war_company(i) ? "RebelC" : "Rebels" : war_mix(i) ? war_state(i) : war_band(i) == 1 ? "Band1" : war_band(i) == 2 ? "Band2" : war_band(i) == 4 ? "Zeal0" : war_band(i) ? "Band3" : war_company(i) ? "Company" : "Country");
+    for (i = 0; i < armies; i++) fprintf(f, "player%d.name=%s\r\n", i, war_rebel(i) ? war_company(i) ? "RebelC" : "Rebels" : war_mix(i) ? war_state(i) : war_band(i) == 1 ? "Band1" : war_band(i) == 2 ? "Band2" : war_band(i) == 4 ? "Zeal0" : war_band(i) == 5 ? "Band4" : war_band(i) ? "Band3" : war_company(i) ? "Company" : "Country");
     fputs("(description)\r\nWar of Attrition: #\r\nDestroy every enemy army and base. #\r\n", f); i = ferror(f); if (fclose(f) || i) goto bad;
     _snprintf(q, MAX_PATH - 1, "%s\\LARGE.MAP", p); q[MAX_PATH - 1] = 0; if (!(spring = calloc(BIG_W, BIG_H))) goto bad; if (!(f = fopen(q, "wb"))) { free(spring); goto bad; }
     for (i = 0; i < 4; i++) for (k = 0; k < 4; k++) { turned(k, oil[i][0], oil[i][1], &x, &y); spring[y * BIG_W + x] = 1; }
@@ -72,7 +94,11 @@ bad: LOG("large battle: cannot write %s", q); notice("The large map cannot be wr
 static int near_place(int type, int p, int cx, int cy, int from) {     /* the building as close to there as it can stand */
     int r, x, y; u32 t = M32(0x4586b0) + type * 0x114; for (r = from; r < 16; r++) for (y = cy - r; y <= cy + r; y++) for (x = cx - r; x <= cx + r; x += y == cy - r || y == cy + r ? 1 : 2 * max(r, 1)) if (x > 2 && y > 2 && x < BIG_W - 6 && y < BIG_H - 6 && game(0x40a79c, x, y, t, 0xffffffff)) { place_house(type, p, x, y); return 1; } return 0;
 }
-int large_house(int type, int p, int x, int y) { return near_place(type, p, x, y, 3); }     /* for the computer, ai.c */
+int large_house(int type, int p, int x, int y) {      /* for the computer, ai.c. In the middle of a war the game must be told what a finished building brings: what it unlocks and its storage room, which is taken away again when it falls */
+    int i; u32 b; if (!near_place(type, p, x, y, 3)) return 0;
+    for (i = (int)M32(0x4586bc); i-- > 0;) { b = M32(0x4586b8) + i * 0x114; if (M8(b + 0xc8) & 2 || (s16)M16(b + 0x92) != p || (s16)M16(b + 0xde) != type || abs((s16)M16(b + 0xc4) / 32 - x) > 17 || abs((s16)M16(b + 0xc6) / 32 - y) > 17) continue; break; }
+    if (i >= 0) { game(0x42cb40, (u32)p, b, 0, 0); game(0x408248, b, 0, 0, 0); game(0x42d4cc, b, 0, 0, 0); } return 1;
+}
 static int water(int x, int y) { u32 a = M32(0x4585e8) + (y * BIG_W + x) * 0x1a; return x > 1 && y > 1 && x < BIG_W - 2 && y < BIG_H - 2 && (M8(a) & 3) == 1 && !(M8(a) & 0x30); }
 static void harbour(int p, int px, int py, int ships) {     /* a ship yard with a turret, and the fleet before it */
     static const u8 kind[5] = {17, 18, 17, 14, 17}; int r, x, y, n = 0, was, sx = px, sy = py; if (!near_place(11, p, px, py, 0)) LOG("large battle: no room for the ship yard at %d,%d", px, py); near_place(16, p, px + (px < BIG_W / 2 ? -5 : 5), py + (py < BIG_H / 2 ? -5 : 5), 0);
@@ -87,7 +113,7 @@ static void outposts(int p, int k) {                  /* a country holds more of
     LOG("large battle: country %d has %d outposts", p, n);
 }
 static void killers(int p, int k) {                   /* and a company has assassins from the first day */
-    const char *e = getenv("LEDWARS_SCRIPT") ? getenv("LEDWARS_ASSASSINS") : NULL; int i, n = e ? atoi(e) : g_size > 100 ? 2 * KILLERS : KILLERS, x, y, had = 0; for (i = 0; i < n; i++) { int was = (int)M32(0x4585fc); turned(k, 28 + i % 6, 31 + i / 6, &x, &y); spy_place(16, p, x, y); if ((int)M32(0x4585fc) > was) had += assassin_make(M32(0x4585f8) + was * 0x266, 0); }
+    const char *e = getenv("LEDWARS_SCRIPT") ? getenv("LEDWARS_ASSASSINS") : NULL; int i, n = e ? atoi(e) : g_size > 100 ? 2 * KILLERS : KILLERS, x, y, had = 0; for (i = 0; i < n; i++) { int was = (int)M32(0x4585fc); seat(k, 28 + i % 6, 31 + i / 6, &x, &y); spy_place(16, p, x, y); if ((int)M32(0x4585fc) > was) had += assassin_make(M32(0x4585f8) + was * 0x266, 0); }
     LOG("large battle: company %d has %d assassins", p, had);
 }
 /* The game drops the way of a unit when it loads, and who has none has arrived: on these maps a march of several minutes ended there.
@@ -104,7 +130,7 @@ static void march_on(void) {
 }
 
 /* So that nobody has to search for the war: small places of the enemies near the player's base, and on the great maps more of them along the way to each enemy. Two of three are fortified and guarded */
-static int g_found; static void home_of(int p, int *x, int *y) { turned(corner(p), 20, 18, x, y); }
+static int g_found; static void home_of(int p, int *x, int *y) { seat(corner(p), 20, 18, x, y); }
 static int post(int q, int x, int y, int walls) {
     static const u8 house[4] = {4, 2, 1, 1}; int i, n = 0, w = x < BIG_W / 2 ? 1 : -1, h = y < BIG_H / 2 ? 1 : -1; for (i = 0; i < 3; i++) n += near_place(house[i], q, x + (i == 1 ? 5 * w : i == 2 ? -4 * w : 0), y + (i == 2 ? 5 * h : 0), 0); if (!n) return 0;
     if (walls) near_place(16, q, x - 6 * w, y - 6 * h, 0); for (i = 0; i < (walls ? 6 : 2); i++) spy_place(i & 1 ? 19 : 16, q, x - 3 * w, y - 4 * h);
@@ -112,7 +138,7 @@ static int post(int q, int x, int y, int walls) {
 }
 static void posts(void) {
     static const u8 at[3][2] = {{76, 40}, {40, 76}, {72, 72}}; int m = (int)M32(0x4585b4), foe[4], n = 0, i, k, x, y, hx, hy, ex, ey, made = 0; for (i = 1; i < g_armies; i++) { k = (m + i) % g_armies; if (!(war_pals(m) >> k & 1) && !war_band(k)) foe[n++] = k; } for (i = 1; !n && i < g_armies; i++) { k = (m + i) % g_armies; if (!(war_pals(m) >> k & 1)) foe[n++] = k; } if (!n || war_lesson()) return;
-    for (i = 0; i < 3; i++) { turned(corner(m), at[i][0], at[i][1], &x, &y); made += post(foe[i % n], x, y, i == 0 ? 1 : i == 1 ? 0 : 2); }
+    for (i = 0; i < 3; i++) { seat(corner(m), at[i][0], at[i][1], &x, &y); made += post(foe[i % n], x, y, i == 0 ? 1 : i == 1 ? 0 : 2); }
     if (g_great) for (home_of(m, &hx, &hy), i = 0; i < n; i++) for (home_of(foe[i], &ex, &ey), k = 0; k < 3; k++) { int t = 28 + 18 * k; made += post(foe[i], hx + (ex - hx) * t / 100, hy + (ey - hy) * t / 100, k); }
     g_found = made > 0; LOG("large battle: %d places of the enemies along the way", made);
 }
@@ -148,20 +174,20 @@ void large_loaded(void) {                             /* every map and saved gam
     if ((int)M32(0x4585fc) > 0) notice("This battle needs War of Attrition. You can add it in the launcher"); return;
 #endif
     { int great = M32(0x4585d4) == WORLD_LAND, n_ = (int)(M32(0x4585d4) * M32(0x4585d8)); for (k = 0; k < 3; k++) { const short *q = ground(great, k); for (i = 0; q && i < n_ && (int)M32(m + 8 * i) == q[i]; i++); if (i == n_) break; } if (k == 3) return; measure(great, k); }
-    g_on = 1; g_look = 0; ai_new_map(); spy_new_map(); g_budget = M32(0x458910); M32(0x458910) = 0x4000;     /* way finding per tick: eight times the units need it */
+    g_on = 1; g_look = 0; ai_new_map(); econ_new_map(); spy_new_map(); g_budget = M32(0x458910); M32(0x458910) = 0x4000;     /* way finding per tick: eight times the units need it */
     if ((int)M32(0x4585fc) > 0 || (int)M32(0x4586bc) > 0) { LOG("large battle: a saved game"); march_note(); if (tower_wake()) game(0x408be4, 0, 0, 0, 0); pact_new_map(1); lead_new_map(1); war_lesson_map(1); war_loaded(); rnd_new_map(1); return; }
-    pact_new_map(0); lead_new_map(0); rnd_new_map(0);
+    pact_new_map(0); lead_new_map(0); rnd_new_map(0); seats();
     for (p = 0; p < g_armies; p++) {
-        k = corner(p); if (war_band(p)) { army_type(p, 2 + war_band(p)); g_corner = k; g_army_ = p; g_men = war_units(p, g_size); band_place(p, war_band(p) == 4 ? 1 : war_band(p), war_units(p, g_size), camp); form_face(p, 5 - 2 * k & 7); continue; }
-        for (i = 0; i < (int)(sizeof base / sizeof *base) + min(war_base(p), 0); i++) { turned(k, base[i][1] + 2, base[i][2] + 2, &x, &y); place_house(base[i][0], p, x - 2, y - 2); }
-        { int want = (int)M32(0x4586bc) + max(war_base(p), 0); for (i = 0; i < (int)(sizeof more / sizeof *more) && (int)M32(0x4586bc) < want; i++) { turned(k, more[i][1] + 2, more[i][2] + 2, &x, &y); if (!near_place(more[i][0], p, x - 2, y - 2, 0)) LOG("large battle: no room for building %d of army %d", more[i][0], p); } }
-        turned(k, 17, 25, &x, &y); place_unit(20, p, x, y); turned(k, 29, 20, &x, &y); place_unit(5, p, x, y); turned(k, 31, 24, &x, &y); place_unit(5, p, x, y);
-        g_corner = k; form_army(p, army, war_units(p, g_size), spot, 5 - 2 * k & 7);
-        turned(k, 6, 26, &x, &y); if (!near_place(8, p, x - 2, y - 2, 0)) LOG("large battle: no room for the Research centre");
-        turned(k, 8, 14, &x, &y); near_place(1, p, x - 2, y - 2, 0);     /* and its power */
-        turned(k, 26, 26, &x, &y); near_place(23, p, x - 2, y - 2, 0);     /* the sign with its emblem, sign.c */
-        turned(k, 15, 22, &x, &y); spy_place(12, p, x, y); army_type(p, war_company(p)); if (war_mix(p)) army_type(p, war_mix(p)); if (war_rebel(p)) { army_type(p, 2); continue; } if (army_share(p) && !war_even()) { const char *e = getenv("LEDWARS_SCRIPT") ? getenv("LEDWARS_MERCS") : NULL; int c = (e ? atoi(e) : HIRED) * army_share(p) / 100; for (i = 0; i < (g_size > 100 ? 2 * c : c); i++) spy_mercs(p, 0, 70); }     /* a company has hired some already */
-        if (port(k, &x, &y)) { int X, Y; turned(k, 8, 14, &X, &Y); near_place(1, p, X - 2, Y - 2, 0); }     /* the ship yard needs power */
+        k = corner(p); if (war_band(p)) { army_type(p, 2 + war_band(p)); g_corner = k; g_army_ = p; g_men = war_units(p, g_size) * (100 - price_of(k)) / 100; band_place(p, war_band(p) == 4 ? 1 : min(war_band(p), 3), g_men, camp); form_face(p, 5 - 2 * k & 7); continue; }
+        for (i = 0; i < (int)(sizeof base / sizeof *base) + min(war_base(p), 0); i++) { if (price_of(k) > 4 && i == 8) continue; seat(k, base[i][1] + 2, base[i][2] + 2, &x, &y); if (!g_sx[k & 3] && !g_sy[k & 3]) place_house(base[i][0], p, x - 2, y - 2); else if (!near_place(base[i][0], p, x - 2, y - 2, 0)) LOG("large battle: no room for building %d of army %d", base[i][0], p); }
+        { int want = (int)M32(0x4586bc) + max(war_base(p), 0); for (i = 0; i < (int)(sizeof more / sizeof *more) && (int)M32(0x4586bc) < want; i++) { seat(k, more[i][1] + 2, more[i][2] + 2, &x, &y); if (!near_place(more[i][0], p, x - 2, y - 2, 0)) LOG("large battle: no room for building %d of army %d", more[i][0], p); } }
+        seat(k, 17, 25, &x, &y); place_unit(20, p, x, y); seat(k, 29, 20, &x, &y); place_unit(5, p, x, y); seat(k, 31, 24, &x, &y); place_unit(5, p, x, y);
+        { int men = war_units(p, g_size) * (100 - price_of(k)) / 100; const u8 *mix = form_mix(p, army, &men); g_corner = k; form_army(p, mix, men, spot, 5 - 2 * k & 7); }
+        seat(k, 6, 26, &x, &y); if (!near_place(8, p, x - 2, y - 2, 0)) LOG("large battle: no room for the Research centre");
+        seat(k, 8, 14, &x, &y); near_place(1, p, x - 2, y - 2, 0);     /* and its power */
+        seat(k, 26, 26, &x, &y); near_place(23, p, x - 2, y - 2, 0);     /* the sign with its emblem, sign.c */
+        seat(k, 15, 22, &x, &y); spy_place(12, p, x, y); army_type(p, war_company(p)); if (war_mix(p)) army_type(p, war_mix(p)); if (war_rebel(p)) { army_type(p, 2); continue; } if (army_share(p) && !war_even()) { const char *e = getenv("LEDWARS_SCRIPT") ? getenv("LEDWARS_MERCS") : NULL; int c = (e ? atoi(e) : HIRED) * army_share(p) / 100; for (i = 0; i < (g_size > 100 ? 2 * c : c); i++) spy_mercs(p, 0, 70); }     /* a company has hired some already */
+        if (port(k, &x, &y)) { int X, Y; seat(k, 8, 14, &X, &Y); near_place(1, p, X - 2, Y - 2, 0); }     /* the ship yard needs power */
         if (port(k, &x, &y)) harbour(p, x, y, war_units(p, g_size) / 10 + (g_map == SEA ? 2 : 0));
     }
     if (war_land(g_armies)) for (p = 0; p < g_armies; p++) if (war_company(p)) killers(p, corner(p)); else outposts(p, corner(p));
@@ -178,7 +204,7 @@ static const char *goal_end(void) { static char b[160]; sprintf(b, "%s Press Spa
 void large_frame(void) { if (g_on) march_on();
     if (!large_on() || M32(0x458840)) return;
     warsound_frame();
-    if (M32(0x45847c)) { story_end(M32(0x45847c) == 2, war_title()); faith_end(M32(0x45847c) == 2); if (M32(0x458568) == 0x20) M32(0x458568) = 0x51; if (M32(0x45847c) == 2) lesson_panel("War of Attrition", goal_won() ? goal_end() : pact_won() ? "Victory. Your alliance has won the war. Press Space to go back to the title screen." : "Victory. Every enemy army is destroyed. Press Space to go back to the title screen.", "", 1); return; }
-    if (g_look) { int x, y; if (!band_camp((int)M32(0x4585b4), &x, &y)) turned(corner((int)M32(0x4585b4)), 20, 18, &x, &y); M32(0x45872c) = min(max(x * 32 - (int)M32(0x45859c) / 2, 0), BIG_W * 32 - (int)M32(0x45859c) - 16) & ~3; M32(0x458730) = min(max(y * 32 - (int)M32(0x4585a0) / 2, 0), BIG_H * 32 - (int)M32(0x4585a0) - 4) & ~3; M32(0x45873c) = 1; if (band_homeless((int)M32(0x4585b4))) { M32(0x46234c) = 1; ui_look((int)M32(0x45872c), (int)M32(0x458730)); } if (g_look == 1) { LOG("large battle: camera on %d,%d", x, y); notice("Press A for alliances"); g_look = 2 + (int)M32(0x4585cc); } if (!band_homeless((int)M32(0x4585b4)) || (int)M32(0x4585cc) > g_look + 8) g_look = 0; }
+    if (M32(0x45847c)) { story_end(M32(0x45847c) == 2, war_title()); field_end(M32(0x45847c) == 2); faith_end(M32(0x45847c) == 2); if (replay_frame()) return; if (replay_has()) { int X = (g_w - 200) / 2; ui_begin(X, 424, 200, 40); if (ui_button(X + 28, 434, 144, "Watch the war again") && M32(0x48822c) == 1) { M32(0x48822c) = 0; replay_start(); } ui_end(); } if (M32(0x458568) == 0x20) M32(0x458568) = 0x51; if (M32(0x45847c) == 2) lesson_panel("War of Attrition", goal_won() ? goal_end() : pact_won() ? "Victory. Your alliance has won the war. Press Space to go back to the title screen." : "Victory. Every enemy army is destroyed. Press Space to go back to the title screen.", "", 1); return; }
+    if (g_look) { int x, y; if (!band_camp((int)M32(0x4585b4), &x, &y)) seat(corner((int)M32(0x4585b4)), 20, 18, &x, &y); M32(0x45872c) = min(max(x * 32 - (int)M32(0x45859c) / 2, 0), BIG_W * 32 - (int)M32(0x45859c) - 16) & ~3; M32(0x458730) = min(max(y * 32 - (int)M32(0x4585a0) / 2, 0), BIG_H * 32 - (int)M32(0x4585a0) - 4) & ~3; M32(0x45873c) = 1; if (band_homeless((int)M32(0x4585b4))) { M32(0x46234c) = 1; ui_look((int)M32(0x45872c), (int)M32(0x458730)); } if (g_look == 1) { LOG("large battle: camera on %d,%d", x, y); notice("Press A for alliances"); g_look = 2 + (int)M32(0x4585cc); } if (!band_homeless((int)M32(0x4585b4)) || (int)M32(0x4585cc) > g_look + 8) g_look = 0; }
     if (g_found && M32(0x4585cc) > 160) { g_found = 0; notice("Scouts have found enemy outposts near your base. Soldiers on foot can take them"); } seize(); band_frame(); pact_frame(); goal_frame();
 }

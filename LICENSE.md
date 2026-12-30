@@ -33,6 +33,8 @@ None of these are included in this repository. Each stays under its own licence.
 | Tool | Made by | Licence | Used for |
 |---|---|---|---|
 | [Ghidra](https://github.com/NationalSecurityAgency/ghidra) | National Security Agency | Apache-2.0 | studying the original program |
+| [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers) 1.3.304, in `third_party/vulkan` | The Khronos Group | Apache-2.0 (some files Apache-2.0 or MIT) | the Vulkan renderer |
+| [DirectX Shader Compiler](https://github.com/microsoft/DirectXShaderCompiler) | Microsoft, LLVM contributors | University of Illinois/NCSA | makes the Vulkan shaders in `src/spirv.h`; not included |
 | [Capstone](https://www.capstone-engine.org/) | Nguyen Anh Quynh and contributors | BSD-3-Clause | reading machine code in the translator |
 | [Python](https://www.python.org/) | Python Software Foundation and contributors | PSF-2.0 | translator, tools and tests |
 | [Visual C++ and the Windows SDK](https://visualstudio.microsoft.com/) | Microsoft | Microsoft licence terms | compiling |

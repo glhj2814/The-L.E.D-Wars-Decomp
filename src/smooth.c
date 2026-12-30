@@ -30,7 +30,7 @@ HOOK(00416B78) { step(c, orig_00416B78); }
 
 static double part(void) { double a; if (!g_set[S_SMOOTH] || g_tick != M32(0x4585cc)) return 1; a = (now_ms() - g_at) / g_len; return a < 0 ? 0 : a > 1 ? 1 : a; }
 static s16 mix(int a, int b, double k) { return (s16)floor(a + (b - a) * k + 0.5); }
-double smooth_now(void) { return M32(0x4585cc) + (g_tick == M32(0x4585cc) ? part() : 0); }
+double smooth_now(void) { if (replay_on()) return replay_time(); return M32(0x4585cc) + (g_tick == M32(0x4585cc) ? part() : 0); }
 static double g_part = 1;
 static int on = -1; int smooth_kept;                  /* smoke that would have left the view; test runs report it */
 static void note(void) {                              /* test aid: LEDWARS_SMOOTHLOG=1 writes where moving units are drawn */
@@ -69,6 +69,6 @@ HOOK(004435D8) {                                      /* draw the shots; this ru
         nk++;
     }
     if (on > 0) for (i = 0; i < nk; i++) { p = keep[i].at; q = shot_path(p) + (keep[i].path ? 6 : 4) * (s16)M16(p + 0x1e); LOG("drawn unit %d tick %u at %d %d", 5000 + (int)((p - M32(0x458c5c)) / 0x26), g_tick, (s16)M16(q), (s16)M16(q + 2)); }
-    fx_shots(c);
+    { int cx = (int)EAX, cy = (int)EDX; fx_shots(c); weather_draw(cx, cy); }
     for (i = 0; i < nk; i++) if (keep[i].path) for (j = 0; j < 3; j++) M16(keep[i].path + 2 * j) = keep[i].v[j]; else M16(keep[i].at + 0x1e) = keep[i].pos;
 }

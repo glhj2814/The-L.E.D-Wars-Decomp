@@ -1,5 +1,5 @@
 /* The modern look, one text for all renderers (HLSL and GLSL, which names its types the same way by #define).
-   MODERN_SKIN: in the art shader, gives a unit, building or piece of scenery the surface of its material. Q(z) reads brightness, E(z) coverage at a place of the picture.
+   MODERN_SKIN: in the art shader, gives a unit, building or piece of scenery the surface of its material. Q(z) reads brightness, E(z) coverage at a place of the picture. All distances here are quarters of an original pixel, whatever the size of the art.
    MODERN_LIGHT: a pass over the finished picture. While the art is drawn, the fourth channel notes how high each point stands: 0.04 to 0.3 ground, from 0.42 what stands on
    it, 1 = never lit (menus, letters, badges, fire). P(q) reads the picture, inst[scene] holds the number of lights, the time and the place of the view; the lights follow. */
 #define MODERN_NOISE \
@@ -61,6 +61,8 @@
 "    float hh=1.15*sin(min(t*1.7+.12,1.)*3.1416), y=(.30-q.y)/max(hh,.03), w=.13+.30*y*y+.12*t, m=ns(float2(q.x*13.+seed,q.y*6.+t*8.))*.6+ns(float2(q.x*31.,q.y*15.+t*14.))*.4, col=smoothstep(-.05,.12,y)*(1.-smoothstep(.55,1.1,y+.5*(m-.5)))*smoothstep(.30,.95,m*.9+.62*(1.-abs(q.x)/w)-.30*y)*(hh>.03?1.:0.); al=max(al,col*.9);\n"     /* a column of spray rises and falls */ \
 "    for(int j=0;j<12;j++){ float z=float(j), a=.5+2.1*hs(float2(z,seed)), v=.5+.7*hs(float2(seed+z,2.)); float2 p=q-float2(cos(a)*v*t*.9,.30-sin(a)*v*1.5*t+1.7*t*t); float c1=.02+.018*hs(float2(z,9.)); al=max(al,exp(-dot(p,p)/(c1*c1))*smoothstep(1.,.75,t)*.9); }\n" \
 "    al=clamp(al,0.,1.)*k; return float4(lerp(float3(.46,.58,.72),float3(.92,.96,1.),clamp(m*.6+n*.5-.1,0.,1.))*al,al); }\n" \
+"  if(kind==5){ float2 w=d*.25+c.xy; float t=s.x, a=w.x*.95+w.y*.31, y=w.y*.95-w.x*.31+6.*sin(a*.012+t*.7); float bank=ns(float2((a-t*150.)*.0042,y*.011)), veil=ns(float2((a-t*240.)*.013,y*.045+7.)), thin=ns(float2((a-t*390.)*.022,y*.33+31.));\n"     /* a dust storm: banks, veils and streaks of sand, the finer the faster */ \
+"    float2 g=float2(a-t*520.,y)/float2(9.,1.6), z=floor(g), e=(g-z-.5)*2.; float spark=step(.965,hs(z+3.))*max(0.,1.-dot(e,e)); al=clamp(.12+.62*smoothstep(.28,.80,bank*.65+veil*.45)+.30*smoothstep(.55,.90,thin),0.,.80)*k; o=lerp(float3(.50,.35,.20),float3(.88,.70,.45),clamp(veil*.6+thin*.55,0.,1.)); o=lerp(o,float3(1.,.90,.68),spark*.75); al=max(al,spark*.7*k); return float4(o*al,al); }\n" \
 "  if(kind==0){ float2 q=(d/b-.5)*2.; float t=s.x, u=1.-t, seed=id*97., R=.12+.86*(1.-u*u*u), rr=length(q);\n" \
 "    float2 g=float2(q.x,(q.y-.12)*1.75); float e=(length(g)-R)/(.035+.05*t); float3 ring=lerp(c,white,.35)*exp(-e*e)*u*u*.9; float zb=-9., L=0.; float3 N=float3(0.,0.,1.);\n"     /* a wave along the ground */ \
 "    for(int i=0;i<10;i++){ float f=float(i), a=f*2.4+seed, far=(i==0?0.:.16+.30*hs(float2(f,seed)))*(1.-u*u), r=(i==0?.36:.17+.13*hs(float2(seed,f+3.)))*smoothstep(-.05,.22,t)*(1.+.35*t); float2 p=q-float2(cos(a),sin(a)*.8)*far-float2(0.,-.22*t*t);\n" \

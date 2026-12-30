@@ -55,7 +55,7 @@ int claim_go(u32 u) {                                 /* to the nearest LED or o
     int p = own(u), X = ux(u), Y = uy(u), x, y, i, j, k, q, d, best = 1 << 30, bx = 0, by = 0, w = (int)M32(0x4585d4), h = (int)M32(0x4585d8); q = find(X, Y, 0, &k); if (fields(X, Y) >= 12 && (q >= 0 ? !friends(p, q) : find(X, Y, REACH, &k) < 0)) return 1;
     for (y = 8; y < h - 8; y += 5) for (x = 8; x < w - 8; x += 5) { d = max(abs(x - X), abs(y - Y)); if (d >= best || bad(p, x, y) || (p == me() && !M8(M32(0x4585ec) + y * w + x))) continue; if ((q = find(x, y, 0, &k)) >= 0) { if (friends(p, q) || pact_stock(p, 0) < offer_(q) + 2000) continue; d += 60; if (d >= best) continue; } else if (find(x, y, REACH, &k) >= 0 || g_n[p] >= MOST) continue; if (fields(x, y) < 20) continue;
         for (j = -3; j < 4; j++) for (i = -3; i < 4; i++) if (free_(x + i, y + j) && fields(x + i, y + j) >= 16) { best = d; bx = x + i; by = y + j; i = j = 9; } }
-    if (best == 1 << 30) { g_to[p][0] = 0; return 0; } g_to[p][0] = bx; g_to[p][1] = by; game(0x437e14, u, 0, 0, 0); game(0x401fd4, u, bx, by, 0); LOG("claim: an envoy of army %d goes from %d,%d to %d,%d", p, X, Y, bx, by); return 2;
+    if (best == 1 << 30) { g_to[p][0] = 0; return 0; } g_to[p][0] = bx; g_to[p][1] = by; game(0x437e14, u, 0, 0, 0); game(0x401fd4, u, bx, by, 0); LOG("claim: a diplomat of army %d goes from %d,%d to %d,%d", p, X, Y, bx, by); return 2;
 }
 void claim_terms(char *b) { sprintf(b, "We offer you %d LED for your claim. If you refuse, we may come with soldiers instead of papers.", g_led); }
 const char *claim_here(u32 u, char *b) {              /* what an envoy could do where he stands */
@@ -65,7 +65,7 @@ const char *claim_here(u32 u, char *b) {              /* what an envoy could do 
 }
 static void word(int p, const char *s) { if (p == me()) pact_news(s); }
 int claim_go(u32 u); static int astray(u32 u, int p) {   /* he was sent to a field and did not get there: another one */
-    if (!g_to[p][0]) return 0; g_bad[p][g_bads[p] & 7].x = (s16)g_to[p][0]; g_bad[p][g_bads[p]++ & 7].y = (s16)g_to[p][1]; LOG("claim: an envoy of army %d stands at %d,%d and cannot reach %d,%d", p, ux(u), uy(u), g_to[p][0], g_to[p][1]); g_to[p][0] = 0; return g_bads[p] < 20 && claim_go(u) == 2;
+    if (!g_to[p][0]) return 0; g_bad[p][g_bads[p] & 7].x = (s16)g_to[p][0]; g_bad[p][g_bads[p]++ & 7].y = (s16)g_to[p][1]; LOG("claim: a diplomat of army %d stands at %d,%d and cannot reach %d,%d", p, ux(u), uy(u), g_to[p][0], g_to[p][1]); g_to[p][0] = 0; return g_bads[p] < 20 && claim_go(u) == 2;
 }
 void claim_start(int p, int x, int y) { if (g_n[p] < MOST) { add(p, x, y); LOG("claim: army %d holds the land at %d,%d from the start, %d fields", p, x, y, fields(x, y)); } }
 int claim_lay(u32 u) {                                /* the papers are ready; 1: it is settled, one way or the other */
