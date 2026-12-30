@@ -203,7 +203,7 @@ Set roughly **20 years after the campaign**, LED U.S. has fractured into ten com
 
 * **Music:** drop disc tracks as `music\track02.wav`, `track03.mp3`, etc. (`wav`/`mp3`/`flac`/`wma`), or insert the original disc.
 * **Mods:** place loose replacements in `mods\<name>\` (e.g., `mods\mymod\gfx\title.pcx`) or drop a `.zip` into `mods\` (executables inside zips are ignored).
-* **Multiplayer:** **New Game → Multiplayer** → Host / Local Network / By Address. Requires **TCP &amp; UDP port `47621`**, matching versions/mods/scenario, and a trusted network (no password or encryption).
+* **Multiplayer:** **New Game → Multiplayer** → Host / Local Network / By Address. Requires **TCP &amp; UDP port `47621`**, matching versions/mods/scenario, and a trusted network (no password or encryption). Network play was restored to replace the DirectPlay original, but it is **untested** between two real PCs, on a LAN or over the internet.
 
 ---
 
@@ -268,7 +268,7 @@ Tested on **one PC only** *(Intel Core i9-12900K, RTX 3080 10 GB, 32 GB DDR4-360
 
 ### Known Limitations &amp; What's Next
 
-* **Alpha status:** tested by scripts across all 14 missions and short War of Attrition wars; not yet played end-to-end by hand on multiple PCs, AMD/Intel GPUs, or physical LAN pairs.
+* **Alpha status:** tested by scripts across all 14 missions and short War of Attrition wars; not yet played end-to-end by hand on multiple PCs, or on AMD/Intel GPUs. LAN and online play are **untested** between two real PCs.
 * **Legacy dialogs:** multiplayer lobby and Open/Save dialogs still use standard Windows dialogs.
 * **Planned:** player-requested tweaks, continuing War of Attrition stories, **Linux / Steam Deck** support, **Vulkan** renderer, **online War of Attrition**, and custom online faction names.
 
