@@ -1,6 +1,6 @@
 # Builds and tests everything on Windows without the game: tests/standin.py writes a small program that takes the place of LED.exe.
 # The finished game program is never made or uploaded here, because it contains code translated from the player's own copy.
-# A tag such as v1.0 also prepares a release as a draft. Somebody has to look at it and publish it by hand.
+# A tag such as v1.0 also puts the setup program and the launcher on its release. If there is no release yet, it prepares a draft, which somebody has to look at and publish by hand.
 name: Windows build
 on:
   push:
@@ -147,11 +147,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: ledwars-installer-windows-x64
-      - name: Prepare a draft for a person to check and publish
+      - name: Add the files to the release, or prepare a draft for a person to check and publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           cmake -E tar cf ledwars-launcher-windows-x64.zip --format=zip ledwars-launcher || exit /b 1
+          rem the release may be there already: publishing one on GitHub with a new tag is what starts this run
+          gh release view "%TAG%" --repo "%REPO%" >nul 2>&1 && (gh release upload "%TAG%" ledwars-hd-remaster-setup.exe ledwars-launcher-windows-x64.zip --repo "%REPO%" & exit /b)
           gh release create "%TAG%" ledwars-hd-remaster-setup.exe ledwars-launcher-windows-x64.zip --repo "%REPO%" --draft --verify-tag --title "%TAG%" --notes "Launcher and tools. No game files are included: build the game program from the source with your own LED.exe, see README.md."
