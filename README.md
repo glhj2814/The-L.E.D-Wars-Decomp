@@ -131,54 +131,17 @@ Copy `ledwars.exe`, `ledwars.pdb`, `ledwars-launcher.exe`, `ledwars-smk.dll`, an
 
 ## ▸ War of Attrition
 
-Set roughly **20 years after the campaign**, LED U.S. has fractured into ten competing firms, nations are fading, and new powers rise. Enable **War of Attrition** during build to unlock:
+An optional large-scale mode, set about **20 years after the campaign**: LED U.S. has broken apart, nations are fading, and new powers fight over what is left. Enable **War of Attrition** when you build the game.
 
-* **Massive battlefields:** **1000×1000** (~60× the area of the largest 1997 map) or **248×248** cells across **Open Sea**, **Coast**, and **Landlocked** maps — with rivers, bridges, roads, woods, cliffs, 2 or 4 armies, ~60–150 starting units each, formations, and 17 random war causes.
-* **Adaptive AI &amp; learning:** armies pick strategies per wave (all-out push, raids, buildup, waiting, claiming LED fields), focus fire, retreat when outmatched, defend bases, hunt harvesters, repair wounded units, and learn from wins/losses.
-* **Branching stories &amp; free war:** free wars between chosen or random sides, the **Zealot Mission**, and branching **Mercenary**, **Zealot**, and **Rebel** stories (progress saved in `large\STORY*.TXT`).
-* **149 custom emblems &amp; faction banners:** own fictional designs, with a different set for each form of rule, rendered by [`tools/emblems/make_emblems.py`](tools/emblems/make_emblems.py) and [`src/banner.c`](src/banner.c) onto every base's rotating sign and war briefing screen.
-* **Economies with a character:** companies earn interest and win customers, bands live on loot, countries on rations and support, zealots on gifts, rebels on supporters and scrap. LED has a price that moves; a black market trades oil, LED and tanks, also at the camp of a band that has no base yet.
-* **Tactics:** armies fight in line of battle or in two wings, rebels hit and run, and now and then somebody fights like ants, bees or wolves. The computer keeps a reserve, repairs its vehicles and helps its allies, and your idle troops help each other.
-* **Starting places that fit:** countries hold their corner, companies build nearer to the rich fields, bands camp between two clients, zealots stand ahead, and rebels who need LED hide beside the fields of their richest enemy. Each side also starts with the units its way of fighting needs, at equal value. A better place costs some of the men, and no two enemies begin too close.
-* **Around the battle:** supply lines that can be cut, soldiers in buildings, dust storms with sand that blows across the land, and veterans who march with you in the next war.
-* **The Diplomat:** cease-fire, prisoner exchange, embargo, and soldiers who stay loyal near him. Every page you read pauses the war.
-* **Everybody has a job:** jeeps hunt harvesters, light tanks hunt long guns, heavy tanks break armour and towers, rocket men go for vehicles, long guns keep their distance, transports heal soldiers, constructors mend vehicles and flee from danger, and Led Men guard their leader. The same rules hold for every army.
-* **Army orders:** as long as your leader lives, he can send the whole army at once: against the resources, the army or the base of an enemy, to guard him, to defend the base, or home. `L` finds your leader, `C` your constructor.
-* **Bounties:** offer LED for an enemy leader, constructor or best fighter. Any unit earns a bonus in LED and one that fits your faction; an assassin can take a direct contract for double. Computer armies do the same to you.
-* **Beliefs:** ten countries under five forms of rule, three kinds of companies, bands, rebels, zealots and state companies all fight for something of their own, with small advantages and a price for them. The goal of the war adds another one.
-* **The Assassins Guild:** a band of its own. The most damage, a stronger bloodlust, and by far the highest wages and prices.
-* **Deep faction systems:** alliances, truces, gifts, backstabs, joint attack plans, surrenders, mercenary wages/debt/creditors, troop loyalty &amp; zealot faith, disguises &amp; espionage, spies/diplomats/lawyers claiming LED/oil fields, soldier ranks (Corporal/Sergeant/Captain), **separate promotions for vehicle crews, pilots and ships** (faster loading, harder to hit, longer range; the best crews repair themselves), **Assassins** with bloodlust, **R&amp;D** armour/weapon tiers, and faction-specific paint &amp; optional weapon colours by army.
+* **Huge battlefields:** maps up to about **60×** the area of the largest 1997 map, with 2 or 4 armies, rivers, bridges, cliffs and open sea.
+* **Six kinds of faction:** countries, companies, state companies, mercenary bands, zealots and rebels. Each has its own leader, special ability, economy and ways to win.
+* **Smarter enemies:** armies change their strategy, use formations and hit-and-run attacks, protect their bases, and learn from wins and losses.
+* **Diplomacy and espionage:** alliances, truces, backstabs, spies, bounties and the Assassins Guild.
+* **Leaders and veterans:** your leader can command the whole army at once, and experienced soldiers, crews and pilots earn promotions.
+* **Stories or free war:** branching mercenary, zealot and rebel stories, or a war between sides you choose.
+* **Its own look:** made-up flags and emblems for every faction, with a different set for each form of rule.
 
-| Faction | Leader &amp; Aura *(8 cells)* | Special Ability | Signature Alternate Victory Goals |
-|---|---|---|---|
-| **Country** (democracy) | **President** — soldiers take 20% less damage | *Call to arms* — 6 conscripts for 300 LED *(3m)* | Hold 3 LED/oil fields *(5 w/ ally)*, break corporate monopoly, or unite all survivors |
-| **Country** (federation) | **Chancellor** — all units take 11% less damage | *Common defence* — a third of the strength back for all hurt units within 12 cells, 400 LED *(2m)* | Hold 3 LED/oil fields *(5 w/ ally)*, break corporate monopoly, or unite all survivors |
-| **Country** (monarchy) | **Emperor** — all units deal 8% more, take 8% less and never waver | *Imperial decree* — the whole army hits 12% harder for 40 s, 500 LED *(3m)* | Hold 3 LED/oil fields *(5 w/ ally)*, break corporate monopoly, or unite all survivors |
-| **Country** (council state) | **Chairman** — soldiers take 10% less damage, all deal 6% more | *Special levy* — 80 LED from every building, 1500 at most *(3m)* | Hold 3 LED/oil fields *(5 w/ ally)*, break corporate monopoly, or unite all survivors |
-| **Country** (military rule) | **Marshal** — all units deal 12% more damage | *General offensive* — another 30% for 30 s, 400 LED *(2m)* | Hold 3 LED/oil fields *(5 w/ ally)*, break corporate monopoly, or unite all survivors |
-| **Company** | **CEO** — +15% damage *(5 LED/unit/10s)* | *Hostile takeover* — buy enemy building &lt;40% HP *(2m)* | Corner ⅔ of valley LED *(≥40k)*, win 3 court claims, or bankrupt all rivals (&lt;2k LED) |
-| **State Company** | Mix of Country &amp; Company *(30% / 50% / 70%)* | According to share | Hybrid conscript/mercenary economy, spies or lawyers, Guard tanks &amp; Prototypes |
-| **Mercenary Band** | **Director** — kills pay 10% of victim cost | *Better offer* — hire up to 3 enemy mercs *(2m)* | Become a corporation *(8 buildings &amp; 30k LED, 3m)* or destroy 120 enemies |
-| **Zealots** | **Inquisitor** — never defect; +25% dmg &lt;50% HP | *Judgement* — 5× damage beam + 10% convert *(90s)* | Hold half of all buildings *(≥8, 3m)* or convert 50 enemies |
-| **Rebels** | Promoted defector *(10 rebellion causes)* | Auto-replaced after 1m | Cause-specific victory *(free state, unpaid wages, etc.)* |
-
-*Eliminating every enemy always wins regardless of selected **Victory** mode. War of Attrition is currently single-player.*
-
-<details>
-<summary><b>▸ Faction-exclusive build menus, agents &amp; optional battle sounds</b></summary>
-
-| Side | Extra Barracks Units | Extra Factory Units |
-|---|---|---|
-| Country | Mercenaries, Loyal guard, Diplomat | Guard tank |
-| Company | Mercenaries, Assassin, Lawyer | Prototype |
-| State company | Mercenaries, Loyal guard, Assassin, Agent | Guard tank, Prototype |
-| Mercenary band | Veterans, Assassin, Negotiator | Raider |
-| Zealots | The faithful, Saboteur | Oath tank |
-| Rebels | Volunteers, Saboteur | Stolen tank |
-
-**Optional `woa_sounds\` clips:** drop audio clips (`mp3`, `wav`, `m4a`, `wma`) into `woa_sounds\` next to `ledwars.exe` to replace fallen-soldier cries and defeat stingers in War of Attrition only. Clips are not distributed here — see [`docs/battle_sounds.txt`](docs/battle_sounds.txt) and the launcher's Build page links: [fah](https://www.myinstants.com/en/instant/original-fah-91906/), [guha](https://www.101soundboards.com/sounds/23987221-guha-calebcity), [oah](https://www.101soundboards.com/sounds/24021346-oah), [calebcityj](https://www.101soundboards.com/sounds/23987222-calebcityj), and [he needs some milk](https://www.101soundboards.com/sounds/31294196-he-needs-some-milk-sound-effect-hd).
-
-</details>
+The built-in tutorial explains the rest in 30 lessons. *War of Attrition is currently single-player.*
 
 ---
 
