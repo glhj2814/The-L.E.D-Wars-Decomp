@@ -7,6 +7,8 @@ copy: keep it to yourself.
 
 This is an unofficial fan project. It is not connected with, or approved by, Larian Studios, Ionos, Arrakis N.V. or anyone named below.
 
+All rights and credit for *The L.E.D. Wars* belong to its creators: **Larian Studios** (developer), **Ionos** (publisher), and **Arrakis N.V.** (copyright notice) — including Swen Vincke (project leader &amp; programming), Stefaan Decorte (editor programming), Piet Dierickx, Kurt Huyghe, Tom Hendrickx, Luc Pollet (artwork), and Kirill Pokrovsky (music). Full credits are inside the game.
+
 ## This project: MIT License
 Copyright (c) 2026 [glhj2814](https://github.com/glhj2814)
 
@@ -36,6 +38,7 @@ None of these are included in this repository. Each stays under its own licence.
 | [Visual C++ and the Windows SDK](https://visualstudio.microsoft.com/) | Microsoft | Microsoft licence terms | compiling |
 | [CMake](https://github.com/Kitware/CMake) | Kitware and contributors | BSD-3-Clause | building |
 | [Ninja](https://github.com/ninja-build/ninja) | Evan Martin and contributors | Apache-2.0 | building |
+| [NSIS](https://nsis.sourceforge.io/) | Nullsoft and contributors | zlib/libpng and others | making the setup program, which contains its installer code |
 | [NumPy](https://github.com/numpy/numpy) | NumPy developers | BSD-3-Clause and others | picture and sound tools |
 | [Pillow](https://github.com/python-pillow/Pillow) | Jeffrey A. Clark, Fredrik Lundh and contributors | MIT-CMU | picture tools, checking pictures |
 | [Claude Code](https://claude.com/claude-code) | Anthropic | Anthropic terms | writing and testing the remaster |
