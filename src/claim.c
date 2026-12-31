@@ -86,7 +86,7 @@ void claim_talks(int p, int q) {                      /* an envoy of army p has 
     if (!army_company(p)) { for (k = 0; k < 4; k++) ally |= k != p && plays(k) && friends(p, k); if (!friends(p, q) || !ally) return; g_trade[p] = t + DEAL; pact_calm(q, p); LOG("claim: army %d has a trade treaty with army %d", p, q); if (p == me()) { sprintf(b, "Trade treaty with %s: for three minutes a tenth of all costs comes back, and it trusts you more", pact_name(q)); pact_news(b); } return; }
     if (!friends(p, q) && war_any(100) >= min(max(60 - war_grudge(q, p) / 6, 15), 60)) { LOG("claim: army %d, no agreement with army %d", p, q); if (p == me()) { sprintf(b, "%s signs nothing. Your lawyer can try again", pact_name(q)); pact_news(b); } return; }
     g_deal[p] = t + DEAL; LOG("claim: army %d has an agreement with army %d", p, q); if (!friends(p, q)) intel_report(p, q);     /* its books are a part of the files */
-    if (p == me()) { sprintf(b, "%s signs. For three minutes mercenaries cost you a quarter less%s", pact_name(q), friends(p, q) ? "" : ", and its books are open to you"); pact_news(b); } else if (spy_hired(p) < 20 && pact_stock(p, 0) > hire_ask(p) + 5000) spy_mercs(p, hire_ask(p), 60);
+    if (p == me()) { sprintf(b, "%s signs. For three minutes mercenaries cost you a quarter less%s", pact_name(q), friends(p, q) ? "" : ", and its books are open to you"); pact_news(b); } else if (war_cpu(p) && spy_hired(p) < 20 && pact_stock(p, 0) > hire_ask(p) + 5000) spy_mercs(p, hire_ask(p), 60);
 }
 /* ---- once a tick ---- */
 static void sieges(void) {                            /* every second */

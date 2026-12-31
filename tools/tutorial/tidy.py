@@ -9,7 +9,18 @@ def open_water(g, wet, game, seed=8):
     """g: the tiles; wet: the tiles with water in all four corners. Some of them are the water beside bridges, with a brown strip, or surf: only OPEN belongs in the open sea, and surf along the land"""
     g = np.array(g, np.int64); sea = np.isin(g, wet) | np.isin(g, OPEN); land = ~sea; coast = np.zeros_like(sea); coast[1:] |= land[:-1]; coast[:-1] |= land[1:]; coast[:, 1:] |= land[:, :-1]; coast[:, :-1] |= land[:, 1:]
     n = np.array([sum(int((m == t).sum()) for m in (load(f) for f in glob.glob(os.path.join(game, '*', '*.MAP')))) for t in OPEN], float); at = sea & ~np.isin(g, OPEN) & ((g >= 3900) | ~coast)
-    g[at] = np.random.default_rng(seed).choice(OPEN, int(at.sum()), p=n / n.sum()); print('open water', int(at.sum()), 'of', int(sea.sum()), 'laid anew'); return g
+    g[at] = np.random.default_rng(seed).choice(OPEN, int(at.sum()), p=n / n.sum()); print('open water', int(at.sum()), 'of', int(sea.sum()), 'laid anew'); return lone_marks(g, game, OPEN, n / n.sum())
+MARKS = {3988: ((-1, -1), (-1, 0), (0, -1)), 4245: ((-1, 0), (-1, 1), (0, 1)), 4251: ((-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0)), 4028: ((-1, -1), (-1, 0), (0, -1), (0, 1), (1, 0), (1, 1))}
+PLAIN = (4321, 4055)                                                            # they look like open water and let the same units pass as the MARKS
+def lone_marks(g, game, wet, p, seed=9):
+    """water with a brown corner (MARKS: where the neighbours that share it lie) in the middle of the sea: PLAIN, if none of those neighbours is land, shore or bridge. Then the surf that lay beside it is open water too"""
+    col = np.frombuffer(open(os.path.join(game, 'STATIC', 'COL.000'), 'rb').read(), np.uint8); mark = np.isin(g, list(MARKS)); sea = (col[g] == 5) | mark; H, W = g.shape; rng = np.random.default_rng(seed); done = np.zeros_like(mark)
+    inside = lambda y, x: 0 <= y < H and 0 <= x < W
+    for y, x in np.argwhere(mark): done[y, x] = all(not inside(y + j, x + i) or sea[y + j, x + i] for j, i in MARKS[int(g[y, x])])
+    land = ~sea | mark & ~done; surf = [(y, x) for y, x in np.argwhere((col[g] == 5) & ~np.isin(g, wet)) if any(done[max(y - 1, 0):y + 2, max(x - 1, 0):x + 2].ravel()) and not land[max(y - 1, 0):y + 2, max(x - 1, 0):x + 2].any()]
+    g[done] = rng.choice(PLAIN, int(done.sum()))
+    for y, x in surf: g[y, x] = rng.choice(wet, p=p)
+    print('marks in the sea', int(done.sum()), 'surf', len(surf), 'left', [(int(x), int(y)) for y, x in np.argwhere(mark & ~done)]); return g
 def part(g, b): return np.where((g >= b) & (g < b + 100), g - b, -1)
 def tidy(g, game, plain, seed=7):
     """g: the tiles; plain: a list of sets of tiles that may stand in for each other"""

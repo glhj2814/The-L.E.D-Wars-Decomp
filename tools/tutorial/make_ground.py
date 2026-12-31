@@ -94,6 +94,8 @@ for turn in range(6 if HUGE else 9 if LARGE else 20):
         g[y, x] = o[int(np.argmin(c))]
 from tidy import tidy, open_water
 g = tidy(g, game, [cand[k, k, k, k] for k in (0, 1) if (k, k, k, k) in cand]); g = open_water(g, cand.get((2, 2, 2, 2), []), game)
+if not LARGE:                                                                   # two brown corners by the upper shore of the lake that lone_marks leaves
+    for y, x, was, now in ((19, 33, 4028, 4055), (20, 37, 3988, 4321)): g[y, x] = now if g[y, x] == was else g[y, x]
 print('no tile for', missing)
 if HUGE and LARGE != 'hugeland':                                                # where the harbours can be: the first water from the corner's side
     print('shore', [next(((x, y) for x, y in line if want[y, x] == 2), None) for line in ([(i, i) for i in range(60, 248)], [(440, i) for i in range(60, 248)], [(440, i) for i in range(436, 248, -1)])])
