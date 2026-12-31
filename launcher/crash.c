@@ -30,7 +30,7 @@ int crash_url(const char *text, wchar_t *out, int room) {     /* the whole repor
     static char u[URLMAX * 4 + 1000]; char what[120], ver[80] = "", title[260]; const char *log = strstr(text, "\nLog:\n"), *p, *e, *end = text + strlen(text), *from; int at, left, i;
     if (!*LEDWARS_REPO) return 0; crash_what(text, what, sizeof what); if ((p = strstr(text, "\nProgram: ")) != NULL) sscanf(p + 10, "%79[^\n]", ver);
     _snprintf(title, sizeof title - 1, "Crash: %s (%s)", *what ? what : "unknown", ver); title[sizeof title - 1] = 0;
-    at = _snprintf(u, 400, "https://github.com/%s/issues/new?title=", LEDWARS_REPO); PUT(title); at += sprintf(u + at, "&body="); PUT("What were you doing when it happened?\n\n\n\nReport written by the game:\n```\n");
+    at = _snprintf(u, 400, "https://github.com/%s/issues/new?title=", LEDWARS_REPO); PUT(title); at += sprintf(u + at, "&body="); PUT("What were you doing when it happened?\n\n\n\nYour PC: if the report below lacks any of them, add your processor, graphics card, memory and Windows version.\n\n\n\nReport written by the game:\n```\n");
     left = URLMAX - at - 60; if (!log) log = end; else log++;
     for (p = text; p < log; p = e) { e = strchr(p, '\n'); e = e ? e + 1 : end; if (cost(p, e) > left) { PUT("(cut)\n"); break; } left -= cost(p, e); at = put(u, at, p, (int)(e - p)); }
     if (p >= log && log < end) {

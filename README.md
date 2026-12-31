@@ -117,6 +117,8 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 > *The installer is unsigned, so Windows may show an unknown-publisher prompt. Uninstalling keeps your saves, game folder, Python, and compiler.*
 >
 > *This is an alpha, tested on one PC with an NVIDIA graphics card. AMD and Intel graphics are untested.*
+>
+> *After a crash, open **Crash reports** in the launcher and press **Send to GitHub**. The report lists your PC's specs: processor, graphics card, memory, and Windows version. If you write an issue by hand, please include all four. Never attach game files or the built `ledwars.exe`.*
 
 ### Option B — Build from the Launcher
 

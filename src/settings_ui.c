@@ -4,6 +4,7 @@
 #include "tutorial.h"
 #include "people.h"
 #include "banner.h"
+#include "crash.h"
 #include "hdart.h"
 #include <shellapi.h>
 void orig_0043D748(Cpu *c); void orig_0043F730(Cpu *c); void orig_0043143C(Cpu *c); void orig_0043F544(Cpu *c);
@@ -153,7 +154,7 @@ static void see(void) { int n; rows(&n); if (g_sel < g_top) g_top = g_sel; if (g
 static void go(int page) { const Row *r; int n; g_page = page; g_sel = g_top = g_cap = g_ask = 0; g_drag = -1; if (page) { r = rows(&n); while (!usable(&r[g_sel])) g_sel++; } }
 static void follow(int id) { static const u8 w[3] = {S_FILTER, S_FPS, S_SMOOTH}; int i, b = preset_changed(id); for (i = 0; i < 3; i++) if (b >> i & 1) settings_changed(w[i]); }     /* presets and what they set */
 int preset_hd(void) { char p[MAX_PATH]; _snprintf(p, MAX_PATH - 1, "%s\\art.pack", hd_dir()); p[MAX_PATH - 1] = 0; return GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES; }
-void preset_start(void) { char w[300]; preset_changed(S_PRESET); preset_why(w, sizeof w); LOG("graphics preset %d. Automatic: %s", g_set[S_PRESET], w); }
+void preset_start(void) { char w[300]; preset_changed(S_PRESET); preset_why(w, sizeof w); LOG("graphics preset %d. Automatic: %s", g_set[S_PRESET], w); crash_specs(pc_specs()); }
 static void set(int id, int v) { int a, b; settings_range(id, &a, &b); b = hi(id); v = v < a ? a : v > b ? b : v; if (why_not(id) || v == g_set[id]) return; g_set[id] = v; settings_changed(id); follow(id); dirty(); }
 static void step(const Row *r, int d, int wrap) {
     int a, b; if (r->type == PICK) { set(r->id, settings_next(r->id, g_set[r->id], d, hi(r->id), wrap)); }

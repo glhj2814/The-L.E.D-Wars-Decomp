@@ -6,6 +6,7 @@
 #define COBJMACROS
 #include "settings_table.h"
 #include <dxgi1_6.h>
+#include <intrin.h>
 #include <stdlib.h>
 #include <string.h>
 typedef struct { char gpu[80]; unsigned mb; int w, h, hz, hd; } Pc;     /* mb: the card's own memory */
@@ -23,6 +24,14 @@ static void cards(void) {                             /* in the order of the "Gr
         WideCharToMultiByte(CP_ACP, 0, d.Description, -1, g_card[g_ncard].name, 79, NULL, NULL); g_card[g_ncard].name[79] = 0; g_card[g_ncard++].mb = (unsigned)(d.DedicatedVideoMemory >> 20);
     }
     IDXGIFactory_Release(f);
+}
+/* The processor and the graphics cards, for crash reports. The game asks at the start: after a crash it is too late to call Windows for them. */
+const char *pc_specs(void) {
+    static char b[800]; char name[49] = "", *q, *w; int r[4], i, n; if (*b) return b;
+    __cpuid(r, 0x80000000); if ((unsigned)r[0] >= 0x80000004u) for (i = 0; i < 3; i++) { __cpuid(r, 0x80000002 + i); memcpy(name + 16 * i, r, 16); }
+    for (q = w = name; *q; q++) if (*q > 32 || (*q == 32 && w > name && w[-1] != 32)) *w++ = *q; *w = 0;     /* some are padded with blanks */
+    n = sprintf(b, "Processor: %s, %lu threads\r\n", *name ? name : "unknown", GetActiveProcessorCount(ALL_PROCESSOR_GROUPS)); cards();
+    for (i = 0; i < g_ncard && i < 4; i++) n += sprintf(b + n, "Graphics card: %s, %u MB\r\n", g_card[i].name, g_card[i].mb); if (!g_ncard) strcpy(b + n, "Graphics card: none found\r\n"); return b;
 }
 typedef struct { int n; HMONITOR m[16]; } Mons;
 static BOOL CALLBACK mon(HMONITOR h, HDC d, LPRECT r, LPARAM p) {     /* the primary one first, as the "Monitor" setting counts */
