@@ -47,8 +47,19 @@ ok, parts, text = changed(0x400, 0x5ff, 0x9000)
 check('a small patch is accepted and said', ok and parts == [0x400, 0x9000] and 'small changes (2 of 752 parts)' in text, text)
 ok, parts, text = changed(*range(0x400, 0x400 + 512 * 41, 512))
 check('many changes are refused', not ok and '41 of its 752 parts differ' in text, text)
+check('the game without its patches is told which to install', '1.14b and then 1.15b' in led_exe.compare(bytes(led_exe.OLD))[2])
 check('another layout is refused', not changed(128 + 24 + 16)[0])
+ok, parts, text = changed(*range(0x52200, 0x57c00, 512))
+check('changed texts are accepted', ok and len(parts) == 45, text)
+other = led_exe.SIZE - 1
+(game / 'LED.exe').write_bytes(led[:other]); (game / 'LED.BAK').write_bytes(led)
+check('a patched LED.exe with a backup next to it: the backup is used', led_exe.pick(game)[0] == game / 'LED.BAK')
+(game / led_exe.KEPT).write_bytes(led)
+check('the kept copy comes before a backup', led_exe.pick(game)[0] == game / led_exe.KEPT)
+(game / led_exe.KEPT).unlink(); (game / 'LED.BAK').unlink()
+check('without one the player is told what to do', led_exe.pick(game)[0] is None and 'from before it' in led_exe.pick(game)[1])
 (game / 'LED.exe').write_bytes(led)
+check('a good LED.exe comes first', led_exe.pick(game) == (game / 'LED.exe', ''))
 
 for name in ('d3d12', 'vulkan', 'd3d11;d3d12;vulkan;opengl'):
     check('renderer %s is accepted' % name, bg.renderers(name) == name)
@@ -87,16 +98,17 @@ check('and one that does not run is not', not bg.running(game / 'ledwars.exe'))
 (build / 'ledwars.exe').write_bytes(b'new program')
 (build / 'ledwars.pdb').write_bytes(b'names')
 try:
-    bg.install(build, game); stopped = False
+    bg.install(build, game, game / 'LED.exe'); stopped = False
 except bg.Stop:
     stopped = True
 check('an unfinished build replaces nothing', stopped and (game / 'ledwars.exe').read_bytes() == b'old program' and not (game / 'ledwars.pdb').exists())
 (build / 'ledwars-smk.dll').write_bytes(b'films')
-bg.install(build, game)
+bg.install(build, game, game / 'LED.exe')
+check('the copy it was built from is kept', (game / led_exe.KEPT).read_bytes() == led)
 check('the new program is in, the old one kept', (game / 'ledwars.exe').read_bytes() == b'new program' and (game / 'ledwars.old.exe').read_bytes() == b'old program')
-bg.install(build, game)
+bg.install(build, game, game / led_exe.KEPT)
 check('building the same again keeps the one before', (game / 'ledwars.old.exe').read_bytes() == b'old program')
-check('only our files in the game folder', sorted(p.name for p in game.iterdir()) == ['LED.exe', 'ledwars-smk.dll', 'ledwars.exe', 'ledwars.old.exe', 'ledwars.pdb'])
+check('only our files in the game folder', sorted(p.name for p in game.iterdir()) == ['LED.exe', 'ledwars-original.dat', 'ledwars-smk.dll', 'ledwars.exe', 'ledwars.old.exe', 'ledwars.pdb'])
 
 try:
     bg.clear(game); stopped = False

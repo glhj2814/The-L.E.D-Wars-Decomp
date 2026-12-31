@@ -99,13 +99,16 @@ static const HostEntry *find_host(const char *n) {
     return NULL;
 }
 
-static int load_image(const char *path) {
+static u32 crc32(const u8 *p, long n) { u32 c = ~0u; int k; while (n-- > 0) { c ^= *p++; for (k = 0; k < 8; k++) c = c >> 1 ^ (0xedb88320u & (0u - (c & 1))); } return ~c; }
+/* exact: only the very file this program was made from. Any other could hold data that does not fit the translated code */
+static int load_image(const char *path, int exact) {
     FILE *f = fopen(path, "rb"); long n; u8 *d; IMAGE_NT_HEADERS32 *nt; IMAGE_SECTION_HEADER *s; int i; u32 base;
     if (!f) return 0;
     fseek(f, 0, SEEK_END); n = ftell(f); rewind(f); d = malloc(n); if (fread(d, 1, n, f) != (size_t)n) n = 0; fclose(f);
-    if (n < 4096) return 0;
+    if (n < 4096 || exact && crc32(d, n) != g_led_crc) { free(d); return 0; }
     nt = (IMAGE_NT_HEADERS32 *)(d + ((IMAGE_DOS_HEADER *)d)->e_lfanew); base = nt->OptionalHeader.ImageBase;
-    if (n != 394752 || base != 0x400000 || nt->OptionalHeader.AddressOfEntryPoint + base != g_entry) return 0;
+    if (n != 394752 || base != 0x400000 || nt->OptionalHeader.AddressOfEntryPoint + base != g_entry) { free(d); return 0; }
+    LOG("game data from %s%s", path, exact ? "" : ", which has changed since this program was built");
     VirtualAlloc(MEM(base), nt->OptionalHeader.SizeOfImage, MEM_COMMIT, PAGE_READWRITE);
     memcpy(MEM(base), d, 0x400); s = IMAGE_FIRST_SECTION(nt);
     for (i = 0; i < nt->FileHeader.NumberOfSections; i++) if (s[i].PointerToRawData) memcpy(MEM(base + s[i].VirtualAddress), d + s[i].PointerToRawData, s[i].SizeOfRawData);
@@ -119,14 +122,16 @@ static int load_image(const char *path) {
     return 1;
 }
 
-/* LED.exe is looked for in the current folder, next to this program, and in the folder chosen in the launcher */
+/* the copy kept when the game was built, or LED.exe: a patch may have changed that one since */
+static int load_game(void) { return load_image("ledwars-original.dat", 1) || load_image("LED.exe", 1) || load_image("LED.exe", 0); }
+/* The game is looked for in the current folder, next to this program, and in the folder chosen in the launcher */
 static int find_game(const char *exedir) {
     char p[MAX_PATH + 40], l[1100]; wchar_t w[1024]; FILE *f; int ok = 0; const char *u = getenv("LEDWARS_USERDIR");
-    if (load_image("LED.exe")) return 1;
+    if (load_game()) return 1;
     _snprintf(p, sizeof p - 1, "%s%s\\launcher.ini", u ? u : exedir, u ? "" : "\\userdata"); p[sizeof p - 1] = 0; f = fopen(p, "r");
-    if (!_chdir(exedir) && load_image("LED.exe")) { if (f) fclose(f); return 1; }
+    if (!_chdir(exedir) && load_game()) { if (f) fclose(f); return 1; }
     if (!f) return 0;
-    while (!ok && fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "game=", 5) && l[5] && MultiByteToWideChar(CP_UTF8, 0, l + 5, -1, w, 1024) && !_wchdir(w)) ok = load_image("LED.exe"); }
+    while (!ok && fgets(l, sizeof l, f)) { l[strcspn(l, "\r\n")] = 0; if (!strncmp(l, "game=", 5) && l[5] && MultiByteToWideChar(CP_UTF8, 0, l + 5, -1, w, 1024) && !_wchdir(w)) ok = load_game(); }
     fclose(f); return ok;
 }
 static void no_game(const char *exedir) {

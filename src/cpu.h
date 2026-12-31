@@ -22,7 +22,7 @@ extern u8 *g_mem;                   /* guest address 0 */
 typedef void (*Fn)(Cpu *);
 typedef struct { u32 addr; Fn fn; } FuncEntry;
 typedef struct { u32 slot; const char *dll, *name; } ImportEntry;
-extern const FuncEntry g_funcs[]; extern const int g_nfuncs; extern const u32 g_entry;
+extern const FuncEntry g_funcs[]; extern const int g_nfuncs; extern const u32 g_entry, g_led_crc;     /* g_led_crc: CRC-32 of the LED.exe this was translated from */
 extern const ImportEntry g_imports[]; extern const int g_nimports;
 void call_ind(Cpu *c, u32 target);
 void trap(Cpu *c, u32 addr, const char *why);
