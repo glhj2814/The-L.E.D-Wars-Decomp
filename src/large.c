@@ -175,6 +175,14 @@ void large_test(void) {                               /* test scripts: the guard
 void orig_00416E0C(Cpu *c); void hook_00416E0C(Cpu *c) {     /* Space after the end: the campaign goes on. A war does not belong to it: back to the title screen */
     if (g_on && !M32(0x4587d4)) { LOG("large battle: back to the title screen"); g_on = 0; PostMessageA(g_hwnd, WM_CHAR, 'Q', 1); RET(0); return; } orig_00416E0C(c);
 }
+int same_tile(int now, int ours) {                    /* our maps are known by their tiles. v0.3.1 laid open water where these stood: a game saved before it still counts, any other difference does not */
+    static const short old[] = {2572, 2581, 2602, 2611, 2621, 2630, 2640, 2643, 2651, 2672, 2673, 2681, 2682, 2712, 2713, 2724, 2734, 2735, 2745, 2756,
+        2757, 2766, 2767, 2775, 2784, 2785, 2794, 2802, 2803, 3988, 3989, 3998, 3999, 4028, 4045, 4055, 4065, 4078, 4085, 4087,
+        4088, 4095, 4107, 4117, 4151, 4184, 4185, 4189, 4216, 4234, 4245, 4247, 4251, 4255, 4286, 4295, 4299, 4309, 4316, 4321,
+        4336, 4344, 4354, 4356, 4364, 4368, 4384, 4423, 4424, 4428, 4439, 4454, 4465, 4487, 4488, 4517, 4542}; int i;
+    if (now == ours) return 1; if (!((u32)(ours - 2614) < 34 && (ours - 2614) % 10 < 4) && ours != 4055 && ours != 4321) return 0;     /* the tiles that were laid: OPEN and PLAIN in tools/tutorial/tidy.py */
+    for (i = 0; i < (int)(sizeof old / sizeof *old); i++) if (old[i] == now) return 1; return 0;
+}
 void large_loaded(void) {                             /* every map and saved game comes through here */
     static const u8 army[10] = {0, 16, 0, 19, 1, 16, 0, 6, 3, 19}, base[][3] = {{1, 12, 11}, {1, 18, 11}, {4, 25, 16}, {5, 11, 17}, {6, 17, 17}, {2, 24, 11}, {3, 24, 8}, {16, 28, 29}, {16, 20, 28}},
         more[][3] = {{16, 33, 14}, {18, 38, 20}, {16, 13, 29}, {1, 6, 12}, {12, 34, 24}, {6, 6, 19}, {2, 12, 5}, {1, 19, 5}, {16, 26, 4}, {12, 33, 9}};     /* a small base lacks the last of the first list, a large one has some of the second */
@@ -183,7 +191,7 @@ void large_loaded(void) {                             /* every map and saved gam
 #ifdef LEDWARS_NO_ATTRITION
     if ((int)M32(0x4585fc) > 0) notice("This battle needs War of Attrition. You can add it in the launcher"); return;
 #endif
-    { int great = M32(0x4585d4) == WORLD_LAND, n_ = (int)(M32(0x4585d4) * M32(0x4585d8)); for (k = 0; k < 3; k++) { const short *q = ground(great, k); for (i = 0; q && i < n_ && (int)M32(m + 8 * i) == q[i]; i++); if (i == n_) break; } if (k == 3) return; measure(great, k); }
+    { int great = M32(0x4585d4) == WORLD_LAND, n_ = (int)(M32(0x4585d4) * M32(0x4585d8)); for (k = 0; k < 3; k++) { const short *q = ground(great, k); for (i = 0; q && i < n_ && same_tile((int)M32(m + 8 * i), q[i]); i++); if (i == n_) break; } if (k == 3) return; measure(great, k); }
     g_on = 1; g_look = 0; ai_new_map(); econ_new_map(); spy_new_map(); g_budget = M32(0x458910); M32(0x458910) = 0x4000;     /* way finding per tick: eight times the units need it */
     if ((int)M32(0x4585fc) > 0 || (int)M32(0x4586bc) > 0) { LOG("large battle: a saved game"); march_note(); if (tower_wake()) game(0x408be4, 0, 0, 0, 0); pact_new_map(1); lead_new_map(1); war_lesson_map(1); war_loaded(); rnd_new_map(1); return; }
     pact_new_map(0); lead_new_map(0); rnd_new_map(0); seats();

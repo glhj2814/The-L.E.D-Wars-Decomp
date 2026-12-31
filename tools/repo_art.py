@@ -113,7 +113,7 @@ if __name__ == '__main__':
     print('banner', poster('banner', 1200, 420, 11, 118, [('UNOFFICIAL HD REMASTER', 4, '#fff4d8')], 50, 1997))
     print('social', poster('social', 1280, 640, 12, 176, [('UNOFFICIAL HD REMASTER', 5, '#fff4d8'), ('FOR MODERN WINDOWS PCS', 3, '#ffb030')], 70, 2026))
     for i, (t, p) in enumerate((('WHAT WE BUILT', .85), ('QUICK START', .5), ('WAR OF ATTRITION', .9), ('GRAPHICS & AUDIO', .75)), 1): panel(i, t, p)
-    for b in (('release', 'RELEASE', 'V0.3.0-ALPHA', '#ff8a2a'), ('platform', 'PLATFORM', 'WINDOWS X64', '#ff5a3c'), ('renderers', 'RENDERERS', 'D3D11 / D3D12 / VULKAN / OPENGL', '#4cc4ff'),
+    for b in (('release', 'RELEASE', 'V0.3.1-ALPHA', '#ff8a2a'), ('platform', 'PLATFORM', 'WINDOWS X64', '#ff5a3c'), ('renderers', 'RENDERERS', 'D3D11 / D3D12 / VULKAN / OPENGL', '#4cc4ff'),
               ('files', 'GAME FILES', 'NONE INCLUDED', '#9be84f'), ('license', 'LICENSE', 'MIT - CODE ONLY', '#ffc83c'), ('go_start', 'QUICK START', '', ''), ('go_built', 'WHAT WE BUILT', '', ''),
               ('go_attrition', 'WAR OF ATTRITION', '', ''), ('go_graphics', 'GRAPHICS & AUDIO', '', '')): badge(*b)
     s = 'END TRANSMISSION'

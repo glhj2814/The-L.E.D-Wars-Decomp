@@ -84,7 +84,7 @@ void place_house(int type, int player, int x, int y) { u32 t = M32(0x4586b0) + t
 void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) {
     { const char *n = (const char *)MEM(EAX), *b = strrchr(n, '\\'); g_netwar = large_net(b ? b + 1 : n); war_people_new(); war_seats_new(); }     /* EAX: the file name */ way_new_map();     /* every map and saved game comes through here */
     int i; u32 m; orig_004121AC(c); g_on = 0; ruin_new_map(); large_loaded(); if (M32(0x4587d4) || M32(0x4585d4) != TUT_W || M32(0x4585d8) != TUT_H || !(m = M32(0x4585dc))) return;
-    for (i = 0; i < TUT_W * TUT_H; i++) if ((int)M32(m + 8 * i) != g_ground[i]) return;
+    for (i = 0; i < TUT_W * TUT_H; i++) if (!same_tile((int)M32(m + 8 * i), g_ground[i])) return;
     g_on = 1; g_step = g_wait = g_recall = g_look = 0; g_done = 0; g_begun = now_ms(); g_base = -1;
     if ((int)M32(0x4585fc) > 0 || (int)M32(0x4586bc) > 0) { g_step = L_POWER; LOG("tutorial: a saved game"); return; }     /* lessons that are done pass by at once */
     place_unit(U_CONSTRUCTOR, 0, 18, 53); for (i = 0; i < 4; i++) place_unit(U_INFANTRY, 0, 22 + i % 2 * 2, 50 + i / 2 * 2);
