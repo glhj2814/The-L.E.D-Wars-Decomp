@@ -117,8 +117,6 @@ if(MSVC)
   target_compile_options(ledwars PRIVATE $<$<COMPILE_LANGUAGE:C>:/W2 /wd4996 /wd4244 /we4013 /Z7>)
   target_link_options(ledwars PRIVATE /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:ledwars.pdb)     # ledwars.pdb gives crash reports the names of functions
   target_compile_options(game_code PRIVATE /W2 /wd4996 /wd4244)
-  # Windows' own DLLs only: patches for the 1997 game put 32-bit ones (winmm, dsound, d3d11, dxgi ...) into its folder, and with one of those nothing would start
-  target_link_options(ledwars PRIVATE /DEPENDENTLOADFLAG:0x800)
 endif()
 
 # The launcher: settings, mods, HD files and Play. It shares the settings tables and file format with the game.
@@ -139,7 +137,6 @@ endforeach()
 if(MSVC)
   set_property(TARGET ledwars-launcher ledwars-smk PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   target_compile_options(ledwars-launcher PRIVATE $<$<COMPILE_LANGUAGE:C>:/W3>)
-  target_link_options(ledwars-launcher PRIVATE /DEPENDENTLOADFLAG:0x800)
 endif()
 # the launcher looks for the HD tools next to itself
 add_custom_command(TARGET ledwars-launcher POST_BUILD
