@@ -192,8 +192,8 @@ for _ in range(4000):
         for a, b in q:
             u, v = rot(x, y, k); u, v = int(u + a), int(v + b)
             if len(trees) < 240 and 6 < u < W - 6 and 6 < v < H - 6 and plain(u - 1, v - 2, 3, 4, GRASS) and not any(abs(u - c) < 2 and abs(v - d) < 2 for c, d in trees[-40:]): trees.append((u, v))
-from tidy import tidy
-g = tidy(g, game, [cand[k, k, k, k] for k in (GRASS, FIELD, SAND, ROAD) if (k, k, k, k) in cand])
+from tidy import tidy, open_water
+g = tidy(g, game, [cand[k, k, k, k] for k in (GRASS, FIELD, SAND, ROAD) if (k, k, k, k) in cand]); g = open_water(g, cand[WATER, WATER, WATER, WATER], game)
 g = g.astype('<u2'); print('trees', len(trees)); print('range', g.min(), g.max())
 sea_ = shore_ = None
 def shore(line): return next((p for p in line if want[p[1], p[0]] == WATER), None)

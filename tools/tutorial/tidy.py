@@ -4,6 +4,12 @@ import collections, glob, os, struct
 import numpy as np
 SETS = (2400, 1270, 1100)                                                       # the pieces of the cliffs on grass, sand and fields; -1 below is a cell without one
 def load(f): d = open(f, 'rb').read(); w, h = struct.unpack_from('<ii', d); return np.frombuffer(d, '<i4', w * h * 2, 8)[::2].reshape(h, w)
+OPEN = [2614 + 10 * j + i for j in range(4) for i in range(4)]                  # the open water of the game's own maps, laid at random
+def open_water(g, wet, game, seed=8):
+    """g: the tiles; wet: the tiles with water in all four corners. Some of them are the water beside bridges, with a brown strip, or surf: only OPEN belongs in the open sea, and surf along the land"""
+    g = np.array(g, np.int64); sea = np.isin(g, wet) | np.isin(g, OPEN); land = ~sea; coast = np.zeros_like(sea); coast[1:] |= land[:-1]; coast[:-1] |= land[1:]; coast[:, 1:] |= land[:, :-1]; coast[:, :-1] |= land[:, 1:]
+    n = np.array([sum(int((m == t).sum()) for m in (load(f) for f in glob.glob(os.path.join(game, '*', '*.MAP')))) for t in OPEN], float); at = sea & ~np.isin(g, OPEN) & ((g >= 3900) | ~coast)
+    g[at] = np.random.default_rng(seed).choice(OPEN, int(at.sum()), p=n / n.sum()); print('open water', int(at.sum()), 'of', int(sea.sum()), 'laid anew'); return g
 def part(g, b): return np.where((g >= b) & (g < b + 100), g - b, -1)
 def tidy(g, game, plain, seed=7):
     """g: the tiles; plain: a list of sets of tiles that may stand in for each other"""
