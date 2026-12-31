@@ -32,5 +32,9 @@
     "ultrawide",
     "launcher"
   ],
+  "help": [
+    "Testing on AMD graphics cards",
+    "Testing on Intel graphics"
+  ],
   "notes": "Public alpha. All 14 missions, films and saves work. Direct3D 11, Direct3D 12, Vulkan or OpenGL, up to 4K and 32:9, optional HD art made on your PC, modern controls, tutorials, and War of Attrition, a new large-scale mode. LAN and join-code multiplayer is untested between two real PCs. Tested on one PC with an NVIDIA card. Needs your own copy."
 }
