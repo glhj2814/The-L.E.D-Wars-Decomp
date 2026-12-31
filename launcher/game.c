@@ -1,6 +1,6 @@
 /* The game folder, the settings file, mods, starting the game. Nothing here writes into the game's own files. */
 #include "launcher.h"
-#include <bcrypt.h>
+#include "led_exe.h"
 #include <tlhelp32.h>
 
 wchar_t g_base[PATHN], g_userdir[PATHN], g_gamedir[PATHN], g_gamewhy[600];
@@ -35,29 +35,30 @@ static void config_load(wchar_t *game) {
 }
 
 /* ---- is this the game we know? ---- */
-static int sha256(const wchar_t *path, char *hex) {
-    BCRYPT_ALG_HANDLE a = NULL; BCRYPT_HASH_HANDLE h = NULL; unsigned char buf[65536], d[32]; FILE *f = _wfopen(path, L"rb"); size_t n; int i, ok = 0;
-    if (!f) return 0;
-    if (!BCryptOpenAlgorithmProvider(&a, BCRYPT_SHA256_ALGORITHM, NULL, 0) && !BCryptCreateHash(a, &h, NULL, 0, NULL, 0, 0)) {
-        while ((n = fread(buf, 1, sizeof buf, f)) > 0) BCryptHashData(h, buf, (ULONG)n, 0);
-        ok = !ferror(f) && !BCryptFinishHash(h, d, 32, 0); for (i = 0; ok && i < 32; i++) sprintf(hex + 2 * i, "%02x", d[i]);
-    }
-    if (h) BCryptDestroyHash(h); if (a) BCryptCloseAlgorithmProvider(a, 0); fclose(f); return ok;
+/* the whole file, which must have the right size; NULL if it cannot be read */
+static unsigned char *read_led(const wchar_t *path) {
+    FILE *f = _wfopen(path, L"rb"); unsigned char *d = malloc(LED_SIZE); int ok = f && d && fread(d, 1, LED_SIZE, f) == LED_SIZE;
+    if (f) fclose(f); if (!ok) { free(d); d = NULL; } return d;
 }
 int game_check(const wchar_t *dir, wchar_t *why, int room) {
     static const wchar_t *need[] = {L"GFX\\TITLE.PCX", L"GFX\\OPTIONS.PCX", L"GFX\\FONT1.PCX", L"GFX\\FONT2.PCX", L"GFX\\FONT3.PCX", L"GFX\\FONT4.PCX", L"GFX\\FONT5.PCX",
         L"STATIC\\GAMEPAL.PAL", L"STATIC\\IMAGE_D.000", L"STATIC\\IMAGE_I.000", L"STATIC\\PICLIST.2", L"STATIC\\GROUPS.000", L"STATIC\\BUILDING.000", L"STATIC\\UNIT.000", L"STATIC\\ANIMT.000", L"STATIC\\COL.000",
         L"LEVELS\\LEVEL1.MAP", L"LEVELS\\LEVEL1.DAT", L"DEFAULT.DAT"};
-    wchar_t p[PATHN], missing[400] = L""; char hex[65]; WIN32_FILE_ATTRIBUTE_DATA d; int i, n = 0;
+    wchar_t p[PATHN], missing[400] = L""; unsigned char *led; WIN32_FILE_ATTRIBUTE_DATA d; int i, n = 0, changed;
     why[0] = 0;
     if (!*dir) { _snwprintf(why, room - 1, L"No game folder chosen yet. Choose the folder that holds LED.exe."); return 0; }
     if (!dir_exists(dir)) { _snwprintf(why, room - 1, L"The folder does not exist."); return 0; }
     join(p, dir, L"LED.exe");
     if (!file_exists(p)) { _snwprintf(why, room - 1, L"There is no LED.exe in this folder. Choose the folder where L.E.D. Wars is installed."); return 0; }
-    if (!GetFileAttributesExW(p, GetFileExInfoStandard, &d) || !sha256(p, hex)) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
-    if (strcmp(hex, GAME_SHA256)) { _snwprintf(why, room - 1, L"This LED.exe is a different version (%lu bytes, SHA-256 starts %.12hs). The remaster needs version 1.15b, 394,752 bytes.", d.nFileSizeLow, hex); return 0; }
+    if (!GetFileAttributesExW(p, GetFileExInfoStandard, &d)) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
+    if (d.nFileSizeHigh || d.nFileSizeLow != LED_SIZE) { _snwprintf(why, room - 1, L"This LED.exe is another version (%llu bytes). The remaster needs version 1.15b, 394,752 bytes.", (unsigned long long)d.nFileSizeHigh << 32 | d.nFileSizeLow); return 0; }
+    if (!(led = read_led(p))) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
+    changed = led_changed(led); free(led);
+    if (changed < 0) { _snwprintf(why, room - 1, L"This LED.exe has the size of version 1.15b, but is laid out differently. It is another version, a packed or a damaged copy."); return 0; }
+    if (changed > LED_LIMIT) { _snwprintf(why, room - 1, L"This LED.exe has the size of version 1.15b, but %d of its %d parts differ. It is another version or a damaged copy.", changed, LED_PARTS); return 0; }
     for (i = 0; i < (int)(sizeof need / sizeof *need); i++) { join(p, dir, need[i]); if (!file_exists(p)) { if (n++ < 6) { if (*missing) wcscat(missing, L", "); wcscat(missing, need[i]); } } }
     if (n) { _snwprintf(why, room - 1, L"%d needed files are missing, for example %s. Install the game again or choose another folder.", n, missing); why[room - 1] = 0; return 0; }
+    if (changed) _snwprintf(why, room - 1, L"Found. This LED.exe is version 1.15b with small changes (%d of %d parts). It should work, but has not been tested.", changed, LED_PARTS);
     return 1;
 }
 void game_set(const wchar_t *dir) {

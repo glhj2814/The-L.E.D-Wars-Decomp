@@ -12,12 +12,11 @@
 #include "../src/settings_table.h"
 
 #define PATHN 1024
-#define GAME_SHA256 "c816c3a9fa713bb6b31e796cecf099f8bc8551702cc08c1215f0a7462f6d1f0d"
 #define WM_HD (WM_APP + 1)                          /* a background job has news */
 
 /* game.c */
 extern wchar_t g_base[PATHN], g_userdir[PATHN], g_gamedir[PATHN];     /* the launcher's folder, userdata, the game */
-extern wchar_t g_gamewhy[600];                      /* what is wrong with the game folder, empty if it is good */
+extern wchar_t g_gamewhy[600];                      /* what is wrong with the game folder; if it is good, a note on LED.exe or empty */
 extern int g_gameok, g_close_on_play, g_ai_declined;
 extern wchar_t g_source[PATHN];                     /* the source folder the player chose, to build from; may be empty */
 void paths_init(const wchar_t *gamearg);

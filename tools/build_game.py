@@ -5,11 +5,11 @@ Standard library only. It installs and downloads nothing: what is missing is nam
 
 The build is done in build/player inside the source folder. The new ledwars.exe replaces the old one only when everything
 worked; the old one is kept as ledwars.old.exe. Lines "progress N% text" are for the launcher."""
-import argparse, ctypes, hashlib, importlib.metadata, os, re, shutil, subprocess, sys, threading
+import argparse, ctypes, importlib.metadata, os, re, shutil, subprocess, sys, threading
 from ctypes import wintypes
 from pathlib import Path
+import led_exe
 
-SHA256 = 'c816c3a9fa713bb6b31e796cecf099f8bc8551702cc08c1215f0a7462f6d1f0d'
 GET_VS = 'Get it from https://visualstudio.microsoft.com/downloads/ (Build Tools for Visual Studio, "Desktop development with C++").'
 RENDERERS = 'd3d11', 'd3d12', 'vulkan', 'opengl'
 MARK = 'ledwars-build.txt'              # in the build folder: it is ours and may be emptied
@@ -130,7 +130,9 @@ def running(exe):
 def check_game(game):
     exe = game / 'LED.exe'
     if not exe.is_file(): raise Stop(f'There is no LED.exe in {game}.')
-    if hashlib.sha256(exe.read_bytes()).hexdigest() != SHA256: raise Stop('This LED.exe is a different version. The remaster needs version 1.15b, 394,752 bytes.')
+    ok, _, text = led_exe.compare(exe.read_bytes())
+    if not ok: raise Stop(text)
+    if text: print(text, flush=True)
     if running(game / 'ledwars.exe'): raise Stop('The game is running. Close it first.')
     return exe
 
