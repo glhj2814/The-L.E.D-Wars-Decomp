@@ -61,6 +61,7 @@ static void timing(int end) {
     if (!end) { if (g_qn >= 4 && ID3D11DeviceContext_GetData(X, (ID3D11Asynchronous *)q[2], &j, sizeof j, 0) == S_OK && ID3D11DeviceContext_GetData(X, (ID3D11Asynchronous *)q[0], &a, 8, 0) == S_OK && ID3D11DeviceContext_GetData(X, (ID3D11Asynchronous *)q[1], &b, 8, 0) == S_OK && !j.Disjoint) g_ms = g_ms * .9 + (b - a) * 100.0 / j.Frequency; ID3D11DeviceContext_Begin(X, (ID3D11Asynchronous *)q[2]); ID3D11DeviceContext_End(X, (ID3D11Asynchronous *)q[0]); }
     else { ID3D11DeviceContext_End(X, (ID3D11Asynchronous *)q[1]); ID3D11DeviceContext_End(X, (ID3D11Asynchronous *)q[2]); g_qi = (g_qi + 1) & 3; g_qn++; }
 }
+int hdgpu_lit(ID3D11ShaderResourceView *p) { return p && p == s_lit; }     /* a picture with the modern light: its fourth channel says what shines */
 double hdgpu_ms(void) { return g_ms; } int hdgpu_pages(void) { return g_pages; }
 static void base(int n) { struct { float w, h; u32 base, pad; float gain[4]; } k = {(float)g_w, GH, n, hd_n | HX << 24, {hd_gain[0], hd_gain[1], hd_gain[2], HD_LOOK}}; ID3D11DeviceContext_UpdateSubresource(X, (ID3D11Resource *)b_c, 0, NULL, &k, 0, 0); }
 ID3D11ShaderResourceView *hdgpu_draw(ID3D11Device *dev, ID3D11DeviceContext *ctx, ID3D11ShaderResourceView *frame, ID3D11ShaderResourceView *pal) {

@@ -7,6 +7,7 @@
    Creeds: what an army believes in, by its form of rule or business, and the goal of its war. Both give a few per cent under conditions of their own, and most cost something as well. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 #define R(p) (0x477288 + (p) * 0x8e)
 #define MARK(u) (M32((u) + 0x1c) + 0x3c)
@@ -17,9 +18,9 @@ static int lives(u32 u) { return !(M8(u + 0x21c) & 2) && !M16(M32(u + 0x1c) + 0x
 static int ux(u32 u) { return (s16)M16(u + 0x222) / 32; } static int uy(u32 u) { return (s16)M16(u + 0x224) / 32; } static int bx(u32 b) { return (s16)M16(b + 0xc4) / 32; } static int by(u32 b) { return (s16)M16(b + 0xc6) / 32; }
 static int far_(int x, int y, int X, int Y) { return max(abs(x - X), abs(y - Y)); } static int gap(u32 a, u32 b) { return far_(ux(a), uy(a), ux(b), uy(b)); }
 static int plays(int p) { return p >= 0 && p < 4 && M16(R(p) + 0x8c) && pact_size(p) > 0; } static int foe(int p, int q) { return p >= 0 && p < 4 && q >= 0 && q < 8 && p != q && !(M16(R(p) + 0x8a) >> q & 1) && !dipl_truce(p, q); }
-static int thinks(int p) { return p != me() || M32(R(p)) == 1; } static int on_foot(int k) { return k == 2 || k == 11 || k == 12 || k == 16 || k == 19; }
+static int thinks(int p) { return war_cpu(p); } static int on_foot(int k) { return k == 2 || k == 11 || k == 12 || k == 16 || k == 19; }
 static int idle(u32 u) { return !M16(u + 0x200) && !M16(u + 0x226) && !M16(u + 0x228); } static int fights(u32 u) { return (s16)M16(u + 0x1ea) > 0 && kind(u) != 12 && kind(u) != 22 && kind(u) != 23; }
-static int seen(int x, int y) { return M8(M32(0x4585ec) + y * M32(0x4585d4) + x); }     /* the player knows this place */
+static int seen(int p, int x, int y) { return war_seen(p, x, y); }     /* the player knows this place */
 static int without(int k) { static int m = -1; if (m < 0) { const char *s = getenv("LEDWARS_SCRIPT") ? getenv("LEDWARS_DUTYNO") : NULL; m = s ? atoi(s) : 0; } return m & k; }     /* test wars: 1 duties, 2 bounties, 4 creeds */
 static int g_page, g_who = -1; static u32 g_tick; static char g_word[160];
 static void say(const char *s) { snprintf(g_word, sizeof g_word, "%s", s); LOG("duty: %s", s); if (!g_page) notice(s); }
@@ -41,12 +42,12 @@ static void duties(u32 t) {
     static s16 list[MAXU]; static u8 at[MAXU]; int i, j, n = 0, lead[4]; for (i = 0; i < 4; i++) lead[i] = -1; for (i = 0; i < units(); i++) { u32 u = U(i); int p = own(u); if (!lives(u) || p < 0 || p > 3) continue; at[n] = (u8)p; list[n++] = (s16)i; if (lead_kind(u)) lead[p] = i; }
     for (j = 0; j < n; j++) { u32 u = U(list[j]), v, best = 0; int p = at[j], k = kind(u), m, c = 0, d, near_ = 99, mine_ = !thinks(p); i = list[j];
         if (k == 7 || k == 20) for (m = 0; m < n && c < (k == 7 ? 6 : 3); m++) { int hp, top; if (at[m] != p || m == j) continue; v = U(list[m]); if (on_foot(kind(v)) != (k == 7) || M8(v + 0x210) & 1 || gap(u, v) > 4) continue; hp = (s16)M16(v + 0x1e6); top = (s16)M16(v + 0x1e8); if (hp <= 0 || hp >= top) continue; M16(v + 0x1e6) = (u16)min(hp + max(top / 60, 1), top); c++; g_did[k == 20]++; }
-        if (mine_ && !ai_helps()) continue;
+        if (mine_ && !ai_helps_of(p)) continue;
         if (k == 3 || (k == 20 && idle(u)) || (k == 5 && mine_ && 0)) { for (m = 0; m < n; m++) { v = U(list[m]); if (!foe(p, at[m]) || !fights(v) || M8(v + 0x210) & 1 || spy_hidden(v, p)) continue; d = gap(u, v); if (d < near_) { near_ = d; best = v; } }
             d = k == 3 ? max((s16)M16(u + 0x1ec) / 2, 2) : 9; if (!best || near_ > d || (k == 3 && mine_ && M16(u + 0x200) == 2 && !M16(M32(u + 0x1c) + 0x12)) || !may(i, t, k == 3 ? 240 : 400)) continue;
             { int x = ux(u), y = uy(u), dx = x - ux(best), dy = y - uy(best), l = max(max(abs(dx), abs(dy)), 1); if (k == 20) { if (!base(p, x, y, &x, &y) || far_(x, y, ux(u), uy(u)) < 5) continue; } else { x += dx * 4 / l; y += dy * 4 / l; } walk(i, x, y); g_did[k == 20 ? 5 : 2]++; } continue; }
-        if ((k == 6 || k == 24 || k == 10) && idle(u) && mine_) { for (m = 0; m < n; m++) { v = U(list[m]); if (!foe(p, at[m]) || sort_(v) != WORKER || !seen(ux(v), uy(v))) continue; d = gap(u, v); if (d < near_) { near_ = d; best = v; } } if (best && near_ < 18 && may(i, t, 300)) { ai_sortie(i, index_(best)); g_did[3]++; } } }
-    for (i = 0; i < 4; i++) { int c = 0; if (lead[i] < 0 || (!thinks(i) && !ai_helps())) continue; for (j = 0; j < n; j++) { u32 e = U(list[j]); if (!foe(i, at[j]) || (s16)M16(e + 0x248) != lead[i] || M16(e + 0x200) != 2 || spy_hidden(e, i)) continue;
+        if ((k == 6 || k == 24 || k == 10) && idle(u) && mine_) { for (m = 0; m < n; m++) { v = U(list[m]); if (!foe(p, at[m]) || sort_(v) != WORKER || !seen(p, ux(v), uy(v))) continue; d = gap(u, v); if (d < near_) { near_ = d; best = v; } } if (best && near_ < 18 && may(i, t, 300)) { ai_sortie(i, index_(best)); g_did[3]++; } } }
+    for (i = 0; i < 4; i++) { int c = 0; if (lead[i] < 0 || (!thinks(i) && !ai_helps_of(i))) continue; for (j = 0; j < n; j++) { u32 e = U(list[j]); if (!foe(i, at[j]) || (s16)M16(e + 0x248) != lead[i] || M16(e + 0x200) != 2 || spy_hidden(e, i)) continue;
             { int m; for (m = 0; m < n && c < 6; m++) { u32 u = U(list[m]); if (at[m] != i || list[m] == lead[i] || !fights(u) || M8(u + 0x210) & 3 || gap(u, U(lead[i])) > 12 || (!thinks(i) && !idle(u)) || (s16)M16(u + 0x248) == list[j] || !may(list[m], t, 200)) continue; if (thinks(i)) rts_attack(i, list[m], list[j]); else ai_sortie(list[m], list[j]); c++; g_did[4]++; } } break; } }
     if (t % 1200 < 20) { LOG("duty: healed %d, mended %d, guns stepped back %d, raids %d, guarded a leader %d, engineers fled %d", g_did[0], g_did[1], g_did[2], g_did[3], g_did[4], g_did[5]); memset(g_did, 0, sizeof g_did); }
 }
@@ -57,23 +58,23 @@ void duty_strip(void) {                               /* one unit is selected: w
 
 /* ---- the leader's orders to the whole army ---- */
 enum { NONE, RAID, FIGHT, STORM, GUARD, DEFEND, BACK, ORDERS };
-static const char *const g_order[ORDERS] = {"No order", "Attack their resources", "Attack their army", "Attack their base", "Guard the leader", "Defend our base", "Fall back"}; static int g_cmd; static u16 g_given[MAXU]; static u16 g_nr;
+static const char *const g_order[ORDERS] = {"No order", "Attack their resources", "Attack their army", "Attack their base", "Guard the leader", "Defend our base", "Fall back"}; static int g_cmd, g_next_; static u16 g_given[MAXU]; static u16 g_nr;
 int duty_order(void) { return g_cmd; } static int lead_(int p) { int i; for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == p && lead_kind(U(i))) return i; return -1; }
 static int prize(u32 b) { int k = (s16)M16(b + 0xde); return k == 4 || k == 2 || k == 15 || k == 10 || k == 1; }     /* refinery, storage, drill, seeds, power */
-static int aim_unit(u32 u, int what, int reach) { int i, best = -1, top = reach; for (i = 0; i < units(); i++) { u32 v = U(i); int d; if (!lives(v) || !foe(me(), own(v)) || (g_who >= 0 && own(v) != g_who) || (what == RAID ? sort_(v) != WORKER : !fights(v)) || M8(v + 0x210) & 3 || spy_hidden(v, me()) || !seen(ux(v), uy(v))) continue; d = gap(u, v); if (d < top) { top = d; best = i; } } return best; }
-static int aim_house(u32 u, int what) { int i, best = -1, top = 1 << 30; for (i = 0; i < houses(); i++) { u32 b = B(i); int q = (s16)M16(b + 0x92), d; if (!stands(b) || !foe(me(), q) || (g_who >= 0 && q != g_who) || (what == RAID && !prize(b)) || !seen(bx(b), by(b))) continue; d = far_(ux(u), uy(u), bx(b), by(b)); if (d < top) { top = d; best = i; } } return best; }
-static void storm(int i, int b) { Cpu *c = cur_cpu(); Reg sv[8]; memcpy(sv, c->r, sizeof sv); EAX = 0xd3; EDX = (u32)i; EBX = 0xffff; ECX = (u32)own(U(i)); guest_call(0x425cac, 2, 1, (u32)b); memcpy(c->r, sv, sizeof sv); }
+static int aim_unit(u32 u, int what, int reach) { int i, best = -1, top = reach; for (i = 0; i < units(); i++) { u32 v = U(i); int d; if (!lives(v) || !foe(me(), own(v)) || (g_who >= 0 && own(v) != g_who) || (what == RAID ? sort_(v) != WORKER : !fights(v)) || M8(v + 0x210) & 3 || spy_hidden(v, me()) || !seen(me(), ux(v), uy(v))) continue; d = gap(u, v); if (d < top) { top = d; best = i; } } return best; }
+static int aim_house(u32 u, int what) { int i, best = -1, top = 1 << 30; for (i = 0; i < houses(); i++) { u32 b = B(i); int q = (s16)M16(b + 0x92), d; if (!stands(b) || !foe(me(), q) || (g_who >= 0 && q != g_who) || (what == RAID && !prize(b)) || !seen(me(), bx(b), by(b))) continue; d = far_(ux(u), uy(u), bx(b), by(b)); if (d < top) { top = d; best = i; } } return best; }
+static void storm(int i, int b) { if (war_ruling()) { rts_storm(own(U(i)), i, b); return; } Cpu *c = cur_cpu(); Reg sv[8]; memcpy(sv, c->r, sizeof sv); EAX = 0xd3; EDX = (u32)i; EBX = 0xffff; ECX = (u32)own(U(i)); guest_call(0x425cac, 2, 1, (u32)b); memcpy(c->r, sv, sizeof sv); }
 void duty_command(int what) {
     char b[160]; int i, n = 0; if (what <= NONE || what >= ORDERS) { if (g_cmd) say("The order is withdrawn. Everybody decides for himself again"); g_cmd = NONE; return; } if (lead_(me()) < 0) { say("Without a leader nobody can command the whole army"); return; }
     for (i = 0; i < units(); i++) n += lives(U(i)) && own(U(i)) == me() && fights(U(i)); g_cmd = what; g_nr++; if (!g_nr) g_nr = 1; sprintf(b, "%s%s%s: %d units", g_order[what], what <= STORM && g_who >= 0 ? ", " : "", what <= STORM && g_who >= 0 ? pact_name(g_who) : "", n); say(b);
 }
 static void orders(u32 t) {
-    int i, sent = 0, l, X, Y, none = 0, tried = 0, left = 0; static int from; if (!g_cmd || !plays(me())) return; l = lead_(me()); if (l < 0) { g_cmd = NONE; say("Your leader has fallen, and with him the order to the whole army"); return; } if (g_cmd <= STORM && g_who >= 0 && !foe(me(), g_who)) g_who = -1;
-    for (i = 0; i < units() && sent < 30; i++) { int j = (from + i) % units(), k; u32 u = U(j); if (!lives(u) || own(u) != me() || !fights(u) || M8(u + 0x210) & 0x13 || (j == l && g_cmd != BACK && g_cmd != DEFEND)) continue;
+    int i, sent = 0, l, X, Y, none = 0, tried = 0, left = 0; if (!g_cmd || !plays(me())) return; l = lead_(me()); if (l < 0) { g_cmd = NONE; say("Your leader has fallen, and with him the order to the whole army"); return; } if (g_cmd <= STORM && g_who >= 0 && !foe(me(), g_who)) g_who = -1;
+    for (i = 0; i < units() && sent < 30; i++) { int j = (g_next_ + i) % units(), k; u32 u = U(j); if (!lives(u) || own(u) != me() || !fights(u) || M8(u + 0x210) & 0x13 || (j == l && g_cmd != BACK && g_cmd != DEFEND)) continue;
         if (g_given[j] == g_nr && !idle(u)) continue; if (g_given[j] == g_nr && g_cmd == BACK) continue; left++;
         if (g_cmd <= STORM) { tried++; k = g_cmd == STORM ? -1 : aim_unit(u, g_cmd, g_cmd == RAID ? 45 : 400); if (k >= 0) { rts_attack(me(), j, k); } else if (g_cmd != FIGHT && (k = aim_house(u, g_cmd)) >= 0) storm(j, k); else { none++; g_given[j] = g_nr; continue; } }
         else { X = ux(U(l)); Y = uy(U(l)); if (g_cmd != GUARD && !base(me(), ux(u), uy(u), &X, &Y)) continue; if (far_(ux(u), uy(u), X, Y) <= (g_cmd == GUARD ? 7 : 9)) { g_given[j] = g_nr; continue; } walk(j, X + j % 7 - 3, Y + j / 7 % 7 - 3); }
-        g_given[j] = g_nr; sent++; if (sent == 30) from = j + 1; }
+        g_given[j] = g_nr; sent++; if (sent == 30) g_next_ = j + 1; }
     if (sent) LOG("duty: order %d, %d units set out", g_cmd, sent); if (g_cmd <= STORM && tried && none == tried && !sent) { g_cmd = NONE; say("No enemy of that kind has been found. Send scouts first"); } if (g_cmd == BACK && !left) { g_cmd = NONE; say("The army is on its way home"); } (void)t;
 }
 
@@ -163,10 +164,12 @@ static void weigh(void) {
 
 /* ---- once a second, and the page ---- */
 void duty_new_map(void) { g_page = g_cmd = g_n = 0; g_who = -1; g_word[0] = 0; g_tick = 0; memset(g_given, 0, sizeof g_given); memset(g_step, 0, sizeof g_step); memset(g_deal, 0, sizeof g_deal); memset(g_next, 0, sizeof g_next); memset(g_is, 0, sizeof g_is); memset(g_did, 0, sizeof g_did); }
-void duty_frame(void) { u32 t = M32(0x4585cc); if (t < g_tick) duty_new_map(); if (!large_on() || t / 20 == g_tick / 20) return; if (g_tick == 0) { int p; for (p = 0; p < 4; p++) if (plays(p)) LOG("duty: army %d, %s, creed %s, goal %s", p, army_name(p), duty_rule(p), g_aim[war_kind(p) % 6].name); } g_tick = t; if (t < 40) return; weigh(); if (!without(1) && !war_lesson()) duties(t); orders(t); heads(t); }
+static void orders_(void) { orders(M32(0x4585cc)); }
+void duty_mine(void) { duty_new_map(); g_next_ = 0; g_nr = 0; MINE(g_who); MINE(g_cmd); MINE(g_next_); MINE(g_given); MINE(g_nr); VIEW(g_page); VIEW(g_word); }
+void duty_frame(void) { u32 t = M32(0x4585cc); if (t < g_tick) duty_new_map(); if (!large_on() || t / 20 == g_tick / 20) return; if (g_tick == 0) { int p; for (p = 0; p < 4; p++) if (plays(p)) LOG("duty: army %d, %s, creed %s, goal %s", p, army_name(p), duty_rule(p), g_aim[war_kind(p) % 6].name); } g_tick = t; if (t < 40) return; weigh(); if (!without(1) && !war_lesson()) duties(t); war_each(orders_); heads(t); }
 int duty_page(void) { return g_page; } int duty_height(void) { int p, n = 0; for (p = 0; p < 4; p++) n += p != me() && plays(p); return g_page == 2 ? 236 + 40 * n : 342; }
 void duty_do(int what, int q) {                       /* 1 orders, 2 creeds, 3 close; 10 + an order; 20 whom, 30 + a head: bounty, 40 + a head: contract; 50: which enemies have been found (tests) */
-    if (what < 3) { g_page = g_page == what ? 0 : what; g_word[0] = 0; return; } if (what == 3) { g_page = 0; return; } if (what >= 10 && what < 20) { duty_command(what - 10); return; } if (what == 20) { g_who = q == me() || !foe(me(), q) ? -1 : q; g_nr++; return; }
+    if (what < 3) { g_page = g_page == what ? 0 : what; g_word[0] = 0; return; } if (what == 3) { g_page = 0; return; } if (g_netwar && !war_acting()) { if (what < 30) war_send(TO_DUTY, what, q); return; } if (what >= 10 && what < 20) { duty_command(what - 10); return; } if (what == 20) { g_who = q == me() || !foe(me(), q) ? -1 : q; g_nr++; return; }
     if (what >= 30 && what < 33 + 10) { int v, e = g_who; if (e < 0) for (e = 0; e < 4 && !(plays(e) && foe(me(), e)); e++); if (e > 3) { say("You have no enemy"); return; } if (what < 33) { place(me(), e, what - 30); return; } if (what >= 40) { v = target(e, what - 40); if (v < 0 || !bounty(U(v), me())) { say("Put a bounty on this head first"); return; } contract(me(), v); } return; }
     if (what == 50 && getenv("LEDWARS_SCRIPT")) memset(MEM(M32(0x4585ec)), 1, M32(0x4585d4) * M32(0x4585d8)); if (what == 51 && getenv("LEDWARS_SCRIPT")) { int i; for (i = 0; i < g_n; i++) if (g_list[i].by == me() && lives(U(g_list[i].unit))) { int k, a = -1; for (k = 0; k < units(); k++) if (lives(U(k)) && own(U(k)) == me() && fights(U(k)) && (q ? assassin(U(k)) : !assassin(U(k)) && !lead_kind(U(k)))) a = k; if (a < 0) return; { Cpu *c = cur_cpu(); Reg sv[8]; memcpy(sv, c->r, sizeof sv); EAX = U(g_list[i].unit); EDX = U(a); EBX = 29999; guest_call(0x43850c, 0); memcpy(c->r, sv, sizeof sv); } return; } }
 }
@@ -179,6 +182,6 @@ void duty_draw(int x, int y, int w, int click) {
     ui_text(x + 28, y + 16, 1, "Orders to the whole army"); s = l < 0 ? "No leader" : g_order[g_cmd]; ui_text(x + w - 28 - ui_width(s), y + 16, g_cmd ? 2 : 4, s);
     ui_text(at, Y + 1, 3, "Enemy:"); at += ui_width("Enemy:") + 10; BUTTON(g_who < 0 ? "* All" : "All", 20, me()); for (p = 0; p < 4; p++) if (plays(p) && foe(me(), p)) { sprintf(b, p == g_who ? "* %s" : "%s", pact_name(p)); if (at + ui_width(b) + 20 > x + w - 20) { at = x + 38 + ui_width("Enemy:"); Y += 22; } BUTTON(b, 20, p); } Y = y + 90;
     at = x + 28; for (i = 1; i < ORDERS; i++) { if (at + ui_width(g_order[i]) + 20 > x + w - 20) { at = x + 28; Y += 24; } BUTTON(g_order[i], 10 + i, 0); } if (g_cmd) { if (at + ui_width("Stand down") + 20 > x + w - 20) { at = x + 28; Y += 24; } BUTTON("Stand down", 10, 0); } Y = y + 170;
-    { int e = g_who; if (e < 0) for (e = 0; e < 4 && !(plays(e) && foe(me(), e)); e++); sprintf(b, "Bounties on %s", e < 4 ? pact_name(e) : "nobody"); ui_text(x + 28, Y, 1, b); Y += 20; for (i = 0; i < HEADS && e < 4; i++) { int v = target(e, i), c = v < 0 ? 0 : bounty(U(v), me()); ui_text(x + 28, Y + 1, 3, g_head[i]); at = x + 150; if (v < 0) ui_text(at, Y + 1, 4, "None"); else if (c) { sprintf(b, "%d LED offered", c); ui_text(at, Y + 1, 2, b); at = x + 290; if (duty_page() && g_deal[me()].who && g_deal[me()].whom == id_(U(v))) ui_text(at, Y + 1, 2, "An assassin is on his way"); else BUTTON("Send an assassin", 40 + i, 0); } else { sprintf(b, "Offer %d LED", g_price[i]); BUTTON(b, 30 + i, 0); } Y += 24; } }
-    Y = y + 266; ui_flow(x + 28, Y, w - 56, g_word[0] ? g_word : "Whoever earns a bounty brings back half as much again. An assassin with a contract brings double."); Y = y + 342 - 38; at = x + 28; BUTTON("What they fight for", 2, 0); BUTTON("Back", 3, 0);
+    if (!g_netwar) { int e = g_who; if (e < 0) for (e = 0; e < 4 && !(plays(e) && foe(me(), e)); e++); sprintf(b, "Bounties on %s", e < 4 ? pact_name(e) : "nobody"); ui_text(x + 28, Y, 1, b); Y += 20; for (i = 0; i < HEADS && e < 4; i++) { int v = target(e, i), c = v < 0 ? 0 : bounty(U(v), me()); ui_text(x + 28, Y + 1, 3, g_head[i]); at = x + 150; if (v < 0) ui_text(at, Y + 1, 4, "None"); else if (c) { sprintf(b, "%d LED offered", c); ui_text(at, Y + 1, 2, b); at = x + 290; if (duty_page() && g_deal[me()].who && g_deal[me()].whom == id_(U(v))) ui_text(at, Y + 1, 2, "An assassin is on his way"); else BUTTON("Send an assassin", 40 + i, 0); } else { sprintf(b, "Offer %d LED", g_price[i]); BUTTON(b, 30 + i, 0); } Y += 24; } }
+    Y = y + 266; ui_flow(x + 28, Y, w - 56, g_word[0] ? g_word : g_netwar ? "Your leader can command the whole army as long as he lives." : "Whoever earns a bounty brings back half as much again. An assassin with a contract brings double."); Y = y + 342 - 38; at = x + 28; BUTTON("What they fight for", 2, 0); BUTTON("Back", 3, 0);
 }

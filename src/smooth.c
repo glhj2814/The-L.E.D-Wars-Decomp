@@ -17,16 +17,19 @@ static u32 shot_at(int i) { return M32(0x458c5c) + i * 0x26; }
 static int nunits(void) { s32 n = (s32)M32(0x4585fc); return n < 0 || !M32(0x4585f8) ? 0 : n > UNITS ? UNITS : n; }
 static int nshots(void) { s32 n = (s32)M32(0x458c60); return n < 0 || !M32(0x458c5c) ? 0 : n > SHOTS ? SHOTS : n; }
 static u32 shot_path(u32 p) { return M32(p + (M8(p + 0x12) & 2 ? 0x18 : 0x14)); }
-static void step(Cpu *c, void (*f)(Cpu *)) {          /* one step of the rules: remember where everything was */
+static int g_ruled; static void step(Cpu *c, void (*f)(Cpu *)) {          /* one step of the rules: remember where everything was */
     int i, nu = nunits(), ns = nshots(); u32 t = M32(0x4585cc), p; double now;
     for (i = 0; i < nu; i++) { p = unit_at(i); g_was[i].extra = M32(p + 0x1c); g_was[i].x = M16(p + 0x222); g_was[i].y = M16(p + 0x224); g_was[i].z = M16(p + 0x25e); g_was[i].type = M16(p + 0x264); }
     for (i = 0; i < ns; i++) { p = shot_at(i); g_swas[i].path = M8(p + 0x12) & 1 ? 0 : shot_path(p); g_swas[i].pos = M16(p + 0x1e); }
-    f(c); if (M32(0x4585cc) == t) return;             /* a network step still waits for the others */
+    poison(1); f(c); poison(0); if (M32(0x4585cc) == t) return;             /* a network step still waits for the others */
+    for (i = nshots(); i-- > 0; ) { p = shot_at(i); if (!(M8(p + 0x12) & 1) && (s16)M16(p + 0x1e) >= (s16)M16(p + 0x1c)) M8(p + 0x12) |= 1; }     /* finished shots. The original clears them away while it draws: a picture left out changed the order of the next hits, and two PCs went apart */
     memcpy(g_old, g_was, nu * sizeof *g_old); memcpy(g_shot, g_swas, ns * sizeof *g_shot); g_nold = nu; g_nshot = ns; g_tick = M32(0x4585cc);
+    { static int old = -1; if (old < 0) old = g_test && getenv("LEDWARS_OLDPLACE"); if (!old) g_ruled = 1; }
     now = now_ms(); g_at = now - g_due < 20 && now >= g_due ? g_due : now;
 }
-HOOK(00416CEC) { u32 p = M32(0x45871c); int hold = M32(0x458840) != 0; if (hold) M32(0x45871c) = 1; step(c, orig_00416CEC); if (hold) M32(0x45871c) = p; }     /* the mission waits while the Options screen is open; a network game cannot */
-HOOK(00416B78) { step(c, orig_00416B78); }
+void mission_hash(void);
+HOOK(00416CEC) { u32 p = M32(0x45871c); int hold = M32(0x458840) != 0; if (hold) M32(0x45871c) = 1; step(c, orig_00416CEC); if (hold) M32(0x45871c) = p; if (g_ruled) { g_ruled = 0; if (g_test) mission_hash(); poison(1); war_step(); poison(0); } }     /* the mission waits while the Options screen is open; a network game cannot */
+HOOK(00416B78) { step(c, orig_00416B78); if (g_ruled) { u32 r = EAX; g_ruled = 0; if (g_test) mission_hash(); poison(1); war_step(); poison(0); EAX = r; } }
 
 static double part(void) { double a; if (!g_set[S_SMOOTH] || g_tick != M32(0x4585cc)) return 1; a = (now_ms() - g_at) / g_len; return a < 0 ? 0 : a > 1 ? 1 : a; }
 static s16 mix(int a, int b, double k) { return (s16)floor(a + (b - a) * k + 0.5); }

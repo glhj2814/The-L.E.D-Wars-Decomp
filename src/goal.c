@@ -72,7 +72,7 @@ static int on(void) { return large_on() && !war_lesson() && !M32(0x4587d4) && M3
 static int counted(void) { u32 v = M32(COUNT); return v >> 24 == 0x47 ? (int)(v & 0x1fff) : 0; }     /* 13 bits, then 2 for the army on the other side and 5 for the cause of war */
 static int cause(void) { u32 v = M32(COUNT); return v >> 24 == 0x47 ? (int)(v >> 15 & 31) - 1 : -1; }
 static int choice(void) { u32 v = M32(COUNT); return v >> 24 == 0x47 ? (int)(v >> 20 & 15) : 0; }
-static void choose(int c) { M32(COUNT) = 0x47000000u | (u32)c << 20 | (M32(COUNT) >> 24 == 0x47 ? M32(COUNT) & 0xfffff : 0); }
+static void choose(int c) { if (g_netwar) return; M32(COUNT) = 0x47000000u | (u32)c << 20 | (M32(COUNT) >> 24 == 0x47 ? M32(COUNT) & 0xfffff : 0); }
 static int counts(int i) { int c = choice(); return c == ALL || c == (i == 2 ? THIRD : FIRST + i); }     /* does this goal win */
 /* rebels need both numbers: 6 bits for who came over, 7 for who fell */
 static int fallen(void) { return counted() >> 6; }

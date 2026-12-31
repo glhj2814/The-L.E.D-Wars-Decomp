@@ -5,6 +5,7 @@
    And soldiers who stand near him cannot be bribed and do not change sides. Countries, zealots and state companies have diplomats. None of it is kept in a saved game. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define TRUCE 2400
 #define EMBARGO 3600
 #define WAIT 3600                                     /* between two exchanges */
@@ -16,12 +17,12 @@ int dipl_can(int p) { return !army_rebel(p) && (!army_company(p) || army_mix(p))
 int dipl_truce(int p, int q) { return ok(p) && ok(q) && p != q && now_() < g_until[p][q] ? (int)(g_until[p][q] - now_()) : 0; }     /* ticks that are left */
 int dipl_embargo(int p) { return ok(p) && now_() < g_closed[p] ? (int)(g_closed[p] - now_()) : 0; }
 void dipl_lost(int p) { if (ok(p)) g_dead[p]++; }     /* a soldier on foot has fallen */
-int dipl_meant(u32 a) { int p = (s16)M16(a + 0x212); return p == me() && M32(0x477288 + p * 0x8e) != 1 && !M8(M32(a + 0x1c) + 0x14) && (M16(a + 0x200) == 2 || M16(a + 0x200) == 11); }     /* the player has ordered it. The computer keeps its word */
+int dipl_meant(u32 a) { int p = (s16)M16(a + 0x212); return !war_cpu(p) && !M8(M32(a + 0x1c) + 0x14) && (M16(a + 0x200) == 2 || M16(a + 0x200) == 11); }     /* the player has ordered it. The computer keeps its word */
 static void cease(int p, int q) { int i; for (i = 0; i < (int)M32(0x4585fc); i++) { u32 u = M32(0x4585f8) + i * 0x266, k = M16(u + 0x200); int t = (s16)M16(u + 0x248), h = (s16)M16(u + 0x202), o = -1; if ((s16)M16(u + 0x212) != p || M8(u + 0x21c) & 2) continue;
     if (k == 11 && h >= 0 && h < (int)M32(0x4586bc)) o = (s16)M16(M32(0x4586b8) + h * 0x114 + 0x92); else if (t >= 0 && t < (int)M32(0x4585fc)) o = (s16)M16(M32(0x4585f8) + t * 0x266 + 0x212); if (o == q) { M16(u + 0x248) = 0xffff; game(0x437e14, u, 0, 0, 0); } } }
 void dipl_agree(int p, int q) {                       /* both sides hold their fire */
     char b[160]; if (!ok(p) || !ok(q)) return; g_until[p][q] = g_until[q][p] = now_() + TRUCE; war_hurt(p, q, -20); war_hurt(q, p, -20); cease(p, q); cease(q, p); LOG("dipl: cease-fire of army %d and army %d", p, q);
-    if (p != me() || M32(0x477288 + p * 0x8e) == 1) ai_new_plan(p); if (q != me() || M32(0x477288 + q * 0x8e) == 1) ai_new_plan(q);
+    if (war_cpu(p)) ai_new_plan(p); if (war_cpu(q)) ai_new_plan(q);
     if (p == me() || q == me()) { sprintf(b, "Cease-fire with %s for two minutes. Who attacks first breaks his word", pact_name(p == me() ? q : p)); pact_news(b); }
 }
 void dipl_break(int p, int q) {                       /* army p attacks all the same */
@@ -40,7 +41,7 @@ void dipl_act(int p, int q, int what) {               /* the diplomat of army p 
     char b[200]; int n, m, mine = p == me(); if (!ok(p) || !ok(q)) return;
     if (what == 0) {
         if (dipl_truce(p, q)) return; if (pact_side(p) && pact_side(p) == pact_side(q)) { if (mine) pact_news("They are your friends already"); return; }
-        if (q == me() && M32(0x477288 + q * 0x8e) != 1) { pact_truce(p); return; }
+        if (!war_cpu(q)) { pact_truce(p, q); return; }
         if (war_any(100) < agrees(q, p)) dipl_agree(p, q); else { LOG("dipl: army %d refuses a cease-fire with army %d", q, p); if (mine) { sprintf(b, "%s refuses the cease-fire", pact_name(q)); pact_news(b); } }
     } else if (what == 1) {
         if (now_() < g_next[p]) { if (mine) pact_news("There was an exchange not long ago. Send him again later"); return; } n = min(g_dead[p] / 3, 4); m = min(g_dead[q] / 3, 4);

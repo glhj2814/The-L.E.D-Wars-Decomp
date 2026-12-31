@@ -12,7 +12,7 @@
 #define SLOTS 3
 #define BACKS 8
 #define SETS 512                                     /* lists of pictures that the shaders of one frame can name */
-#define GLOBAL_ X(CreateInstance) X(EnumerateInstanceVersion) X(EnumerateInstanceLayerProperties)
+#define GLOBAL_ X(CreateInstance) X(EnumerateInstanceExtensionProperties) X(EnumerateInstanceVersion) X(EnumerateInstanceLayerProperties)
 #define INSTANCE_ X(CreateWin32SurfaceKHR) X(EnumeratePhysicalDevices) X(GetPhysicalDeviceProperties) X(GetPhysicalDeviceProperties2) X(GetPhysicalDeviceFeatures) X(GetPhysicalDeviceMemoryProperties) \
     X(GetPhysicalDeviceQueueFamilyProperties) X(GetPhysicalDeviceSurfaceSupportKHR) X(GetPhysicalDeviceSurfaceCapabilitiesKHR) X(GetPhysicalDeviceSurfaceFormatsKHR) X(GetPhysicalDeviceSurfacePresentModesKHR) \
     X(EnumerateDeviceExtensionProperties) X(CreateDevice) X(GetDeviceProcAddr)
@@ -105,7 +105,8 @@ static void area(Tex *t, VkRenderPass rp, int x, int y, int w, int h) {      /* 
     x = max(x, 0); y = max(y, 0); r.offset.x = x; r.offset.y = y; r.extent.width = max(x1 - x, 0); r.extent.height = max(y1 - y, 0); vkCmdSetViewport(L, 0, 1, &v); vkCmdSetScissor(L, 0, 1, &r);
 }
 static void pipe_use(VkPipeline p) { vkCmdBindPipeline(L, VK_PIPELINE_BIND_POINT_GRAPHICS, p); }
-static void constants(VkPipelineLayout l, const void *k) { vkCmdPushConstants(L, l, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 32, k); }
+static void constants(VkPipelineLayout l, const void *k) {     /* 32 bytes for the art, 48 for the frame */
+    vkCmdPushConstants(L, l, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, l == sig_art ? 32 : 48, k); }
 
 /* ---- start ---- */
 static VkRenderPass render_pass(VkFormat f) {
@@ -113,7 +114,7 @@ static VkRenderPass render_pass(VkFormat f) {
     s.colorAttachmentCount = 1; s.pColorAttachments = &c; d.attachmentCount = 1; d.pAttachments = &a; d.subpassCount = 1; d.pSubpasses = &s; if ((r = vkCreateRenderPass(D, &d, NULL, &p))) { bad("render pass", r); return 0; } return p;
 }
 static VkPipelineLayout layout(int art, VkDescriptorSetLayout *set) {      /* frame: pictures 0-2; art: lists 0 and 1, pictures 2-9; both: smooth reading at 20, 32 bytes of constants */
-    VkDescriptorSetLayoutBinding b[11] = {0}; VkDescriptorSetLayoutCreateInfo d = {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO}; VkPushConstantRange k = {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 32}; VkPipelineLayoutCreateInfo l = {VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; VkPipelineLayout o; int i, n = art ? 10 : 3, r;
+    VkDescriptorSetLayoutBinding b[11] = {0}; VkDescriptorSetLayoutCreateInfo d = {VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO}; VkPushConstantRange k = {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, art ? 32 : 48}; VkPipelineLayoutCreateInfo l = {VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; VkPipelineLayout o; int i, n = art ? 10 : 3, r;
     for (i = 0; i <= n; i++) { b[i].binding = i < n ? i : 20; b[i].descriptorCount = 1; b[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT; b[i].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; if (art && i < 2) { b[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER; b[i].stageFlags |= VK_SHADER_STAGE_VERTEX_BIT; } if (i == n) { b[i].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER; b[i].pImmutableSamplers = &lin; } }
     d.bindingCount = n + 1; d.pBindings = b; if ((r = vkCreateDescriptorSetLayout(D, &d, NULL, set))) { bad("layout", r); return 0; } l.setLayoutCount = 1; l.pSetLayouts = set; l.pushConstantRangeCount = 1; l.pPushConstantRanges = &k; if ((r = vkCreatePipelineLayout(D, &l, NULL, &o))) { bad("layout", r); return 0; } return o;
 }
@@ -130,13 +131,16 @@ static VkPipeline pipe_(VkPipelineLayout sig, VkRenderPass rp, const uint32_t *v
 }
 #define PIPE(sig, rp, set, vs, ps, blend) pipe_(sig, rp, set##_##vs, sizeof set##_##vs, #vs, set##_##ps, sizeof set##_##ps, #ps, blend)
 static void chain_free(void) { int i; for (i = 0; i < g_nback; i++) { t_back[i].m = 0; drop(&t_back[i]); if (g_drawn[i]) vkDestroySemaphore(D, g_drawn[i], NULL); g_drawn[i] = 0; } g_nback = 0; }
+#define HDR_F VK_FORMAT_A2B10G10R10_UNORM_PACK32
+static int g_hdr, g_hdrset; static VkRenderPass rp_hdr; static VkPipeline p_hdr;     /* the window shows HDR now; what was asked for then */
+static int hdr_format(void) { VkSurfaceFormatKHR f[64]; u32 n = 64, i; if (!p_hdr || vkGetPhysicalDeviceSurfaceFormatsKHR(P, surface, &n, f) < 0) return 0; for (i = 0; i < n; i++) if (f[i].format == HDR_F && f[i].colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT) return 1; return 0; }
 static int chain(void) {                              /* the pictures the window shows in turn; 0: none now, for example because the window is an icon */
     VkSwapchainCreateInfoKHR d = {VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR}; VkSemaphoreCreateInfo sd = {VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO}; VkSurfaceCapabilitiesKHR c; VkPresentModeKHR m[16]; VkImage im[BACKS]; VkSwapchainKHR old = sc; RECT rc; u32 n = 16; int i, r; vkDeviceWaitIdle(D); chain_free(); g_remake = 1;
     GetClientRect(win, &rc); seen_w = rc.right; seen_h = rc.bottom; if ((r = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(P, surface, &c))) return bad("window", r); if (c.currentExtent.width == ~0u) { c.currentExtent.width = min(max((u32)rc.right, c.minImageExtent.width), c.maxImageExtent.width); c.currentExtent.height = min(max((u32)rc.bottom, c.minImageExtent.height), c.maxImageExtent.height); }
     if (!c.currentExtent.width || !c.currentExtent.height) return 0; g_sync = vsync_on(); d.presentMode = VK_PRESENT_MODE_FIFO_KHR; if (!g_sync) { vkGetPhysicalDeviceSurfacePresentModesKHR(P, surface, &n, m); for (i = 0; i < (int)n; i++) if (m[i] == VK_PRESENT_MODE_IMMEDIATE_KHR && d.presentMode != VK_PRESENT_MODE_MAILBOX_KHR) d.presentMode = m[i]; else if (m[i] == VK_PRESENT_MODE_MAILBOX_KHR) d.presentMode = m[i]; }
-    d.surface = surface; d.minImageCount = max(3, c.minImageCount); if (c.maxImageCount) d.minImageCount = min(d.minImageCount, c.maxImageCount); d.imageFormat = g_format.format; d.imageColorSpace = g_format.colorSpace; d.imageExtent = c.currentExtent; d.imageArrayLayers = 1; d.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; d.preTransform = c.currentTransform; d.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR; if (!(c.supportedCompositeAlpha & d.compositeAlpha)) d.compositeAlpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR; d.clipped = VK_TRUE; d.oldSwapchain = old;
+    d.surface = surface; d.minImageCount = max(3, c.minImageCount); if (c.maxImageCount) d.minImageCount = min(d.minImageCount, c.maxImageCount); g_hdr = hdr_wanted() && hdr_format(); d.imageFormat = g_hdr ? HDR_F : g_format.format; d.imageColorSpace = g_hdr ? VK_COLOR_SPACE_HDR10_ST2084_EXT : g_format.colorSpace; g_hdrset = hdr_wanted(); if (g_hdrset) LOG("video: HDR %s", g_hdr ? "on" : "not offered for this window"); d.imageExtent = c.currentExtent; d.imageArrayLayers = 1; d.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; d.preTransform = c.currentTransform; d.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR; if (!(c.supportedCompositeAlpha & d.compositeAlpha)) d.compositeAlpha = VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR; d.clipped = VK_TRUE; d.oldSwapchain = old;
     r = vkCreateSwapchainKHR(D, &d, NULL, &sc); if (old) vkDestroySwapchainKHR(D, old, NULL); if (r) { sc = 0; return bad("swapchain", r); } n = BACKS; if ((r = vkGetSwapchainImagesKHR(D, sc, &n, im))) return bad("swapchain pictures", r); cw = d.imageExtent.width; ch = d.imageExtent.height;
-    for (i = 0; i < (int)n; i++) { Tex *t = &t_back[i]; memset(t, 0, sizeof *t); t->r = im[i]; t->f = g_format.format; t->w = cw; t->h = ch; t->n = 1; g_nback = i + 1; if (!view(t, 0, rp_back) || vkCreateSemaphore(D, &sd, NULL, &g_drawn[i])) return 0; } g_remake = 0; return 1;
+    for (i = 0; i < (int)n; i++) { Tex *t = &t_back[i]; memset(t, 0, sizeof *t); t->r = im[i]; t->f = d.imageFormat; t->w = cw; t->h = ch; t->n = 1; g_nback = i + 1; if (!view(t, 0, g_hdr ? rp_hdr : rp_back) || vkCreateSemaphore(D, &sd, NULL, &g_drawn[i])) return 0; } g_remake = 0; return 1;
 }
 static int able(VkPhysicalDevice p, u32 *family) {     /* can this card draw the game in this window */
     VkPhysicalDeviceProperties q; VkPhysicalDeviceFeatures f; VkQueueFamilyProperties qf[16]; VkExtensionProperties *e; u32 n = 16, i, ok = 0; vkGetPhysicalDeviceProperties(p, &q); vkGetPhysicalDeviceFeatures(p, &f); if (q.apiVersion < VK_API_VERSION_1_1 || !f.dualSrcBlend || !f.textureCompressionBC) return 0;
@@ -150,7 +154,7 @@ static int choose(void) {                             /* the card the player cho
 }
 static VKAPI_ATTR VkBool32 VKAPI_CALL message(VkDebugUtilsMessageSeverityFlagBitsEXT s, VkDebugUtilsMessageTypeFlagsEXT t, const VkDebugUtilsMessengerCallbackDataEXT *m, void *u) { static LONG said; (void)s; (void)t; (void)u; if (InterlockedIncrement(&said) <= 40) LOG("video: Vulkan check: %.900s", m->pMessage); return VK_FALSE; }
 static const char *start(void) {                     /* NULL, or why not */
-    static const char *const ext[] = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME, VK_EXT_DEBUG_UTILS_EXTENSION_NAME}, *const dext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME}, *const check[] = {"VK_LAYER_KHRONOS_validation"}; static const float one = 1; PFN_vkGetInstanceProcAddr get; HMODULE m = LoadLibraryExA("vulkan-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); int i, r;
+    static const char *ext[4] = {VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WIN32_SURFACE_EXTENSION_NAME}; static int hdr; static const char *const dext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME}, *const check[] = {"VK_LAYER_KHRONOS_validation"}; static const float one = 1; PFN_vkGetInstanceProcAddr get; HMODULE m = LoadLibraryExA("vulkan-1.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); int i, r;
     VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO}; VkInstanceCreateInfo ic = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO}; VkWin32SurfaceCreateInfoKHR s = {VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR}; VkDeviceQueueCreateInfo q = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO}; VkDeviceCreateInfo dc = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO}; VkPhysicalDeviceFeatures ft = {0}; u32 n = 0, v = 0; VkSurfaceFormatKHR f[64];
     VkSamplerCreateInfo sm = {VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO}; VkCommandPoolCreateInfo cp = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO}; VkFenceCreateInfo fc = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO}; VkSemaphoreCreateInfo se = {VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO}; VkDescriptorPoolSize ps[3] = {{VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, SETS * 8}, {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, SETS * 2}, {VK_DESCRIPTOR_TYPE_SAMPLER, SETS}}; VkDescriptorPoolCreateInfo dp = {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     if (!m || !(get = (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(m, "vkGetInstanceProcAddr"))) return "the graphics driver has no Vulkan";
@@ -158,7 +162,8 @@ static const char *start(void) {                     /* NULL, or why not */
     GLOBAL_
 #undef X
     if (!vkEnumerateInstanceVersion || vkEnumerateInstanceVersion(&v) || v < VK_API_VERSION_1_1) return "the graphics driver has only Vulkan 1.0, and 1.1 is needed";
-    app.apiVersion = VK_API_VERSION_1_1; app.pApplicationName = "L.E.D. Wars"; ic.pApplicationInfo = &app; ic.enabledExtensionCount = 2; ic.ppEnabledExtensionNames = ext; if (g_test && getenv("LEDWARS_VK_DEBUG")) { ic.enabledLayerCount = 1; ic.ppEnabledLayerNames = check; ic.enabledExtensionCount = 3; }     /* test aid: Khronos' own checks, when they are installed */
+    app.apiVersion = VK_API_VERSION_1_1; app.pApplicationName = "L.E.D. Wars"; ic.pApplicationInfo = &app; ic.enabledExtensionCount = 2; ic.ppEnabledExtensionNames = ext; { VkExtensionProperties *e; u32 c = 0, j; if (vkEnumerateInstanceExtensionProperties && !vkEnumerateInstanceExtensionProperties(NULL, &c, NULL) && c && (e = malloc(c * sizeof *e))) { vkEnumerateInstanceExtensionProperties(NULL, &c, e); for (j = 0; j < c; j++) if (!strcmp(e[j].extensionName, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME)) { ext[ic.enabledExtensionCount++] = VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME; hdr = 1; break; } free(e); } }
+    if (g_test && getenv("LEDWARS_VK_DEBUG")) { ic.enabledLayerCount = 1; ic.ppEnabledLayerNames = check; ext[ic.enabledExtensionCount++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME; }     /* test aid: Khronos' own checks, when they are installed */
     if ((r = vkCreateInstance(&ic, NULL, &I))) { bad("instance", r); return "Vulkan did not start"; }
 #define X(n) if (!(vk##n = (PFN_vk##n)get(I, "vk" #n))) return "Vulkan has no " #n;
     INSTANCE_
@@ -174,7 +179,7 @@ static const char *start(void) {                     /* NULL, or why not */
     sm.magFilter = sm.minFilter = VK_FILTER_LINEAR; sm.addressModeU = sm.addressModeV = sm.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE; cp.queueFamilyIndex = g_family; dp.maxSets = SETS; dp.poolSizeCount = 3; dp.pPoolSizes = ps; if ((r = vkCreateSampler(D, &sm, NULL, &lin))) { bad("sampler", r); return "Vulkan did not start"; }
     for (i = 0; i < SLOTS; i++) { Slot *k = &g_slot[i]; VkCommandBufferAllocateInfo a = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO}; if (!(r = vkCreateCommandPool(D, &cp, NULL, &k->mem))) { a.commandPool = k->mem; a.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY; a.commandBufferCount = 1; r = vkAllocateCommandBuffers(D, &a, &k->cmd); } if (r || (r = vkCreateFence(D, &fc, NULL, &k->fence)) || (r = vkCreateSemaphore(D, &se, NULL, &k->got)) || (r = vkCreateDescriptorPool(D, &dp, NULL, &k->sets))) { bad("commands", r); return "Vulkan did not start"; } }
     if (!(rp_rgba = render_pass(VK_FORMAT_R8G8B8A8_UNORM)) || !(rp_back = render_pass(g_format.format)) || !(sig_frame = layout(0, &l_frame)) || !(sig_art = layout(1, &l_art)) || !texture(&t_pal, 256, 1, 1, VK_FORMAT_R8G8B8A8_UNORM, 0, 0)) return "Vulkan did not start";
-    if (!(p_pal = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_pal, 0)) || !(p_hd = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_hd, 0)) || !(p_out = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_out, 0)) || !(p_back = PIPE(sig_frame, rp_back, spv_frame, vs, ps_out, 0))) return "a shader failed, see ledwars.log"; g_remake = 1; return NULL;
+    if (!(p_pal = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_pal, 0)) || !(p_hd = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_hd, 0)) || !(p_out = PIPE(sig_frame, rp_rgba, spv_frame, vs, ps_out, 0)) || !(p_back = PIPE(sig_frame, rp_back, spv_frame, vs, ps_out, 0))) return "a shader failed, see ledwars.log"; if (hdr && (rp_hdr = render_pass(HDR_F))) p_hdr = PIPE(sig_frame, rp_hdr, spv_frame, vs, ps_out, 0); g_remake = 1; return NULL;
 }
 static int init(HWND w) {
     const char *why; win = w; if (!(why = start())) { g_ready = 1; LOG("video: Vulkan ready on %s", g_now); return 1; } bad(why, 0);
@@ -222,21 +227,21 @@ static void pass(Tex *to, VkRenderPass rp, VkPipeline ps, Tex *from, int x, int 
 }
 static Tex *g_art;                                   /* the last picture in the window was HD art */
 static Tex *picture(const u8 *px, const u32 *pal, int again, float *k) {     /* the finished frame in full colour, enlarged when HD is on */
-    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH, (float)HX}; Tex *a; memcpy(k, q, sizeof q);
+    int f = g_set[S_FILTER]; float q[8] = {g_set[S_BRIGHTNESS] / 100.f, g_set[S_CONTRAST] / 100.f, g_set[S_COLOUR] / 100.f, g_set[S_SCANLINES] / 100.f * .7f, (float)f, (float)g_w, GH, (float)HX}; Tex *a; memcpy(k, q, sizeof q); frame_extra(k, 0);
     put(&t_img, 0, 0, 0, g_w, GH, 1, 1, px); put(&t_pal, 0, 0, 0, 256, 1, 4, 1, (const u8 *)pal); if (again && f == 4 && g_art) return g_art;
     pass(&t_src, rp_rgba, p_pal, NULL, 0, 0, g_w, GH, k); if (f == 4) { if (hd_compose(px, pal) && (a = art())) return a; k[4] = 3; }     /* HD art, or the filter where there is none */
     if (f < 3) return &t_src; pass(&t_hd, rp_rgba, p_hd, &t_src, 0, 0, g_w * HD, GH * HD, k); return &t_hd;
 }
 static void draw(const u8 *px, const u32 *pal) {
-    float k[8]; int x0 = 0, y0 = 0, x1 = g_w, y1 = GH, r = VK_NOT_READY, tries; u32 b = 0; RECT c; Tex *p; VkPresentInfoKHR i = {VK_STRUCTURE_TYPE_PRESENT_INFO_KHR}; static int lost; if (!g_ready) return; begin(); if (!sized()) return; p = picture(px, pal, 0, k); g_art = p == &a_canvas || p == &a_lit ? p : NULL;
-    GetClientRect(win, &c); if (c.right != seen_w || c.bottom != seen_h || g_sync != vsync_on()) g_remake = 1;
+    float k[12]; int x0 = 0, y0 = 0, x1 = g_w, y1 = GH, r = VK_NOT_READY, tries; u32 b = 0; RECT c; Tex *p; VkPresentInfoKHR i = {VK_STRUCTURE_TYPE_PRESENT_INFO_KHR}; static int lost; if (!g_ready) return; begin(); if (!sized()) return; p = picture(px, pal, 0, k); g_art = p == &a_canvas || p == &a_lit ? p : NULL;
+    GetClientRect(win, &c); if (c.right != seen_w || c.bottom != seen_h || g_sync != vsync_on() || g_hdrset != hdr_wanted()) g_remake = 1;
     for (tries = 0; tries < 2; tries++) { if (g_remake && !chain()) { r = VK_NOT_READY; break; } r = vkAcquireNextImageKHR(D, sc, 1000000000, g_slot[g_s].got, 0, &b); if (r != VK_ERROR_OUT_OF_DATE_KHR) break; g_remake = 1; }
     if (r != VK_SUCCESS && r != VK_SUBOPTIMAL_KHR) { submit(0); frame_wait(); frame_shown(); if (r < 0 && r != VK_ERROR_OUT_OF_DATE_KHR && !lost) { lost = 1; bad("the next picture", r); } return; }     /* nothing to show it in: the window is an icon, or changes its size right now */
-    to_client(&x0, &y0); to_client(&x1, &y1); t_back[b].state = NEW; pass(&t_back[b], rp_back, p_back, p, x0, y0, x1 - x0, y1 - y0, k); state(&t_back[b], PRESENT); if (!submit(g_drawn[b])) return;
+    to_client(&x0, &y0); to_client(&x1, &y1); t_back[b].state = NEW; frame_extra(k, p == &a_lit); if (!g_hdr) k[9] = 0; pass(&t_back[b], g_hdr ? rp_hdr : rp_back, g_hdr ? p_hdr : p_back, p, x0, y0, x1 - x0, y1 - y0, k); state(&t_back[b], PRESENT); if (!submit(g_drawn[b])) return;
     frame_wait(); i.waitSemaphoreCount = 1; i.pWaitSemaphores = &g_drawn[b]; i.swapchainCount = 1; i.pSwapchains = &sc; i.pImageIndices = &b; r = vkQueuePresentKHR(queue, &i); frame_shown(); if (r == VK_ERROR_OUT_OF_DATE_KHR) g_remake = 1; else if (r < 0 && !lost) { lost = 1; bad("showing the picture", r); }
 }
 static void shot(const char *path, const u8 *px, const u32 *pal, int w, int h) {
-    float k[8]; Tex x, *p; Block b; VkBufferImageCopy c = {0}; VkMemoryBarrier m = {VK_STRUCTURE_TYPE_MEMORY_BARRIER}; if (!g_ready) return; begin(); if (!sized()) return; p = picture(px, pal, 1, k); if (!target(&x, w, h)) return; if (!buffer(&b, (VkDeviceSize)w * h * 4, 1)) { bin(&x); return; } pass(&x, rp_rgba, p_out, p, 0, 0, w, h, k); state(&x, COPY_FROM);
+    float k[12]; Tex x, *p; Block b; VkBufferImageCopy c = {0}; VkMemoryBarrier m = {VK_STRUCTURE_TYPE_MEMORY_BARRIER}; if (!g_ready) return; begin(); if (!sized()) return; p = picture(px, pal, 1, k); if (!target(&x, w, h)) return; if (!buffer(&b, (VkDeviceSize)w * h * 4, 1)) { bin(&x); return; } frame_extra(k, p == &a_lit); pass(&x, rp_rgba, p_out, p, 0, 0, w, h, k); state(&x, COPY_FROM);
     c.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT; c.imageSubresource.layerCount = 1; c.imageExtent.width = w; c.imageExtent.height = h; c.imageExtent.depth = 1; vkCmdCopyImageToBuffer(L, x.r, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, b.r, 1, &c); m.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT; m.dstAccessMask = VK_ACCESS_HOST_READ_BIT; vkCmdPipelineBarrier(L, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &m, 0, NULL, 0, NULL);
     if (submit(0)) { vkDeviceWaitIdle(D); shot_write(path, b.p, w * 4, w, h); } buffer_free(&b); drop(&x);
     if (g_set[S_FILTER] == 4) LOG("hd art: %s: %d calls, %.1f%% of the picture from the pack, %.2f ms processor, %d pages", path, hd_n, hd_n ? 100 - 100. * hd_left / (g_w * GH) : 0, hd_cpu, g_pages);

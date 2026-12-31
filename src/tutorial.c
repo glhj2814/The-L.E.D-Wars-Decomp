@@ -3,6 +3,7 @@
    from us (tutorial_map.h, tile numbers); units and buildings are placed by the game's own routines from the player's own files. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #include "tutorial_map.h"
 #define FOE 1
 enum { U_TANK = 0, U_SEEDER = 4, U_HARVESTER, U_TRANSPORT = 7, U_CHOPPER = 10, U_SABOTEUR = 12, U_INFANTRY = 16, U_ROCKETS = 19, U_CONSTRUCTOR = 20, U_TOWER = 22 };
@@ -68,7 +69,7 @@ void tutorial_open(const char *map) { strncpy(g_file, map, MAX_PATH - 1); PostMe
 int tutorial_file(char *path, int room) { if (!*g_file) return 0; strncpy(path, g_file, room - 1); path[room - 1] = 0; *g_file = 0; return 1; }     /* the answer of the file dialog */
 
 /* ---- the map ---- */
-u32 game(u32 fn, u32 a, u32 d, u32 b, u32 x) { Cpu *c = cur_cpu(); Reg sv[8]; u32 r; memcpy(sv, c->r, sizeof sv); EAX = a; EDX = d; EBX = b; ECX = x; r = guest_call(fn, 0); memcpy(c->r, sv, sizeof sv); return r; }
+u32 game(u32 fn, u32 a, u32 d, u32 b, u32 x) { Cpu *c = cur_cpu(); Reg sv[8]; u32 r; int t = war_out(); memcpy(sv, c->r, sizeof sv); EAX = a; EDX = d; EBX = b; ECX = x; r = guest_call(fn, 0); war_back(t); memcpy(c->r, sv, sizeof sv); return r; }
 int unit_home(int type) { return type == U_HARVESTER ? B_REFINERY : type == U_SEEDER ? B_SEEDS : 0; }     /* the kind of building it brings its load to or fetches seeds from. The factory tells it to a unit that is made there; without it a harvester stands in the field for ever, full */
 void place_unit(int type, int player, int x, int y) {
     u32 t = M32(0x4585f0) + type * 0x266; if (type >= (int)M32(0x4585f4)) return;
@@ -80,7 +81,8 @@ void unit_homes(void) {                               /* for wars that were begu
 void place_house(int type, int player, int x, int y) { u32 t = M32(0x4586b0) + type * 0x114; if (type < 0 || type >= (int)M32(0x4586b4) || x < 2 || y < 2 || x > (int)M32(0x4585d4) - 2 || y > (int)M32(0x4585d8) - 2) return; static const s8 near_[9][2] = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}}; int i;
     for (i = 0; i < 9 && !game(0x40a79c, x + near_[i][0], y + near_[i][1], t, 0xffffffff); i++); if (i == 9) { LOG("tutorial: no room for building %d at %d,%d", type, x, y); return; }
     M16(t + 0x92) = (u16)player; game(0x406cbc, (x + near_[i][0]) * 32, (y + near_[i][1]) * 32, t, 0); }
-void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) { way_new_map();     /* every map and saved game comes through here */
+void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) {
+    { const char *n = (const char *)MEM(EAX), *b = strrchr(n, '\\'); g_netwar = large_net(b ? b + 1 : n); war_people_new(); war_seats_new(); }     /* EAX: the file name */ way_new_map();     /* every map and saved game comes through here */
     int i; u32 m; orig_004121AC(c); g_on = 0; ruin_new_map(); large_loaded(); if (M32(0x4587d4) || M32(0x4585d4) != TUT_W || M32(0x4585d8) != TUT_H || !(m = M32(0x4585dc))) return;
     for (i = 0; i < TUT_W * TUT_H; i++) if ((int)M32(m + 8 * i) != g_ground[i]) return;
     g_on = 1; g_step = g_wait = g_recall = g_look = 0; g_done = 0; g_begun = now_ms(); g_base = -1;
@@ -91,7 +93,8 @@ void orig_004121AC(Cpu *c); void hook_004121AC(Cpu *c) { way_new_map();     /* e
     game(0x40a0e0, 0, 0, 0, 0);                       /* uncover the ground around the new units */
     g_look = 1; LOG("tutorial: %d units and %d buildings placed", M32(0x4585fc), M32(0x4586bc));
 }
-void orig_00436120(Cpu *c); void hook_00436120(Cpu *c) { ruin_tick(); trial_tick(); if ((!g_on || M32(0x4587d4)) && !war_lesson()) { large_ai(); orig_00436120(c); } else RET(0); }     /* the enemy leaves beginners alone; its soldiers still defend themselves */
+void orig_0042D38C(Cpu *c); void hook_0042D38C(Cpu *c) { war_rules(1); orig_0042D38C(c); }     /* the first thing of every step */
+void orig_00436120(Cpu *c); void hook_00436120(Cpu *c) { ruin_tick(); trial_tick(); if ((!g_on || M32(0x4587d4)) && !war_lesson()) { large_ai(); orig_00436120(c); } else RET(0); war_rules(0); }     /* the enemy leaves beginners alone; its soldiers still defend themselves */
 
 /* ---- the lessons ---- */
 static u32 at(int i) { return M32(0x4585f8) + i * 0x266; }

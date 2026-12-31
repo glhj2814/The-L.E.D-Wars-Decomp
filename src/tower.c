@@ -3,6 +3,7 @@
    quarter more damage, the last one also a longer range. UnitExtra +0x46 keeps it in saved games: 0x5400 | fortification | guns << 2 | which work goes on << 4 | steps left << 5 */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 #define LEVELS 3
 #define TAG 0x5400
@@ -38,7 +39,7 @@ static void mend(u32 u) {
     if (!pact_pay(p, bill(u, had) - bill(u, now))) { g_mend[at(u)] = 0; if (p == me()) { sprintf(b, "Not enough LED to go on repairing: %s", n); notice(b); } return; }
     M16(u + 0x1e6) = (u16)now; if (now >= full(u)) { g_mend[at(u)] = 0; LOG("tower: type %d of army %d is repaired", kind(u), p); if (p == me()) { sprintf(b, "%s is repaired", n); notice(b); } }
 }
-static int single(void) { return playing() && !M32(0x4587d4) && !M32(0x458840) && !M32(0x45847c); }
+static int single(void) { return g_netwar ? large_on() : playing() && !M32(0x4587d4) && !M32(0x458840) && !M32(0x45847c); }
 static void computer(int p) {                         /* repairs what is badly hit; the rich improve one after the other */
     int i, n = 0; u32 best = 0; for (i = 0; i < units(); i++) { u32 u = U(i); if (!tower(u) || own(u) != p) continue; if (hp(u) * 4 < full(u) * 3 && pact_stock(p, 0) > 1500) g_mend[i] = id(u); if ((fits(u, 0) || fits(u, 1)) && !war_any(++n)) best = u; }
     if (best) { int k = level(best, 1) < level(best, 0) || !fits(best, 0); if (fits(best, k) && pact_stock(p, 0) > 7000 + price(best, k)) begin(best, k); }
@@ -48,7 +49,7 @@ void tower_frame(void) {                              /* once per tick */
     if (t % EACH == 9) for (i = 0; i < units(); i++) if (tower(U(i))) { step(U(i)); if (note(U(i))) strong(U(i)); }
     if (t % 10 == 6) for (i = 0; i < units(); i++) { u32 u = U(i), x = M32(u + 0x1c), e; if (!(M8(u + 0x21c) & 2) && x && hp(u) * 2 >= full(u) && (e = M32(x + 0x18)) != 0) { M32(e + 0x34) = 1; M32(x + 0x18) = 0; } }     /* repaired: no more smoke. The game itself only looks at that in its repair bay */
     if (t % 10 == 6) for (i = 0; i < units(); i++) if (g_mend[i] && tower(U(i)) && mending(U(i))) mend(U(i));
-    if (large_on() && t > 200 && t % 50 == 21) { p = (int)(t / 50 % 4); if (p != me() || M32(0x477288 + p * 0x8e) == 1) computer(p); }
+    if (large_on() && t > 200 && t % 50 == 21) { p = (int)(t / 50 % 4); if (war_cpu(p)) computer(p); }
 }
 int tower_level(u32 u, int k) { return tower(u) ? level(u, k) : 0; }
 int tower_shine(u32 u) { return tower(u) ? (level(u, 0) + level(u, 1) + 1) / 2 : 0; }     /* 0 to 3: how much steel shows */
@@ -56,7 +57,7 @@ int tower_mend(int go) { int i, sum = 0; for (i = 0; i < units(); i++) if (tower
 static int every(int k, int go, int *sum) { int i, n = 0; *sum = 0; for (i = 0; i < units(); i++) if (tower(U(i)) && own(U(i)) == me() && fits(U(i), k)) { int c = price(U(i), k); if (go && !begin(U(i), k)) continue; n++; *sum += c; } return n; }
 static u32 chosen(void) { int i = (int)M32(0x458608); return M32(0x458604) != 2 && i >= 0 && i < units() && tower(U(i)) && own(U(i)) == me() ? U(i) : 0; }
 void tower_do(int what) {                             /* 0 repair or stop, 1 fortify, 2 better guns, 3 and 4 the same for all towers; 5 to 8 for test scripts */
-    u32 u = chosen(); int i, n, sum; char b[120]; if (what == 3 || what == 4) { n = every(what - 3, 1, &sum); if (n) sprintf(b, what == 3 ? "%d towers are being fortified for %d LED" : "%d towers get better guns for %d LED", n, sum); else strcpy(b, "Not enough LED"); notice(b); return; }
+    u32 u = chosen(); int i, n, sum; char b[120]; if (what < 5 && war_send(TO_TOWER, what, 0)) return; if (what == 3 || what == 4) { n = every(what - 3, 1, &sum); if (n) sprintf(b, what == 3 ? "%d towers are being fortified for %d LED" : "%d towers get better guns for %d LED", n, sum); else strcpy(b, "Not enough LED"); notice(b); return; }
     if (what > 4) { if (!getenv("LEDWARS_SCRIPT")) return; for (i = n = 0; i < units(); i++) if (tower(U(i)) && own(U(i)) == me()) { u32 v = U(i); if (what == 6) { M16(v + 0x1e6) = (u16)max(full(v) / 3, 1); game(0x4416ac, v, 0, 0, 0); LOG("tower: test, smoke %d", M32(M32(v + 0x1c) + 0x18) != 0); } if (what == 7 && !n++) M16(M32(v + 0x1c) + 0x20) = 3; if (what == 5) LOG("tower: mine, smoke %d, type %d, walls %d, guns %d, strength %d of %d, fire %d, range %d, rank %d, shine %d", M32(M32(v + 0x1c) + 0x18) != 0, kind(v), level(v, 0), level(v, 1), hp(v), full(v), (s16)M16(v + 0x1ea), (s16)M16(v + 0x1ec), rank_of(v), rnd_shine(v)); } return; }
     if (!u) return; if (what == 0) g_mend[at(u)] = mending(u) || hp(u) >= full(u) ? 0 : id(u); else if (what < 3 && fits(u, what - 1) && !begin(u, what - 1)) notice("Not enough LED");
 }

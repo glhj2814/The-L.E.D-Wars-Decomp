@@ -30,7 +30,7 @@ int story_cause(void) { int i = now(); return !g_on || g.done || i < 0 ? -1 : g_
 void story_deed(const char *s) { if (!g_on) return; _snprintf(g.deed, sizeof g.deed - 1, "%s", s); g.deed[sizeof g.deed - 1] = 0; }     /* something of this war to be remembered; saved with its end */
 void story_sold(void) { if (g_on) g.sold++; }         /* an ally was betrayed */
 void story_end(int won, const char *war) {            /* once at the end of a war */
-    int i = now(), p, n = 0, m = (int)M32(0x4585b4); if (!g_on || g_over++) return; g.wars++; g.wins += won; if (won) g.won++; else g.lost++;
+    int i = now(), p, n = 0, m = (int)M32(0x4585b4); if (g_netwar || !g_on || g_over++) return; g.wars++; g.wins += won; if (won) g.won++; else g.lost++;
     _snprintf(g.last, sizeof g.last - 1, "%s: you have %s against ", war[0] ? war : "The last war", won ? "won" : "lost"); for (p = 0; p < 4; p++) if (p != m && M16(0x477288 + p * 0x8e + 0x8c) && !(M16(0x477288 + m * 0x8e + 0x8a) >> p & 1) && strlen(g.last) < 200) { if (n++) strcat(g.last, ", "); strcat(g.last, army_name(p)); } if (!n) _snprintf(g.last, sizeof g.last - 1, "%s: your alliance has won", war[0] ? war : "The last war"); strcat(g.last, ".");
     if (i >= 0 && !g.done && (g.won >= g_chapter[i].wars || g.lost >= 2)) { const Chapter *c = &g_chapter[i]; int w = g.won >= c->wars; g.done = 1; strcpy(g.way, g.sold && c->to_false ? "false" : !w ? "lost" : c->ask ? "ask" : "won"); _snprintf(g.how, sizeof g.how - 1, "%s", g.won >= g_chapter[i].wars ? g_chapter[i].won : g_chapter[i].lost); g.how[sizeof g.how - 1] = 0; }
     LOG("story: %s %s", g.last, g.done ? "The chapter is over" : "The chapter goes on"); save();

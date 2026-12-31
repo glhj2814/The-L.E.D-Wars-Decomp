@@ -7,13 +7,15 @@
 #include <ws2tcpip.h>
 #include "settings.h"
 #include "net.h"
+#include "tutorial.h"
+#include "join.h"
 #include <objbase.h>
 #pragma comment(lib, "ws2_32")
 #pragma comment(lib, "ole32")
 #define H(n) static u32 n(Cpu *c, u32 *a)
 
 #define PORT 47621
-#define PROTO 1                                      /* raise when the messages or the simulation change */
+#define PROTO 2                                      /* raise when the messages or the simulation change */
 #define MAGIC 0x4e44454cu                            /* "LEDN" */
 #define E_NOMSG 0x887700beu
 #define E_FAIL_ 0x80004005u
@@ -49,7 +51,7 @@ static int g_open, g_host, g_away, g_lost, g_started, g_told, g_warned;     /* g
 static u32 g_me, g_nextid, g_mapsum; static u8 g_guid[16]; static char g_hostname[12]; static u32 g_datasum;
 static int g_cap; static u32 g_slotid[8]; static int g_gone[8];
 static struct { u8 guid[16]; struct sockaddr_in at; } g_found[32]; static int g_nfound;
-static int g_byaddr; static struct sockaddr_in g_addr;
+static int g_byaddr, g_bycode; static struct sockaddr_in g_addr;
 #define LOCK EnterCriticalSection(&g_cs)
 #define UNLOCK LeaveCriticalSection(&g_cs)
 static u16 rd16(const u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
@@ -67,7 +69,7 @@ static u32 sum_file(u32 h, const char *rel) {         /* FNV-1a over a game file
 }
 static u32 sum_data(void) { static const char *const f[] = {"static\\unit.000", "static\\building.000", "static\\col.000", "static\\groups.000", "static\\animt.000"}; u32 h = 2166136261u; int i; for (i = 0; i < 5; i++) h = sum_file(h, f[i]); return h; }
 /* 0: no such map */
-static u32 sum_map(const char *name) { char b[80], *d; u32 h; if (!*name) return 0; _snprintf(b, sizeof b - 1, "multi\\%.40s", name); b[sizeof b - 1] = 0; h = sum_file(2166136261u, b); if (h == (2166136261u * 16777619u ^ 0x55)) return 0; d = strrchr(b, '.'); if (d) strcpy(d, ".dat"); return sum_file(h, b); }
+static u32 sum_map(const char *name) { char b[80], *d; u32 h; if (!*name) return 0; if (!strncmp(name, "WOA-", 4) && !large_net(name)) return 0; _snprintf(b, sizeof b - 1, "multi\\%.40s", name); b[sizeof b - 1] = 0; h = sum_file(2166136261u, b); if (h == (2166136261u * 16777619u ^ 0x55)) return 0; d = strrchr(b, '.'); if (d) strcpy(d, ".dat"); return sum_file(h, b); }
 
 /* ---- queue of messages for our own player (locked) ---- */
 static int enqueue(u32 from, const u8 *d, int n) {
@@ -90,7 +92,8 @@ static void put_others(int kind, u32 from, const void *d, int n) { int i; for (i
 static Peer *by_id(u32 id) { int i; for (i = 0; i < 7; i++) if (g_peer[i].state == ST_IN && g_peer[i].id == id) return &g_peer[i]; return NULL; }
 
 /* ---- checks that need no knowledge of the map. 1: the message has the right size and its texts and numbers are in range ---- */
-static int is_order(u32 t) { return t >= 0xc8 && t <= 0xe4 && t != 0xd0; }
+static int great(void) { return M32(0x4585d4) * M32(0x4585d8) > 65536; }     /* there an order carries the upper bits of its values above its kind, cells.c */
+static int is_order(u32 t) { u32 k = t & 0xffff; return k >= 0xc8 && k <= 0xe4 && k != 0xd0 && t >> 28 == 0 && (t < 0x10000 || great()); }     /* 0xde: nothing to the original; with a page number in it a button of War of Attrition, people.c */
 static void clean(u8 *s, int n) { int i; s[n - 1] = 0; for (i = 0; s[i]; i++) if (s[i] < 32 || s[i] == 127) s[i] = '?'; }
 static int map_name_ok(const u8 *s, int n) { int i; if (!s[0]) return 1; for (i = 0; i < n && s[i]; i++) if (s[i] < 32 || strchr("\\/:*?\"<>|%", s[i])) return 0; return i < n && i > 4 && s[0] != '.' && !_stricmp((const char *)s + i - 4, ".map"); }
 static int well_formed(u8 *m, int n, u32 from) {
@@ -114,7 +117,7 @@ static int well_formed(u8 *m, int n, u32 from) {
 /* ---- checks against the map. Every copy does this for the same order in the same tick, when all of them hold the same map, so an order
         that fails becomes the same harmless one (0xde, no meaning) everywhere, on the PC that gave it too ---- */
 static int order_fits(const u8 *m) {
-    u32 t = rd32(m), a1 = rd16(m + 8), a2 = rd16(m + 10), a3 = rd16(m + 14), units = M32(0x4585fc), blds = M32(0x4586bc), types = M32(0x4586b4), w = M32(0x4585d4), h = M32(0x4585d8), cells = w * h; int one = a2 == 0xffff;
+    u32 u = rd32(m), t = u & 0xffff, a1 = rd16(m + 8) | (u >> 16 & 15) << 16, a2 = rd16(m + 10) | (u >> 20 & 15) << 16, a3 = rd16(m + 14) | (u >> 24 & 15) << 16, units = M32(0x4585fc), blds = M32(0x4586bc), types = M32(0x4586b4), w = M32(0x4585d4), h = M32(0x4585d8), cells = w * h; int one = a2 == 0xffff;
     if (!cells) return 0;
     switch (t) {
     case 0xc8: return a3 < cells && (!one || a1 < units);
@@ -135,7 +138,11 @@ static int order_fits(const u8 *m) {
     }
     return 1;
 }
-static void fit_order(u8 *m, const char *who) { if (!order_fits(m)) { LOG("net: %s order %x (%d %d %d) does not fit the map, ignored", who, rd32(m), rd16(m + 8), rd16(m + 10), rd16(m + 14)); wr32(m, 0xde); } }
+/* The original takes only the kinds it knows, so an order from another PC gets its upper bits back when all of the step are there */
+static struct { u32 tick, high; u8 player, index; } g_high[128]; static int g_highs;
+static void keep_high(u8 *m) { u32 t = rd32(m); if (g_highs && g_high[0].tick != rd32(m + 4)) g_highs = 0; if (t < 0x10000) return; if (g_highs < 128) { g_high[g_highs].tick = rd32(m + 4); g_high[g_highs].high = t & 0xffff0000; g_high[g_highs].player = (u8)rd16(m + 12); g_high[g_highs++].index = (u8)rd32(m + 16); } wr32(m, t & 0xffff); }
+void net_orders_whole(void) { u32 i; int k; for (k = 0; k < g_highs; k++) if (g_high[k].tick == M32(0x4585cc)) for (i = 0; i < NORDERS && i < 128; i++) { u32 o = ORDERS + 20 * i; if (M16(o + 12) == g_high[k].player && M32(o + 16) == g_high[k].index && M32(o) < 0x10000) M32(o) |= g_high[k].high; } g_highs = 0; }
+static void fit_order(u8 *m, const char *who) { if (!order_fits(m)) { LOG("net: %s order %x (%d %d %d) does not fit the map, ignored", who, rd32(m), rd16(m + 8), rd16(m + 10), rd16(m + 14)); wr32(m, 0xde); wr16(m + 8, 0); } }
 
 /* ---- the socket thread ---- */
 static void refuse(Peer *p, const char *why) { LOG("net: refused a player: %s", why); put(p, K_REFUSE, 1, 0, why, (int)strlen(why)); p->dead = 1; }
@@ -210,7 +217,7 @@ static DWORD WINAPI net_thread(void *arg) {
     }
     for (i = 0; i < 7; i++) if (g_peer[i].state) { Peer *p = &g_peer[i]; LOCK; flush(p); UNLOCK; shutdown(p->s, SD_SEND); closesocket(p->s); free(p->out); memset(p, 0, sizeof *p); }
     if (g_listen != INVALID_SOCKET) { closesocket(g_listen); closesocket(g_udp); g_listen = g_udp = INVALID_SOCKET; }
-    LOG("net: closed"); return 0;
+    if (g_host) invite_end(); LOG("net: closed"); return 0;
 }
 static void net_stop(void) {
     if (g_thread) { g_run = 0; WaitForSingleObject(g_thread, INFINITE); CloseHandle(g_thread); g_thread = NULL; }
@@ -229,14 +236,14 @@ static int open_host(void) {
     if (bind(g_listen, (struct sockaddr *)&s, sizeof s) || listen(g_listen, 8) || bind(g_udp, (struct sockaddr *)&s, sizeof s)) {
         char b[160]; sprintf(b, "The network port %d cannot be used (error %d). Is another game already being hosted on this PC?", port(), WSAGetLastError()); closesocket(g_listen); closesocket(g_udp); g_listen = g_udp = INVALID_SOCKET; tell(b); return 0; }
     ioctlsocket(g_listen, FIONBIO, &nb); ioctlsocket(g_udp, FIONBIO, &nb); CoCreateGuid(&g); memcpy(g_guid, &g, 16); g_hostname[0] = 0; g_me = 1; g_nextid = 2; g_datasum = sum_data(); net_start(1);
-    LOG("net: hosting on port %d, data %08x", port(), g_datasum); return 1;
+    LOG("net: hosting on port %d, data %08x", port(), g_datasum); invite_host(HND(M32(0x4587cc)), port()); return 1;
 }
 static int read_all(SOCKET s, u8 *b, int n, double until) { int k = 0; while (k < n) { fd_set r; struct timeval tv = {0, 50000}; int g; FD_ZERO(&r); FD_SET(s, &r); if (now_ms() > until) return 0; if (select(0, &r, NULL, NULL, &tv) != 1) continue; g = recv(s, (char *)b + k, n - k, 0); if (g <= 0) return 0; k += g; } return 1; }
 static int open_join(const struct sockaddr_in *to) {
     SOCKET s = socket(AF_INET, SOCK_STREAM, 0); struct sockaddr_in me = addr(bind_ip(), 0); u_long nb = 1; int on = 1, k; fd_set w, x; struct timeval tv = {4, 0}; u8 b[HDR + 256]; double until = now_ms() + 8000; Peer *p = &g_peer[0];
     if (me.sin_addr.s_addr) bind(s, (struct sockaddr *)&me, sizeof me); ioctlsocket(s, FIONBIO, &nb); setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (char *)&on, sizeof on);
     connect(s, (const struct sockaddr *)to, sizeof *to); FD_ZERO(&w); FD_ZERO(&x); FD_SET(s, &w); FD_SET(s, &x);
-    if (select(0, NULL, &w, &x, &tv) != 1 || !FD_ISSET(s, &w)) { closesocket(s); tell("The other PC does not answer. Check the address, and whether its firewall lets this game through."); return 0; }
+    if (select(0, NULL, &w, &x, &tv) != 1 || !FD_ISSET(s, &w)) { closesocket(s); tell("The other PC does not answer. Check the code or address, and whether the game is still open there. A firewall on that PC can also be in the way."); return 0; }
     memset(b, 0, sizeof b); wr16(b, 12); wr16(b + 2, K_HELLO); wr32(b + HDR, MAGIC); wr32(b + HDR + 4, PROTO); wr32(b + HDR + 8, sum_data()); send(s, (char *)b, HDR + 12, 0);
     if (!read_all(s, b, HDR, until) || (k = rd16(b)) > 255 || !read_all(s, b + HDR, k, until)) { closesocket(s); tell("The other PC closed the connection."); return 0; }
     if (rd16(b + 2) != K_WELCOME || k != 4 || rd32(b + HDR) < 2) { closesocket(s); b[HDR + k] = 0; clean(b + HDR, k + 1); tell(rd16(b + 2) == K_REFUSE ? (char *)b + HDR : "The other PC gave an answer this program does not understand."); return 0; }
@@ -259,7 +266,7 @@ static int find_games(u32 cb, u32 ctx, u32 desc) {
         memcpy(g_found[g_nfound].guid, b + 16, 16); g_found[g_nfound].at = f; clean(b + 32, 48); strcpy(name[g_nfound++], (char *)b + 32);
     }
     closesocket(s);
-    if (g_byaddr && !g_nfound) { char t[32]; GUID g; CoCreateGuid(&g); memcpy(g_found[0].guid, &g, 16); g_found[0].at = g_addr; InetNtopA(AF_INET, &g_addr.sin_addr, t, sizeof t); sprintf(name[0], "PC at %s", t); g_nfound = 1; }     /* searching may be blocked where joining is not */
+    if (g_byaddr && !g_nfound) { char t[32]; GUID g; CoCreateGuid(&g); memcpy(g_found[0].guid, &g, 16); g_found[0].at = g_addr; InetNtopA(AF_INET, &g_addr.sin_addr, t, sizeof t); if (g_bycode) strcpy(name[0], "The game of your code"); else sprintf(name[0], "PC at %s", t); g_nfound = 1; }     /* searching may be blocked where joining is not */
     LOG("net: %d game(s) found", g_nfound); gd = galloc(0x50 + 64); gt = galloc(4);
     for (i = 0; i < g_nfound && !r; i++) { memcpy(MEM(gd), MEM(desc), 0x50); memcpy(MEM(gd + 8), g_found[i].guid, 16); M32(gd + 0x30) = gd + 0x50; strcpy(MEM(gd + 0x50), name[i]); r = !guest_call(cb, 4, gd, gt, 0, ctx); }
     gfree(gd); gfree(gt); return 1;
@@ -268,22 +275,48 @@ static int find_games(u32 cb, u32 ctx, u32 desc) {
 /* ---- asking for an address ---- */
 static char g_typed[40];
 static int parse_addr(const char *s) { char b[40], *q; struct in_addr i; int p = port(); while (*s == ' ') s++; strncpy(b, s, 39); b[39] = 0; q = b + strlen(b); while (q > b && q[-1] == ' ') *--q = 0; q = strchr(b, ':'); if (q) { *q = 0; p = atoi(q + 1); } if (InetPtonA(AF_INET, b, &i) != 1 || p < 1 || p > 65535) return 0; g_addr = addr(i.s_addr, p); return 1; }
+static const char *read_typed(void) {                 /* NULL: g_addr is set, otherwise what is wrong with the text */
+    u32 ip; u16 p; int k; if (parse_addr(g_typed)) { g_bycode = 0; return NULL; } k = join_read(INVITE_GAME, g_typed, &ip, &p); if (k == JOIN_GOOD) { g_addr = addr(htonl(ip), p); g_bycode = 1; return NULL; }
+    return k == JOIN_TYPO ? "There is a mistake in that code. Compare it with the one your friend sent." : k == JOIN_OTHER_GAME ? "That code belongs to another game." : "That is no code and no address. Examples: ABCD-EFGH-JKMN or 192.168.1.20";
+}
 static INT_PTR CALLBACK addr_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     (void)l; if (m == WM_INITDIALOG) { SetDlgItemTextA(h, 10, g_typed); SendDlgItemMessageA(h, 10, EM_SETSEL, 0, -1); SetFocus(GetDlgItem(h, 10)); return FALSE; }
     if (m == WM_COMMAND && LOWORD(w) == IDCANCEL) return EndDialog(h, 0);
-    if (m == WM_COMMAND && LOWORD(w) == IDOK) { GetDlgItemTextA(h, 10, g_typed, sizeof g_typed); if (parse_addr(g_typed)) return EndDialog(h, 1); SetDlgItemTextA(h, 11, "That is not an address. Example: 192.168.1.20"); }
+    if (m == WM_COMMAND && LOWORD(w) == IDOK) { GetDlgItemTextA(h, 10, g_typed, sizeof g_typed); { const char *no = read_typed(); if (!no) return EndDialog(h, 1); SetDlgItemTextA(h, 11, no); } }
     return FALSE;
 }
 static u16 *item(u16 *p, u32 style, int x, int y, int w, int h, int id, u16 cls, const char *s) {
     p = (u16 *)(((uintptr_t)p + 3) & ~(uintptr_t)3); wr32((u8 *)p, style | WS_CHILD | WS_VISIBLE); wr32((u8 *)(p + 2), 0); p[4] = (u16)x; p[5] = (u16)y; p[6] = (u16)w; p[7] = (u16)h; p[8] = (u16)id; p[9] = 0xffff; p[10] = cls; p += 11; while (*s) *p++ = *s++; *p++ = 0; *p++ = 0; return p;
 }
 static int ask_address(void) {
-    static __declspec(align(4)) u16 t[512]; u16 *p = t; const char *s = "Join by address"; char f[MAX_PATH]; FILE *k; const char *e = getenv("LEDWARS_NETADDR");
+    static __declspec(align(4)) u16 t[512]; u16 *p = t; const char *s = "Join by code or address"; char f[MAX_PATH]; FILE *k; const char *e = getenv("LEDWARS_NETADDR");
     if (g_test && !nettest_ask()) return e && parse_addr(e);
     _snprintf(f, MAX_PATH - 1, "%s\\network.txt", user_dir()); f[MAX_PATH - 1] = 0; if (!*g_typed && (k = fopen(f, "r"))) { if (!fgets(g_typed, sizeof g_typed, k)) *g_typed = 0; g_typed[strcspn(g_typed, "\r\n")] = 0; fclose(k); }
     memset(t, 0, sizeof t); wr32((u8 *)p, WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT); p[4] = 4; p[7] = 190; p[8] = 78; p += 11; while (*s) *p++ = *s++; *p++ = 0; *p++ = 8; for (s = "MS Shell Dlg"; *s;) *p++ = *s++; *p++ = 0;
-    p = item(p, 0, 8, 8, 174, 18, 11, 0x82, "Address of the PC that created the game:"); p = item(p, WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 8, 30, 174, 13, 10, 0x81, ""); p = item(p, WS_TABSTOP | BS_DEFPUSHBUTTON, 74, 54, 50, 15, IDOK, 0x80, "OK"); item(p, WS_TABSTOP, 132, 54, 50, 15, IDCANCEL, 0x80, "Cancel");
+    p = item(p, 0, 8, 8, 174, 18, 11, 0x82, "Join code from the host, or the address of that PC:"); p = item(p, WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 8, 30, 174, 13, 10, 0x81, ""); p = item(p, WS_TABSTOP | BS_DEFPUSHBUTTON, 74, 54, 50, 15, IDOK, 0x80, "OK"); item(p, WS_TABSTOP, 132, 54, 50, 15, IDCANCEL, 0x80, "Cancel");
     if (DialogBoxIndirectParamA(GetModuleHandleA(NULL), (LPCDLGTEMPLATEA)t, (HWND)HND(M32(0x4587cc)), addr_proc, 0) != 1) return 0; if ((k = fopen(f, "w"))) { fprintf(k, "%s\n", g_typed); fclose(k); } return 1;
+}
+
+/* ---- the host sets up a War of Attrition. Its name says everything, large.c; every PC makes the same map from it ---- */
+static int g_warpick[4] = {0, 0, 0, 1}; enum { W_ARMIES = 20, W_SIZE, W_MAP, W_SIDES };
+static const char *const g_warlist[4][14] = {{"2 armies", "4 armies"}, {"60 units each", "150 units each, for fast PCs"}, {"By chance", "Landlocked", "Open Sea", "Coast", "Small Land", "Small Sea", "Small Coast"},
+    {"By chance", "Country - Country", "Country - Company", "Company - Country", "Zealots - Mercs", "Mercs - Zealots", "Mercs - Country", "Company - Company", "30% Company", "50% Company", "70% Company", "Rebels first", "Assassins Guild first"}};
+static INT_PTR CALLBACK war_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    int i, k; (void)l; if (m == WM_INITDIALOG) { for (i = 0; i < 4; i++) { for (k = 0; g_warlist[i][k]; k++) SendDlgItemMessageA(h, W_ARMIES + i, CB_ADDSTRING, 0, (LPARAM)g_warlist[i][k]); SendDlgItemMessageA(h, W_ARMIES + i, CB_SETCURSEL, g_warpick[i], 0); } return TRUE; }
+    if (m == WM_COMMAND && LOWORD(w) == IDCANCEL) return EndDialog(h, 0);
+    if (m == WM_COMMAND && LOWORD(w) == IDOK) { for (i = 0; i < 4; i++) g_warpick[i] = max((int)SendDlgItemMessageA(h, W_ARMIES + i, CB_GETCURSEL, 0, 0), 0); return EndDialog(h, 1); }
+    return FALSE;
+}
+int net_war_choice(void *lobby, char *name) {
+    static __declspec(align(4)) u16 t[768]; static const char *const what[4] = {"Armies:", "Size:", "Map:", "Sides:"}; u16 *p = t; const char *s = "War of Attrition"; int i, land; LARGE_INTEGER r; const char *e = getenv("LEDWARS_NETWARPICK");
+    if (g_test && !(e && !strcmp(e, "show"))) { if (!e || sscanf(e, "%d,%d,%d,%d", &g_warpick[0], &g_warpick[1], &g_warpick[2], &g_warpick[3]) != 4) return 0; }
+    else {
+        memset(t, 0, sizeof t); wr32((u8 *)p, WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT); p[4] = 11; p[7] = 200; p[8] = 130; p += 11; while (*s) *p++ = *s++; *p++ = 0; *p++ = 8; for (s = "MS Shell Dlg"; *s;) *p++ = *s++; *p++ = 0;
+        for (i = 0; i < 4; i++) { p = item(p, 0, 8, 10 + 17 * i, 40, 10, 0xffff, 0x82, what[i]); p = item(p, WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, 50, 8 + 17 * i, 142, 160, W_ARMIES + i, 0x85, ""); }
+        p = item(p, 0, 8, 78, 184, 24, 0xffff, 0x82, "Armies without a player are led by the computer. This mode is new over the network and not yet tested over the internet."); p = item(p, WS_TABSTOP | BS_DEFPUSHBUTTON, 84, 109, 50, 15, IDOK, 0x80, "OK"); item(p, WS_TABSTOP, 142, 109, 50, 15, IDCANCEL, 0x80, "Cancel");
+        if (g_test) nettest_window("War of Attrition"); if (DialogBoxIndirectParamA(GetModuleHandleA(NULL), (LPCDLGTEMPLATEA)t, (HWND)lobby, war_proc, 0) != 1) return 0;
+    }
+    QueryPerformanceCounter(&r); land = g_warpick[2] ? g_warpick[2] : 1 + (int)(r.QuadPart / 7 % 6); sprintf(name, "WOA-%d-%d-%d-%d-%x.map", g_warpick[0] ? 4 : 2, g_warpick[1] ? 150 : 60, land, g_warpick[3], (unsigned)(r.QuadPart * 2654435761u) | 1); return 1;
 }
 
 /* ---- the IDirectPlay2A object ---- */
@@ -311,15 +344,15 @@ static void learn_slots(void) {                       /* who plays which colour 
     int i; if (g_cap) return; g_cap = 128 / (PLAYERS > 1 ? PLAYERS : 2); if (g_cap < 16) g_cap = 16; g_slotid[0] = 1; for (i = 1; i < 8; i++) { g_slotid[i] = M32(REC(i, 0)) == 2 ? M32(REC(i, 0x54)) : 0; } g_slotid[ME & 7] = g_me;
 }
 H(dp_send) {
-    u32 to = a[2], n = a[5], t; int first = M32(ESP) == 0x42a07b; u8 m[MAXMSG + 4]; int i; if (!g_open || n < 4 || n > MAXMSG) return 0;     /* an error here would end the game: a lost connection shows up in dp_receive */
+    u32 to = a[2], n = a[5], t; int first = M32(ESP) == 0x42a07b; u8 m[MAXMSG + 4], was[16]; int i; if (!g_open || n < 4 || n > MAXMSG) return 0;     /* an error here would end the game: a lost connection shows up in dp_receive */
     memcpy(m, MEM(a[4]), n); t = rd32(m);
     if (INGAME && M32(ESP) == 0x42a012 && (t == 0x6e || t < 0x64 || is_order(t))) return 0;     /* after a wait of some seconds the original sends its last tick again. Nothing gets lost here, and at tick 0 it would send zeros */
     if (INGAME && t >= 0x6e) {
         learn_slots();
         if (is_order(t) && first) {                   /* buffers hold 128 orders for all players together: a share for each */
             if ((int)NORDERS > g_cap) { LOG("net: %d orders dropped, the limit is %d for a tick", NORDERS - g_cap, g_cap); NORDERS = g_cap; }
-            fit_order(m, "our");
-            if (rd32(m) != t) { for (i = 0; i < 128; i++) { u32 k = ORDERS + 20 * i, h = HISTORY + 20 * i; if (i < (int)NORDERS && !memcmp(MEM(k + 4), m + 4, 16)) M32(k) = 0xde; if (!memcmp(MEM(h + 4), m + 4, 16)) M32(h) = 0xde; } }
+            memcpy(was, m + 4, 16); fit_order(m, "our");
+            if (rd32(m) != t) { for (i = 0; i < 128; i++) { u32 k = ORDERS + 20 * i, h = HISTORY + 20 * i; if (i < (int)NORDERS && !memcmp(MEM(k + 4), was, 16)) { M32(k) = 0xde; M16(k + 8) = 0; } if (!memcmp(MEM(h + 4), was, 16)) { M32(h) = 0xde; M16(h + 8) = 0; } } }
         }
         if (t == 0x6e && first) nettest_tick(TICK);
     }
@@ -347,18 +380,19 @@ H(dp_receive) {
             if (t == 5 || t == 0x6f || t == 0x70) {   /* the original counted a leaver twice when his "ready" for this tick had already come: wait for the next one */
                 if (!g_gone[s] && READY_SEEN(s) && GOT(s) == WANT(s)) { if (nheld < 16) held[nheld++] = from; p = &m->next; continue; }
                 if (g_host && t == 5) put_others(K_LEFT, from, NULL, 0); if (g_gone[s]) { drop(p); continue; }
-                g_gone[s] = 1; wr32(m->d, s ? 0x70 : 0x6f); m->n = 4; LOG("net: player %d left at tick %d", s, TICK);
+                g_gone[s] = 1; wr32(m->d, s ? 0x70 : 0x6f); m->n = 4; LOG("net: player %d left at tick %d", s, TICK); war_left(s);
             } else {
                 s32 d = (s32)(rd32(m->d + 4) - TICK); if (d == 1) { if (nheld < 16) held[nheld++] = from; p = &m->next; continue; }
                 if (d > 1 || rd16(m->d + (t == 0x6e ? 10 : 12)) != s || (is_order(t) && NORDERS >= 128)) { Peer *q = g_host ? by_id(from) : NULL; LOG("net: player %d broke the rules (type %x, tick %+d)", s, t, d); if (q) q->dead = 1; drop(p); continue; }
                 if (d < 0) { drop(p); continue; }     /* already done */
                 if (t == 0x6e) { u32 k = rd32(m->d + 12); if (k != ~0u && k != M32(0x48824c)) { if (!g_warned) { g_warned = 1; LOG("net: OUT OF STEP with player %d at tick %d (%08x, ours %08x)", s, TICK, k, M32(0x48824c)); notice("The games are no longer the same on all PCs"); } wr32(m->d + 12, ~0u); } }     /* else the original writes debug files at every tick */
-                else fit_order(m->d, "a received");
+                else { fit_order(m->d, "a received"); keep_high(m->d); }
             }
         } else {
             if (t == 5 && g_host) put_others(K_LEFT, from, NULL, 0); if (t >= 0x6e) { p = &m->next; continue; }
             if (t == 0x6a && !g_host && (!g_mapsum || g_mapsum != sum_map((char *)MEM(0x4587e8)))) { drop(p); tell("Your copy of this scenario differs from the host's, or is missing."); for (i = 0; i < 7; i++) g_peer[i].dead = 1; continue; }
         }
+        if (g_test && lobby) LOG("net: the lobby gets message %x", t);
         M32(a[1]) = m->from; M32(a[2]) = g_me; if (M32(a[5]) < (u32)m->n) m->n = M32(a[5]); memcpy(MEM(a[4]), m->d, m->n); M32(a[5]) = m->n; drop(p); r = 0; break;
     }
     if (r == E_NOMSG && g_lost && !nheld) {
@@ -385,7 +419,7 @@ static DWORD WINAPI helper(void *arg) {
     for (i = 0; i < 250 && IsWindow(d) && !M32(0x458588); i++) Sleep(20); if (IsWindow(d) && M32(0x458588)) { Sleep(100); PostMessageA(d, WM_COMMAND, 0x76, 0); } return 0;
 }
 u32 net_dplay_enumerate(Cpu *c, u32 *a) {             /* the choices in the lobby's "Server provider" list */
-    static const char *const n[2] = {"Local network", "Join by address"}; static u32 s[2]; int i; (void)c; if (!start_up()) return E_FAIL_;
+    static const char *const n[2] = {"Local network", "Join by code or address"}; static u32 s[2]; int i; (void)c; if (!start_up()) return E_FAIL_;
     for (i = 0; i < 2; i++) { if (!s[i]) { g_prov[i] = galloc(16); M32(g_prov[i]) = MAGIC + i; s[i] = galloc(32); strcpy(MEM(s[i]), n[i]); } guest_call(a[0], 5, g_prov[i], s[i], 1, 0, a[1]); }
     if (g_how) { CloseHandle(CreateThread(NULL, 0, helper, (void *)(intptr_t)g_how, 0, NULL)); g_how = 0; } if (g_test) nettest_lobby(); return 0;
 }

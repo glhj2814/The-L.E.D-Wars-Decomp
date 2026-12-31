@@ -3,6 +3,7 @@
    Every spy has a reason of his own to do this work, and for enough money he can be bought by another side: by the player on the page of reports, by a rich computer army now and then. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define FRESH 3600                                    /* ticks: three minutes */
 #define KNOWN 0x4900
 #define AGENT 12
@@ -19,7 +20,7 @@ static int fresh(int p, int q) { return M32(0x4585cc) < g_until[p][q]; }
 static int ours(int p) { return !large_on() || p < 0 || (p & 3) == me() || (p < 4 && pact_side(p) == 1); }
 int intel_sees(int p) { return ours(p) ? 1 : fresh(me(), p & 3) ? 2 : 0; }                  /* units of army p on the minimap: 0 no, 1 where the land is explored, 2 everywhere */
 int intel_house(u32 b) { return ours(owner(b)) ? 1 : mask(b) >> me() & 1 ? 2 : 0; }
-void intel_show(u32 b) { M16(b + 0x56) = (u16)(KNOWN | mask(b) | 1 << me()); M32(0x458868) = 1; }     /* found by scouts */
+void intel_show(u32 b, int p) { M16(b + 0x56) = (u16)(KNOWN | mask(b) | 1 << p); M32(0x458868) = 1; }     /* found by scouts */
 int intel_knows(int p) { return ours(p) || fresh(me(), p & 3); }
 void intel_new_map(void) { memset(g_until, 0, sizeof g_until); g_page = g_was = 0; g_tick = 0; g_word[0] = 0; }
 static void again(void) { M32(0x458868) = 1; }        /* the game draws the minimap afresh */
@@ -60,14 +61,14 @@ static int buy(int p, int q) {                        /* he goes over with all t
 }
 void intel_frame(void) {
     u32 t = M32(0x4585cc); int q, on = 0, p, c; if (t == g_tick) return; g_tick = t; if (!large_on()) return; for (q = 0; q < 4; q++) on |= fresh(me(), q) << q; if (on != g_was) { g_was = on; again(); }
-    if (t % 600 == 350 && t > 2400) { p = (int)(t / 600 % 4); if (plays(p) && p != me() && !army_rebel(p)) for (q = 0; q < 4; q++) if (q != p && spy_enemy(p, q) && seller(q, p, &c) && pact_stock(p, 0) > c * 2 + 4000 && !war_any(3)) { buy(p, q); break; } }     /* a rich army, now and then */
+    if (t % 600 == 350 && t > 2400) { p = (int)(t / 600 % 4); if (plays(p) && !war_man(p) && !army_rebel(p)) for (q = 0; q < 4; q++) if (q != p && spy_enemy(p, q) && seller(q, p, &c) && pact_stock(p, 0) > c * 2 + 4000 && !war_any(3)) { buy(p, q); break; } }     /* a rich army, now and then */
 }
 /* ---- the page in the panel of alliances ---- */
 int intel_page(void) { return g_page; }
 static int rows(void) { int q, n = 0; for (q = 0; q < 4; q++) n += foe(q); return n; }
 int intel_height(void) { int q, h = 116; for (q = 0; q < 4; q++) if (foe(q)) h += fresh(me(), q) ? 98 : 46; return h; }
 void intel_do(int what, int q) {                      /* 1 open or close, 2 buy the spy of army q, 3 show its weakest spot; for test scripts: 4 a report on it (10 + q: army q gets reports on all), 5 it buys the player's spy */
-    u32 b; int c; if (what == 1) { g_page = !g_page; g_word[0] = 0; return; } if (what == 4 && q > 9 && getenv("LEDWARS_SCRIPT")) { for (c = 0; c < 4; c++) if (c != q - 10) intel_report(q - 10, c); return; } if (!plays(q)) return;
+    u32 b; int c; if (what == 1) { g_page = !g_page; g_word[0] = 0; return; } if (what == 4 && q > 9 && getenv("LEDWARS_SCRIPT")) { for (c = 0; c < 4; c++) if (c != q - 10) intel_report(q - 10, c); return; } if (!plays(q)) return; if ((what == 2 && war_send(TO_INTEL, 2, q)) || (g_netwar && what > 3)) return;
     if (what == 2) { if (!seller(q, me(), &c)) sprintf(g_word, "%s has no spy who would come to you", pact_name(q)); else if (!buy(me(), q)) sprintf(g_word, "He asks for %d LED. You cannot pay that", c); else sprintf(g_word, "He is yours for %d LED. He told you all he knows", c); }
     if (what == 3 && (b = weak_house(q)) != 0) { M32(0x45872c) = max((s16)M16(b + 0xc4) - (int)M32(0x45859c) / 2, 0); M32(0x458730) = max((s16)M16(b + 0xc6) - (int)M32(0x4585a0) / 2, 0); M32(0x45873c) = 1; ui_look((int)M32(0x45872c), (int)M32(0x458730)); g_page = 0; pact_toggle(); }
     if (getenv("LEDWARS_SCRIPT")) { if (what == 4) intel_report(me(), q); if (what == 5) { M32(0x477288 + q * 0x8e + 0x40) = 90000; LOG("intel: test, army %d buys: %d", q, buy(q, me())); } }

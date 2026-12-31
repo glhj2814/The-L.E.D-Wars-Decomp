@@ -58,10 +58,10 @@ static int steady(double now, int hz) {
     if (n > 20 && late * 100 > 2 * n) { good = 0; if (++bad > 1 && at) { at--; bad = 0; wait = min(wait * 2, 120); LOG("steady frame rate: %d", rung[at]); } } else { bad = 0; if (++good >= wait && at < top) { at++; good = 0; LOG("steady frame rate: %d", rung[at]); } } n = late = 0; return rung[at];
 }
 void pace(void) {
-    static double next, beat, from; static u32 cnt; static int env = -2, hz; static const int fps[] = {60, 120, 144, 240, 0}; double t = now_ms(), step; int lim, away = IsIconic(g_hwnd); g_work = t - g_shown;
+    static double next, beat, from; static u32 cnt; static int env = -2, hz; static const int fps[] = {60, 120, 144, 240, 0, 165, 360, -1}; double t = now_ms(), step; int lim, away = IsIconic(g_hwnd); g_work = t - g_shown;
     if (env == -2) { const char *e = getenv("LEDWARS_FPS"); env = e ? atoi(e) : -1; } lim = env >= 0 ? env : fps[g_set[S_FPS]];  if (away && (lim <= 0 || lim > 60)) lim = 60;     /* minimised: nobody sees it, and vertical sync does not wait */
     if (t - from > 500) { DEVMODEA d = {0}; MONITORINFOEXA mi; g_fpsnow = (g_frames - cnt) * 1000.0 / (t - from); cnt = g_frames; from = t; mi.cbSize = sizeof mi; d.dmSize = sizeof d; hz = GetMonitorInfoA(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY), (MONITORINFO *)&mi) && EnumDisplaySettingsA(mi.szDevice, ENUM_CURRENT_SETTINGS, &d) ? d.dmDisplayFrequency : 60; }
-    if (env < 0 || !lim) { int k = steady(t, lim > 0 ? lim : hz); lim = min(k, lim > 0 ? lim : max(hz, 60)); } g_beat = lim == 60; if (!g_beat && t >= beat) { g_beat = 1; beat += 1000.0 / 60; if (beat < t - 50) beat = t; }
+    if (lim >= 0 && (env < 0 || !lim)) { int k = steady(t, lim > 0 ? lim : hz); lim = min(k, lim > 0 ? lim : max(hz, 60)); } g_beat = lim == 60; if (!g_beat && t >= beat) { g_beat = 1; beat += 1000.0 / 60; if (beat < t - 50) beat = t; }
     if (lim <= 0 || (!away && vsync_on() && hz <= lim + 1 && hz > 20)) return; step = 1000.0 / lim;      /* vertical sync already waits */
     if (next < t - step) next = t; nap(next); while (now_ms() < next) YieldProcessor(); next += step;
 }

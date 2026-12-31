@@ -4,6 +4,7 @@
    own routine sends the unit. Everything follows from the state of the game, nothing from the clock, so a game stays repeatable. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #include <math.h>
 #define CHASING 0x14                                  /* UnitExtra: 1 while it goes for a target of its own choice */
 typedef struct { int attack, wave, first, fled; u32 since, seen, alarm; int x, y, tx, ty, ax, ay, near_, all, cars, hx, hy, goal, plan, hold, ships, sail, sx, sy; const char *why; u32 ready, strike; int told, meet, mx, my; u32 met; int tac, nx, ny, prey, prey_id; u32 looked, swarm; } Front;
@@ -90,7 +91,7 @@ int ai_mate(int p, int foe_) { int q; if (ai_old(p)) return 0; for (q = 0; q < 4
 void ai_purse(int p) { if (p >= 0 && p < 4 && g_wages[p]) { pact_pay(p, -g_wages[p]); g_wages[p] = 0; } }     /* payday: what was put aside is there again */
 static void economy(int p, u32 tick) {
     int i, n = 0, all = 0, r = 0, plans = 0, want, wantr, price, k; u32 home = 0, digger = 0; if (!large_on() || p > 3 || ai_old(p) || war_lesson()) return;
-    if (p != (int)M32(0x4585b4) || M32(0x477288 + p * 0x8e) == 1) { k = min(hire_need(p) * 5 / 4 - g_wages[p], pact_stock(p, 0) / 2); if (k > 0 && pact_pay(p, k)) g_wages[p] += k; }     /* the wages come first */
+    if (war_cpu(p)) { k = min(hire_need(p) * 5 / 4 - g_wages[p], pact_stock(p, 0) / 2); if (k > 0 && pact_pay(p, k)) g_wages[p] += k; }     /* the wages come first */
     for (i = 0; i < units(); i++) { u32 u = U(i); if ((s16)M16(u + 0x212) != p || M8(u + 0x21c) & 2) continue; all++; if ((s16)M16(u + 0x264) == 5) { n++; if (M16(M32(u + 0x1c) + 4) && M16(M32(u + 0x1c) + 4) != 0xffff && (!digger || war_any(2))) digger = u; } }
     for (i = 0; i < houses(); i++) { u32 b = B(i); if (!stands(b) || (s16)M16(b + 0x92) != p || (s16)M16(b + 0xde) != 4) continue; if ((s16)M16(b + 0xf8) > 0) plans++; else { r++; if (!home || war_any(2)) home = b; } }
     if (tick % 1200 < 20) LOG("ai: army %d has %d LED, %d harvesters, %d refineries, %d units", p, pact_stock(p, 0), n, r, all);
@@ -108,7 +109,7 @@ static void economy(int p, u32 tick) {
 static int hits(u32 u, u32 v) { int i, n = (s16)M16(u + 0x1f6), k = (s16)M16(v + 0x264); u32 l = M32(u + 0x1f2); for (i = 0; l && i < n; i++) if ((s16)M16(l + 2 * i) == k) return 1; return 0; }
 static int g_focus[4];
 static void focus(int p, u32 tick) {
-    static u16 near_[4096]; int i, j, n; for (i = 0; i < units(); i++) { u32 u = U(i), v; int t = (s16)M16(u + 0x248), r = (s16)M16(u + 0x1ec), best = -1; float top = 0, s; if ((s16)M16(u + 0x212) != p || !lives(u) || (s16)M16(u + 0x1ea) <= 0 || t < 0 || t >= units() || M8(u + 0x210) & 3 || (p == (int)M32(0x4585b4) && M32(0x477288 + p * 0x8e) != 1 && !CHASES(u))) continue;     /* a target that the player has chosen stays */
+    static u16 near_[4096]; int i, j, n; for (i = 0; i < units(); i++) { u32 u = U(i), v; int t = (s16)M16(u + 0x248), r = (s16)M16(u + 0x1ec), best = -1; float top = 0, s; if ((s16)M16(u + 0x212) != p || !lives(u) || (s16)M16(u + 0x1ea) <= 0 || t < 0 || t >= units() || M8(u + 0x210) & 3 || (!war_cpu(p) && !CHASES(u))) continue;     /* a target that the player has chosen stays */
         v = U(t); if (!lives(v) || !foe(p, (s16)M16(v + 0x212)) || far_(ux(u), uy(u), ux(v), uy(v)) > r + 1) continue;
         for (n = j = 0; j < units() && n < 4096; j++) { u32 w = U(j); if (abs(ux(w) - ux(u)) <= r && abs(uy(w) - uy(u)) <= r && (ux(w) - ux(u)) * (ux(w) - ux(u)) + (uy(w) - uy(u)) * (uy(w) - uy(u)) <= r * r && lives(w) && foe(p, (s16)M16(w + 0x212)) && (s16)M16(w + 0x264) != 12 && !spy_hidden(w, p) && (j == t || hits(u, w))) near_[n++] = (u16)j; }
         for (j = 0; j < n; j++) { u32 w = U(near_[j]); s = duty_taste(u, w) * (max((s16)M16(w + 0x1ea), 0) + 5) / max((s16)M16(w + 0x1e6) + max((s16)M16(w + 0x1f0), 0), 1); if (near_[j] == t) s *= 1.3f; if (s > top) { top = s; best = near_[j]; } }
@@ -193,7 +194,8 @@ static void care(int p, int hx, int hy, u32 tick) {
 }
 /* The troops of the player. Whoever has an order carries it out and nothing else. Who has none helps a comrade or a building under fire nearby and comes back afterwards; who has chosen his target himself
    takes the one that falls soonest for what it is worth; and a damaged vehicle that stands about drives to a repair centre close by. A button in the panel of alliances switches it off */
-static int g_help = 1; static struct { int x, y; u32 since; u16 id; } g_post[4096]; int ai_helps(void) { return g_help; } void ai_help(void) { g_help = !g_help; memset(g_post, 0, sizeof g_post); }
+static int g_help = 1; static struct { int x, y; u32 since; u16 id; } g_post[4096]; int ai_helps(void) { return g_help; } int ai_helps_of(int p) { return OF(p, g_help); } void ai_mine(void) { g_help = 1; MINE(g_help); }
+void ai_help(void) { int i; g_help = !g_help; for (i = 0; i < min(units(), 4096); i++) if ((s16)M16(U(i) + 0x212) == (int)M32(0x4585b4)) memset(&g_post[i], 0, sizeof g_post[i]); }
 void ai_sortie(int i, int k) { u32 u = U(i); if (i < 0 || i >= 4096) return; if (!g_post[i].since) { g_post[i].x = ux(u); g_post[i].y = uy(u); g_post[i].since = M32(0x4585cc) + 1; g_post[i].id = M16(M32(u + 0x1c) + 0x26); } rts_attack((s16)M16(u + 0x212), i, k); }     /* he comes back to his place afterwards */
 static void helper(u32 tick) {
     static int n_; int m = (int)M32(0x4585b4), i, j, k, sent = 0, cx, cy; static struct { s16 unit, x, y; } cry[64]; int cries = 0; u32 b, w = M32(0x4585d4); if (!g_help || !large_on() || m > 3 || M32(0x477288 + m * 0x8e) == 1 || war_lesson() || !w) return;
@@ -243,7 +245,7 @@ static void look(Front *f, int p, u32 tick) {        /* every second: where to m
 }
 static Front *front(int p) { u32 tick = M32(0x4585cc); Front *f; if (p < 0 || p > 7 || (int)M32(TX(p)) == -1 || !M32(HOME(p)) || !M32(0x4585d4)) return NULL; f = &g_front[p]; if (tick < f->seen) memset(f, 0, sizeof *f); if (!f->since) f->since = tick + 1; if (!f->seen || tick - f->seen >= 20) look(f, p, tick); return f; }
 
-void ai_guard(int p) { if (p >= 0 && p < 8) guard(&g_front[p], p, M32(0x4585cc)); if (p == (int)M32(0x4585b4)) helper(M32(0x4585cc)); }     /* the player's base, for the allies */
+void ai_guard(int p) { if (p >= 0 && p < 8) guard(&g_front[p], p, M32(0x4585cc)); if (g_netwar ? war_man(p) : p == (int)M32(0x4585b4)) { int k = war_as(p); helper(M32(0x4585cc)); war_as(k); } }     /* the player's base, for the allies */
 static void rival(int p) { int a_, b_, c_, d_, e_; if (p < 4 && plan_for(p, &a_, &b_, &c_, &d_, &e_)) { if (g_front[p].goal) M32(ENEMY(p)) = g_front[p].goal - 1; return; } {                            /* whom to go for: chosen for each wave, and again when things have changed */
     Front *f = &g_front[p]; int q; u32 m = 0; for (q = 0; q < 4; q++) if (foe(p, q) && M16(0x477288 + q * 0x8e + 0x88)) m |= 1u << q; if (!m) return;
     if (!f->goal || f->plan != f->wave || !(m >> (f->goal - 1) & 1)) { q = war_choose(p, m, &f->why); if (q < 0) return; if (f->goal != q + 1) f->tx = 0; f->goal = q + 1; f->plan = f->wave; LOG("ai: army %d plans against army %d %s", p, q, f->why); }
@@ -252,7 +254,7 @@ static void rival(int p) { int a_, b_, c_, d_, e_; if (p < 4 && plan_for(p, &a_,
 void ai_new_plan(int p) { if (p >= 0 && p < 4) { Front *f = &g_front[p]; f->attack = f->tx = f->goal = 0; f->since = M32(0x4585cc) + 1; rival(p); } }     /* friends and enemies have changed */
 void ai_turn_on(int p, int q) { Front *f; if (p < 0 || p > 3 || !foe(p, q)) return; f = &g_front[p]; f->attack = f->tx = f->hold = 0; f->goal = q + 1; f->plan = f->wave; f->why = "to finish a former friend"; f->since = M32(0x4585cc) + 1; M32(ENEMY(p)) = q; }
 void orig_00409E74(Cpu *c); void hook_00409E74(Cpu *c) {     /* choose an enemy; EAX: player. The original has everyone go for the same one: here each starts with another and changes from wave to wave */
-    int p = (int)EAX; orig_00409E74(c); if (large_on() && p >= 0 && p < 4) rival(p);
+    int p = (int)EAX; stack_clean(c); orig_00409E74(c);     /* it adds up the armies without beginning at 0 */ if (large_on() && p >= 0 && p < 4) rival(p);
 }
 static u32 repair_place(int p) { int i; for (i = 0; i < houses(); i++) { u32 b = B(i); if (stands(b) && (s16)M16(b + 0x92) == p && (s16)M16(b + 0xde) == 18 && (s16)M16(b + 0xf8) < 1) return b; } return 0; }
 static int sailor(u32 u) {                            /* ships: together to the nearest enemy fleet, then to the enemy's harbour */
@@ -275,6 +277,8 @@ void orig_00409B64(Cpu *c); void hook_00409B64(Cpu *c) {     /* send one attacke
     if (far_(ux(u), uy(u), x, y) < (x == f->x && y == f->y ? 9 : 3)) { EAX = 0; RET(0); return; }     /* there */
     r = send(u, p, x, y); if (!r && f->attack) { orig_00409B64(c); return; } EAX = r; RET(0);     /* no way there: what the original would do */
 }
-void orig_004362A0(Cpu *c); void hook_004362A0(Cpu *c) {     /* any fighting unit with nothing to do; EAX: the unit */
-    u32 u = EAX; int k = (s16)M16(u + 0x264); Front *f; { int r = rebel(u); if (r > 0) { EAX = 1; RET(0); return; } if (!r) { orig_004362A0(c); return; } } if (sailor(u) > 0) { EAX = 1; RET(0); return; } if ((k == 6 || k == 24) && on() && (f = front((s16)M16(u + 0x212))) != NULL && f->hx && far_(ux(u), uy(u), f->hx, f->hy) > 3 && send(u, (s16)M16(u + 0x212), f->hx, f->hy)) { did("hunts a harvester", (s16)M16(u + 0x212), f->hx, f->hy); EAX = 1; RET(0); return; } orig_004362A0(c);
+void orig_004362A0(Cpu *c); static void original_step(Cpu *c) {
+    stack_clean(c); orig_004362A0(c); }     /* the original compares with a number that it does not set when the unit stands in an unimportant place: it was what lay in the memory, so two PCs could part */
+void hook_004362A0(Cpu *c) {     /* any fighting unit with nothing to do; EAX: the unit */
+    u32 u = EAX; int k = (s16)M16(u + 0x264); Front *f; { int r = rebel(u); if (r > 0) { EAX = 1; RET(0); return; } if (!r) { original_step(c); return; } } if (sailor(u) > 0) { EAX = 1; RET(0); return; } if ((k == 6 || k == 24) && on() && (f = front((s16)M16(u + 0x212))) != NULL && f->hx && far_(ux(u), uy(u), f->hx, f->hy) > 3 && send(u, (s16)M16(u + 0x212), f->hx, f->hy)) { did("hunts a harvester", (s16)M16(u + 0x212), f->hx, f->hy); EAX = 1; RET(0); return; } original_step(c);
 }

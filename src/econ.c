@@ -32,7 +32,7 @@ static u32 REC(int p) { return 0x477288 + p * 0x8e; }
 static int own(u32 u) { return (s16)M16(u + 0x212); } static int kind(u32 u) { return (s16)M16(u + 0x264); }
 static int lives(u32 u) { return !(M8(u + 0x21c) & 2); } static int stands(u32 b) { return !(M8(b + 0xc8) & 2) && (s16)M16(b + 0xf8) < 1; }
 static int plays(int p) { return p >= 0 && p < 4 && M16(REC(p) + 0x8c) && pact_size(p) > 0; }
-static int thinks(int p) { return p != me() || M32(REC(p)) == 1; }                  /* the computer decides for him */
+static int thinks(int p) { return war_cpu(p); }                  /* the computer decides for him */
 static int off(void) { static int v = -1; if (v < 0) v = getenv("LEDWARS_SCRIPT") && getenv("LEDWARS_NOECON"); return v || war_even() || war_lesson(); }     /* test wars without any of it */
 
 int econ_model(int p) { return army_rebel(p) ? SHADOW : army_zealot(p) ? GIFTS : army_band(p) ? SPOILS : army_company(p) ? MARKET : PLANNED; }
@@ -64,21 +64,21 @@ void econ_raze(int p, int q, int worth) {
 }
 static void fields(int p) {                           /* a load comes in: the game counts all LED that harvesters bring */
     u16 n = M16(REC(p) + 0x80); int k = (u16)(n - g_seen[p]), pct = 0; g_seen[p] = n; if (!k || k > 8000) return; g_yield[p] += k; g_supply += k;
-    if (share(p, MARKET)) pct += (g_price - 82 + (int)(g_drive[p] * 6)) * share(p, MARKET) / 100;     /* a margin on every load */ if (share(p, SPOILS)) pct += (g_price - 100) / 2; if (share(p, GIFTS) && !faith_lost(p)) pct += 2 * faith(p); pct += duty_income(p);
+    if (share(p, MARKET)) pct += (g_price - 72 + (int)(g_drive[p] * 6)) * share(p, MARKET) / 100;     /* a margin on every load */ if (share(p, SPOILS)) pct += (g_price - 100) / 2; if (share(p, GIFTS) && !faith_lost(p)) pct += 2 * faith(p); pct += duty_income(p);
     if (dipl_embargo(p)) pct -= 17; book(p, FIELDS, k * pct / 100);
 }
 static void minute(int p) {
     int i, n = 0, dig = 0, ref = 0, house = 0, s, led = pact_stock(p, 0); if (!plays(p)) return;
     for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == p) { n++; dig += kind(U(i)) == 5; }
     for (i = 0; i < houses(); i++) if (stands(B(i)) && (s16)M16(B(i) + 0x92) == p) { house++; ref += (s16)M16(B(i) + 0xde) == 4; }
-    if ((s = share(p, MARKET)) != 0) book(p, INTEREST, min(led * 3 / 100, 900) * s / 100);
+    if ((s = share(p, MARKET)) != 0) book(p, INTEREST, min(led * 4 / 100, 1200) * s / 100);
     if ((s = share(p, PLANNED)) != 0) {
         book(p, RATIONS, min(16 * min(dig, 3 * ref) + 25 * ref + 4 * house, 500) * s / 100); if (led < 1500 && house) book(p, SUPPORT, 300 * s / 100);
         if (led > 25000) book(p, OVERHEAD, -(led - 25000) * 3 / 100 * s / 100);
     }
-    if (share(p, GIFTS)) book(p, GIVEN, faith_lost(p) ? n : min(n, 200) * (270 + 10 * faith(p)) / 10);
+    if (share(p, GIFTS)) book(p, GIVEN, faith_lost(p) ? n : min(n, 200) * (235 + 10 * faith(p)) / 10);
     if (share(p, SHADOW)) {
-        int q, rich = -1, cut; book(p, GIVEN, min(3 * n + 150, 600)); for (q = 0; q < 4; q++) if (q != p && plays(q) && spy_enemy(p, q) && (rich < 0 || pact_stock(q, 0) > pact_stock(rich, 0))) rich = q;
+        int q, rich = -1, cut; book(p, GIVEN, min(5 * n + 200, 900)); for (q = 0; q < 4; q++) if (q != p && plays(q) && spy_enemy(p, q) && (rich < 0 || pact_stock(q, 0) > pact_stock(rich, 0))) rich = q;
         if (rich >= 0 && (cut = min(pact_stock(rich, 0) * 3 / 100, 500)) > 20 && pact_pay(rich, cut)) { g_now[rich][CUT] -= cut; book(p, CUT, cut); }
     }
     recruits(p); g_drive[p] = max(g_drive[p] - 1, 0); g_was[p] = g_yield[p]; g_yield[p] = 0; memcpy(g_last[p], g_now[p], sizeof g_last[p]); memset(g_now[p], 0, sizeof g_now[p]);

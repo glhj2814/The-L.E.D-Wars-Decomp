@@ -3,6 +3,7 @@
    they are poor, who has hurt them, who grows too strong, and who is busy with another war. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #include <time.h>
 #define MAXP 4
 enum { CONQUEROR, AVENGER, MERCHANT, OPPORTUNIST, WARY, HUNGRY, KINDS };
@@ -53,12 +54,12 @@ static Role g_start[MAXP]; static int g_which = -1, g_a, g_b, g_grudge[MAXP][MAX
 static int g_mix[MAXP]; int war_mix(int p) { return g_mix[p & 3]; } const char *war_state(int p) { static char b[8]; sprintf(b, "Mixed%d", g_mix[p & 3] / 10); return b; } int war_hired(int p) { return g_which == HATE && war_company(p); }     /* mercenaries with a base, against zealots */
 static int g_rebs; int war_rebel(int p) { return (g_which >= RISING && p == g_a) || g_rebs >> (p & 3) & 1; }
 int war_wants(int p) { static const u8 lead[RISINGS] = {2, 2, 3, 4, 3, 3, 4, 1, 1, 2}; return !war_rebel(p) ? 0 : g_which < RISING ? 2 : lead[g_which - RISING]; }     /* what the leader of these rebels becomes: 1 CEO, 2 president, 3 director, 4 inquisitor */
-static int g_guild, g_band[MAXP], g_lead, g_tale; void war_story(int on) { g_tale = on; }     /* the story, or a war by chance */ void war_lead(int kind) { g_lead = kind; } int war_band(int p) { return g_band[p & 3]; }     /* how the player starts: 0 by chance, 1 a country, 2 a company, 3 a band */
-static int any(int n) { g_r = g_r * 1103515245 + 12345; return (int)(g_r >> 16 & 0x7fff) % max(n, 1); }
+int g_netwar; static int g_rules, g_fixed; static unsigned g_seed; static int g_guild, g_band[MAXP], g_lead, g_tale; void war_story(int on) { g_tale = on; }     /* the story, or a war by chance */ void war_lead(int kind) { g_lead = kind; } int war_band(int p) { return g_band[p & 3]; }     /* how the player starts: 0 by chance, 1 a country, 2 a company, 3 a band */
+static int any(int n) { g_r = g_r * 1103515245 + 12345; if (g_test) { static int n; war_trace(1, g_r); if (g_netwar && !g_rules && playing() && n++ < 5) LOG("war: a random number outside of the rules at step %u", M32(0x4585cc)); } return (int)(g_r >> 16 & 0x7fff) % max(n, 1); }
 static int about(int v, int part) { return v + (v * (any(2 * part + 1) - part)) / 100; }
 
 void war_begin(int armies, int map, int coast) {                          /* before the map is written */
-    const char *e = getenv("LEDWARS_WAR"); int p, q, half = 0, want = -2, sides, mine = 1, zeal = 0; unsigned seed = (unsigned)time(NULL) ^ GetTickCount(); if (e) sscanf(e, "%d,%u", &want, &seed); if (g_mission) want = FAITH; if (war_lesson()) want = 2; g_r = seed * 2654435761u; g_r ^= g_r >> 15; g_r *= 2246822519u; g_r ^= g_r >> 13;     /* seeds that lie close together give different wars */
+    const char *e = getenv("LEDWARS_WAR"); int p, q, half = 0, want = -2, sides, mine = 1, zeal = 0; unsigned seed = (unsigned)time(NULL) ^ GetTickCount(); if (e) sscanf(e, "%d,%u", &want, &seed); if (g_fixed) seed = g_seed; if (g_mission) want = FAITH; if (war_lesson()) want = 2; g_r = seed * 2654435761u; g_r ^= g_r >> 15; g_r *= 2246822519u; g_r ^= g_r >> 13;     /* seeds that lie close together give different wars */
     memset(g_grudge, 0, sizeof g_grudge); g_shown = 0; g_lore = g_mission ? 1 : !e || getenv("LEDWARS_LORE") ? g_tale ? 2 : 1 : 0; story_begin(g_lore == 2 ? g_tale : 0); if (g_lore == 2 && g_tale == 2) want = story_cause() == FAITH ? FAITH : HATE; sides = want == -2 && !g_tale ? g_sides : g_lore == 2 && g_tale > 2 ? g_tale == 3 ? COUNTRIES : FIRMS : 0; if (g_tale == 5 && g_lore == 2) sides = 0; if (e && getenv("LEDWARS_SIDES")) { want = -2; sides = atoi(getenv("LEDWARS_SIDES")); } if (sides == ZEALOT_MERC || sides == MERC_ZEALOT) want = HATE; if (sides == REBELS || (g_lore == 2 && g_tale == 5)) { want = g_tale == 5 && g_lore == 2 ? story_cause() : -1; if (want < RISING) want = RISING + any(RISINGS); sides = 0; } else if (sides >= MIX30 && sides <= MIX70) { half = 30 + 20 * (sides - MIX30); sides = 0; } { static int last; last = sides == GUILD; if (last) sides = MERC_COUNTRY; g_guild = last; } if (armies == 4) mine |= 2 << any(3); g_even = want == -1; g_which = want >= -1 && want < RISING + RISINGS ? want : map && any(map == 2 ? 2 : 3) == 0 ? FREE + map - 1 : any(CAUSES - 2); if (want == -2 && !(map && g_which >= FREE && g_cause[g_which].map) && g_which >= FREE) g_which += 2; g_a = any(armies); g_b = (g_a + 1 + any(armies - 1)) % armies;
     if (want == -2 && !sides && !g_tale && !half && any(8) == 0) g_which = RISING + any(RISINGS);     /* now and then a rebellion */ if (half && g_cause[g_which].who == 6) g_which = FREE - 1; if (g_which >= RISING) { if (want >= RISING) g_a = 0; g_b = (g_a + 1 + any(armies - 1)) % armies; }
     if (g_which == FAITH) { g_a = 0; g_b = 1 + any(armies - 1); }
@@ -104,6 +105,27 @@ void war_begin(int armies, int map, int coast) {                          /* bef
 int war_units(int p, int size) { return max(size * g_start[p & 3].units / 100, 10); } int war_base(int p) { return g_start[p & 3].base; }
 int war_led(int p) { return g_start[p & 3].led * 100; } int war_oil(int p) { return g_start[p & 3].oil * 100; } int war_seeds(int p) { return war_band(p) || war_even() ? 500 : war_mix(p) ? 200 + 18 * (100 - war_mix(p)) : war_rebel(p) ? 800 : war_company(p) ? 200 : 2000; } int war_kind(int p) { return g_start[p & 3].kind; } int war_grudge(int p, int q) { return g_grudge[p & 3][q & 3]; }
 static int armies_(void); int war_land(int armies) { int p, n = 0, f = 0; if (!armies) armies = armies_(); if (g_which < 0 || g_even || war_lesson()) return 0; for (p = 0; p < armies; p++) { if (g_band[p]) return 0; n++; f += g_firms >> p & 1; } return f && f < n; }     /* countries against companies: land for the ones, assassins for the others */
+/* ---- who leads an army ----
+   Alone, the player is the one at this PC. In a war over the network the rules must come out the same on every PC, so they never ask "is that me" but "does a person lead it"; me() is only for what one player sees. */
+static int g_auto = -1, g_kept[MAXP];
+static int seat(int p) { return p >= 0 && p < MAXP && (M32(0x477288 + p * 0x8e) == 0 || M32(0x477288 + p * 0x8e) == 2 || (g_rules && g_auto >> p & 1)); }     /* a place of a person: at this PC, or at another */
+int war_seat(int p) { return g_netwar ? seat(p) : p == (int)M32(0x4585b4); }
+int war_man(int p) { return g_netwar ? seat(p) && !(g_auto >> p & 1) : p == (int)M32(0x4585b4); }
+int war_cpu(int p) { return g_netwar ? !war_man(p) : p != (int)M32(0x4585b4) || M32(0x477288 + p * 0x8e) == 1; }
+int war_away(void) { return M32(0x4587d4) && !g_netwar; }     /* a network game of the original: none of this */
+/* While a step is made, the armies in g_auto count as the computer's for the original as well */
+void war_rules(int on) {
+    int p; if (!g_netwar || on == g_rules) return; if (g_auto < 0) { const char *e = g_test ? getenv("LEDWARS_NETAUTO") : NULL; g_auto = e ? atoi(e) & 15 : 0; }
+    if (on) { for (p = 0; p < MAXP; p++) if (g_auto >> p & 1 && seat(p)) { g_kept[p] = (int)M32(0x477288 + p * 0x8e); M32(0x477288 + p * 0x8e) = 1; } else g_kept[p] = -1; } else for (p = 0; p < MAXP; p++) if (g_kept[p] >= 0 && M32(0x477288 + p * 0x8e) == 1) M32(0x477288 + p * 0x8e) = g_kept[p]; g_rules = on;
+}
+static u32 g_sum; void war_mix_in(const void *p, u32 n) { const u8 *b = p; while (n--) g_sum = (g_sum ^ *b++) * 16777619u; }     /* the parts of the mode that hold numbers of their own */
+u32 war_sum(void) { if (!g_netwar) return 0; g_sum = 2166136261u; war_mix_in(&g_r, sizeof g_r); war_mix_in(g_grudge, sizeof g_grudge); pact_sum(); return g_sum; }
+void war_seats_new(void) { g_auto = -1; }              /* another map: everybody leads his own army again */
+void war_left(int p) {                                /* a person has gone. Called on every PC before the same step, so from that step on the computer leads the army everywhere */
+    if (!g_netwar || p < 0 || p >= MAXP) return; if (g_auto < 0) g_auto = 0; g_auto |= 1 << p; LOG("war: the computer leads army %d from tick %d on", p, M32(0x4585cc)); notice("A player has left the war. The computer leads that army now");
+}
+int war_ruling(void) { return g_netwar && g_rules; }
+void war_fix(int on, unsigned seed, int sides) { static int was[4]; g_fixed = on; g_seed = seed; if (on) { was[0] = g_sides; was[1] = g_mission; was[2] = g_tale; was[3] = g_lead; g_sides = sides; g_mission = g_tale = g_lead = 0; } else { g_sides = was[0]; g_mission = was[1]; g_tale = was[2]; g_lead = was[3]; } }     /* the host has chosen the war, seed and all */
 int war_even(void) { return g_even; } int war_any(int n) { return any(n); } int war_pals(int p) { return g_which >= 0 ? g_pals[p & 3] : 0; } int war_company(int p) { return g_firms >> (p & 3) & 1; }
 void war_hurt(int p, int q, int n) { g_grudge[p & 3][q & 3] = min(max(g_grudge[p & 3][q & 3] + n, 0), 300); }
 void war_loaded(void) { int p; g_which = -1; g_brief = g_even = 0; memset(g_mix, 0, sizeof g_mix); memset(g_grudge, 0, sizeof g_grudge); g_r = GetTickCount() | 1; for (p = 0; p < MAXP; p++) g_start[p].kind = (short)any(KINDS); }     /* a saved game does not know its leaders: new ones */
@@ -141,7 +163,7 @@ int war_frame(void) {                                 /* the news at the beginni
     for (n = p = 0; p < MAXP; p++) if (M16(0x477288 + p * 0x8e + 0x8c)) { int Y = y + 92 + 18 * n++; ui_colours(x + 28, Y, 0x49303c + 16 * p); ui_text(x + 60, Y, 3, pact_name(p)); sprintf(b, "%d units, %d buildings, %d LED, %d oil", pact_units(p), pact_houses(p), war_led(p), war_oil(p)); if (ui_width(b) + ui_width(pact_name(p)) > 425) sprintf(b, "%d units, %d buildings, %d LED", pact_units(p), pact_houses(p), war_led(p)); if (!intel_knows(p)) strcpy(b, "Strength unknown"); ui_text(x + 492 - ui_width(b), Y, 4, b); }
     { int q, k = 0; for (p = 0; p < MAXP; p++) for (q = p + 1; q < MAXP; q++) if (g_pals[p] >> q & 1) { sprintf(b, "Allies: %s and ", pact_name(p)); strcat(b, pact_name(q)); lower(b); ui_text(x + 28, y + 96 + 18 * n + 14 * k++, 1, b); } if (!k) ui_text(x + 28, y + 96 + 18 * n, 1, "Nobody has an ally yet."); }
     ui_text(x + 28, y + 126 + 18 * n, 4, army_rebel((int)M32(0x4585b4)) ? "Few, but the enemy's soldiers listen to you: win them over." : army_mix((int)M32(0x4585b4)) ? "Conscripts and mercenaries, spies and lawyers: use both sides." : army_zealot((int)M32(0x4585b4)) ? "Every victory feeds your faith: you hit harder, more join you." : army_band((int)M32(0x4585b4)) ? "No base yet: send an agent into one, or force a surrender." : army_company((int)M32(0x4585b4)) ? war_land(armies_()) ? "Mercenaries and assassins now, little land later. Strike early." : "Refined LED and mercenaries now, poor fields later. Strike early." : war_land(armies_()) ? "You hold more land: two outposts at the LED fields. Keep them." : "Rich fields and 2000 seeds. Every victory makes you stronger.");
-    ui_text(x + 28, y + 142 + 18 * n, 1, goal_brief());
+    ui_text(x + 28, y + 142 + 18 * n, 1, g_netwar ? "Victory: every enemy falls or joins you." : goal_brief());
     if (war_reading()) ui_text(x + 492 - ui_width("The war waits for you"), y + h - 36, 2, "The war waits for you");
-    s = "To war"; on = ui_button(x + 28, y + h - 40, ui_width(s) + 20, s); { int w = ui_width(s) + 28; const char *v = goal_choice(); if (ui_button(x + 28 + w, y + h - 40, ui_width(v) + 20, v) && M32(0x48822c) == 1 && began && over) { goal_next(); g_shown = tick; } w += ui_width(v) + 28; v = duty_choice(); if (v && ui_button(x + 28 + w, y + h - 40, ui_width(v) + 20, v) && M32(0x48822c) == 1 && began && over) { duty_choose(); g_shown = tick; } } ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && on && began) g_brief = 0; M32(0x48822c) = 0; } return 1;
+    s = "To war"; on = ui_button(x + 28, y + h - 40, ui_width(s) + 20, s); if (!g_netwar) { int w = ui_width(s) + 28; const char *v = goal_choice(); if (ui_button(x + 28 + w, y + h - 40, ui_width(v) + 20, v) && M32(0x48822c) == 1 && began && over) { goal_next(); g_shown = tick; } w += ui_width(v) + 28; v = duty_choice(); if (v && ui_button(x + 28 + w, y + h - 40, ui_width(v) + 20, v) && M32(0x48822c) == 1 && began && over) { duty_choose(); g_shown = tick; } } ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && on && began) g_brief = 0; M32(0x48822c) = 0; } return 1;
 }

@@ -5,6 +5,7 @@
 #include "settings.h"
 #include <stdlib.h>
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 #define AGENT 12
 #define R(p) (0x477288 + (p) * 0x8e)
@@ -44,12 +45,12 @@ static void tell(int p, int q, const char *f, const char *who); static const cha
 static void fallen(int q, int p, int role) {          /* army p has killed an agent of army q */
     int r; if (!plays(p) || q < 0 || q > 3 || p == q) return; LOG("spy: army %d killed a %s of army %d", p, g_role[role], q);
     if (role < DIPLOMAT) { g_cheer[p] = M32(0x4585cc) + 1200; war_hurt(q, p, 30); if (p == me()) tell(p, q, role == SPY ? "You caught a spy of %s. Your soldiers fight harder" : "You caught a saboteur of %s. Your soldiers fight harder", pact_name(q)); else tell(p, q, role == SPY ? "Your spy was killed. The soldiers of %s cheer" : "Your saboteur was killed. The soldiers of %s cheer", pact_name(p)); return; }
-    g_fury[q] = M32(0x4585cc) + 1200; war_hurt(q, p, 200); for (r = 0; r < 4; r++) if (r != p && plays(r) && !friends(r, p)) { if (r != q) war_hurt(r, p, friends(r, q) ? 120 : 50); if ((r == q || friends(r, q)) && (r != me() || M32(R(r)) == 1)) ai_turn_on(r, p); }
+    g_fury[q] = M32(0x4585cc) + 1200; war_hurt(q, p, 200); for (r = 0; r < 4; r++) if (r != p && plays(r) && !friends(r, p)) { if (r != q) war_hurt(r, p, friends(r, q) ? 120 : 50); if ((r == q || friends(r, q)) && (war_cpu(r))) ai_turn_on(r, p); }
     if (q == me()) tell(p, q, role == LAWYER ? "%s killed your lawyer. Nobody will forget it" : role == NEGOTIATOR ? "%s killed your negotiator. Nobody will forget it" : "%s killed your diplomat. Your conscripts want revenge", pact_name(p)); else tell(p, q, role == LAWYER ? "You killed the lawyer of %s. It is coming for you" : role == NEGOTIATOR ? "You killed the negotiator of %s. They are coming for you" : "You killed the diplomat of %s. It is coming for you", pact_name(q));
 }
 static void outrages(void) {                          /* every five seconds: does a rival lose his temper with an envoy near his soldiers */
     int i, k, q; u32 t = M32(0x4585cc); for (i = 0; i < units(); i++) { u32 u = U(i); int near_ = 0; if (!lives(u) || !envoy(u)) continue; for (k = 0; k < units(); k++) { u32 v = U(k); if (lives(v) && own(v) >= 0 && own(v) < 4 && (s16)M16(v + 0x1ea) > 0 && gap(u, v) < 7) near_ |= 1 << own(v); }
-        for (q = 0; q < 4; q++) if (near_ >> q & 1 && plays(q) && !friends(q, own(u)) && (q != me() || M32(R(q)) == 1) && t >= g_murder[q] && war_any(100) < (army_rebel(q) ? 15 : 1 + war_grudge(q, own(u)) / 40 + (war_kind(q) == 0))) { g_murder[q] = t + 200; LOG("spy: army %d does not respect the envoy of army %d", q, own(u)); } }
+        for (q = 0; q < 4; q++) if (near_ >> q & 1 && plays(q) && !friends(q, own(u)) && (war_cpu(q)) && t >= g_murder[q] && war_any(100) < (army_rebel(q) ? 15 : 1 + war_grudge(q, own(u)) / 40 + (war_kind(q) == 0))) { g_murder[q] = t + 200; LOG("spy: army %d does not respect the envoy of army %d", q, own(u)); } }
 }
 int spy_unpaid(int p) { return g_unpaid[p & 3]; }
 static int broke(int p) { return g_unpaid[p] > 1; }     /* twice without pay */
@@ -94,7 +95,7 @@ static void alarm_(u32 u, int q, int why) {           /* army q knows who he is 
     static const char *const mine[5] = {"%s saw your man change his uniform. It is alarmed", "%s has seen your man in his own uniform. It is alarmed", "%s saw your own men let him pass. It is alarmed", "%s knows your assassin now. It is alarmed", "%s checked his papers. It is alarmed"};
     static const char *const his[5] = {"A man of %s changed his uniform before your eyes", "Your guards have seen an agent of %s", "Somebody in your uniform walks freely among the men of %s", "An assassin of %s wore your uniform", "There is an agent of %s in your army"};
     int i, n = 0, p = own(u), k = (int)((u - M32(0x4585f8)) / 0x266); u32 t = M32(0x4585cc); if (q < 0 || q > 3 || !plays(q) || friends(p, q)) return; put_on(u, -1); if (t >= g_alert[q]) { if (p == me()) tell(p, q, mine[why], pact_name(q)); else tell(p, q, his[why], pact_name(p)); }
-    if (q != me() || M32(R(q)) == 1) for (i = 0; i < units() && n < 5; i++) { u32 v = U(i); if (lives(v) && own(v) == q && (s16)M16(v + 0x1ea) > 0 && !(M8(v + 0x210) & 3) && (s16)M16(v + 0x248) < 0 && gap(u, v) <= 14) { rts_attack(q, i, k); n++; } }
+    if (war_cpu(q)) for (i = 0; i < units() && n < 5; i++) { u32 v = U(i); if (lives(v) && own(v) == q && (s16)M16(v + 0x1ea) > 0 && !(M8(v + 0x210) & 3) && (s16)M16(v + 0x248) < 0 && gap(u, v) <= 14) { rts_attack(q, i, k); n++; } }
     LOG("spy: army %d is alarmed, cause %d, by unit %d of army %d; %d soldiers go after him", q, why, k, p, n); g_alert[q] = t + 1200;
 }
 static int change(u32 u, int q) {                     /* somebody picks a uniform; 0: he was seen */
@@ -117,7 +118,7 @@ static int turns(u32 u, u32 a, int q, int p) {        /* per cent */
     if (worn < 60) n += (60 - worn) / 4; if (against > 2 * with) n += 8; else if (with > 2 * against) n -= 2;     /* the army, this battle */
     if (army_rebel(q) || hire_zealot(u) || lead_kind(u) || lead_steady(u) || (army_zealot(p) && hire_firm(u))) return 0; if (hire_firm(u)) { int l = hire_loyal(u); n = broke(q) ? n + 15 : l < 30 ? n + 12 : l < 50 ? n : l < 80 ? min(n, 3) : 0; }     /* mercenaries stay as long as they are paid and content */
     else if (pact_failing(q)) n += 6; else n = min(n, 1) + (g_vet[q & 3] ? 3 * rank_of(u) : 0);     /* a country's soldiers stay with it, unless the leader fails or the end is near */
-    if (spy) n += 8; if (army_rebel(p)) n = max(n, 1) + (hire_loyal(u) < 60 ? 14 : 7); if (war_kind(q) == 1) n -= 2;     /* rebels speak to those who still serve */ if (q == me()) n /= 2; if (army_zealot(p) && !faith_lost(p)) return min(max(n, 2) + 20 + 6 * faith(p), 80); if (faith(p) && hire_zealots(p)) return min(max(n, 0) + 8 + 4 * faith(p), 55); return min(max(n, 0), 35);     /* faith wins people over */
+    if (spy) n += 8; if (army_rebel(p)) n = max(n, 1) + (hire_loyal(u) < 60 ? 14 : 7); if (war_kind(q) == 1) n -= 2;     /* rebels speak to those who still serve */ if (war_man(q)) n /= 2; if (army_zealot(p) && !faith_lost(p)) return min(max(n, 2) + 20 + 6 * faith(p), 80); if (faith(p) && hire_zealots(p)) return min(max(n, 0) + 8 + 4 * faith(p), 55); return min(max(n, 0), 35);     /* faith wins people over */
 }
 int spy_silent(void) { return g_quiet > 0; }
 static int change_side(u32 u, u32 a, int p) {
@@ -160,7 +161,7 @@ static int act(u32 u, int q) {                        /* he stands at a building
     return 0;
 }
 void orig_00431864(Cpu *c); void hook_00431864(Cpu *c) {     /* a saboteur has arrived; EAX: the unit. The mission he was sent on, or the original's */
-    u32 u = EAX, b; Agent *a; int k, q; if (replay_on() || (large_on() && M32(0x45847c))) { EAX = 0; RET(0); return; }     /* the war is over, and its replay changes nothing */ if (!large_on() || !(a = agent(u)) || (a->mission == BLOW_UP && !band_homeless(own(u))) || (k = (s16)M16(u + 0x202)) < 0 || k >= (int)M32(0x4586bc)) { orig_00431864(c); return; }
+    u32 u = EAX, b; Agent *a; int k, q; if (replay_on() || (large_on() && !g_netwar && M32(0x45847c))) { EAX = 0; RET(0); return; }     /* the war is over, and its replay changes nothing */ if (!large_on() || !(a = agent(u)) || (a->mission == BLOW_UP && !band_homeless(own(u))) || (k = (s16)M16(u + 0x202)) < 0 || k >= (int)M32(0x4586bc)) { orig_00431864(c); return; }
     b = M32(0x4586b8) + k * 0x114; q = (s16)M16(b + 0x92); if (M8(b + 0xc8) & 2 || q == own(u) || !plays(q)) { orig_00431864(c); return; }
     if (a->mission == BLOW_UP) { if (!friends(own(u), q)) band_gates(own(u), b); game(0x43822c, u, 0, 0, 0); EAX = 1; RET(0); return; }     /* a band wants the building, not its ruins */
     if (act(u, q)) { EAX = 1; RET(0); return; } M16(u + 0x200) = 0; if (M16(u + 0x1d2) != 3) { game(0x437d18, u, 3, 0, 0); game(0x437d18, u, 3, 1, 0); } EAX = 0; RET(0);
@@ -218,7 +219,7 @@ int spy_join(u32 u, int r) {                          /* to the rebels, who may 
 }
 static void market(int p) {                           /* once a minute, for a country with hired soldiers: does somebody pay them more */
     int q, best = -1, n = spy_hired(p), pay = 0; char t[140]; if (!n) return; for (q = 0; q < units(); q++) if (lives(U(q)) && own(U(q)) == p && hired(U(q))) pay += hire_wage(U(q)); g_unpaid[p] = pact_pay(p, pay) ? 0 : g_unpaid[p] + 1; LOG("spy: army %d %s its %d hired mercenaries", p, g_unpaid[p] ? "cannot pay" : "pays", n); if (p == me() && g_unpaid[p]) { sprintf(t, "You cannot pay your hired mercenaries %d LED. They look for another employer", pay); notice(t); } hire_minute(p, !g_unpaid[p]); debt_payday(p, g_unpaid[p] ? pay : 0);
-    for (q = 0; q < 4; q++) if (q != p && q != me() && plays(q) && !friends(p, q) && !army_rebel(q) && pact_stock(q, 0) > 4000 && pact_stock(q, 0) * 10 > pact_stock(p, 0) * 13 && (best < 0 || pact_stock(q, 0) > pact_stock(best, 0))) best = q;
+    for (q = 0; q < 4; q++) if (q != p && !war_man(q) && plays(q) && !friends(p, q) && !army_rebel(q) && pact_stock(q, 0) > 4000 && pact_stock(q, 0) * 10 > pact_stock(p, 0) * 13 && (best < 0 || pact_stock(q, 0) > pact_stock(best, 0))) best = q;
     if (best >= 0 && war_any(100) < (broke(p) ? 90 : 35) && (n = spy_outbid(best, p)) != 0 && p == me()) { sprintf(t, "%s pays better: %d of your mercenaries change employers", army_name(best), n); notice(t); }
 }
 /* Companies fight with mercenaries, who want their pay every minute; countries call up conscripts, who fill the gaps of a shrunken army but lose heart when it goes badly */
@@ -233,7 +234,7 @@ static void soldiers(int p, u32 tick) {
     else if (army_company(p)) { int pay = 0; for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == p) pay += hire_wage(U(i)); g_unpaid[p] = pact_pay(p, pay) ? 0 : g_unpaid[p] + 1; LOG("spy: army %d %s %d LED to its mercenaries", p, g_unpaid[p] ? "cannot pay" : "pays", pay);
         if (p == me() && (g_unpaid[p] || !g_first)) { sprintf(t, g_unpaid[p] ? "You cannot pay your mercenaries %d LED. They will not wait for long" : "You pay your mercenaries %d LED every minute", pay); notice(t); g_first = 1; } hire_minute(p, !g_unpaid[p]); debt_payday(p, g_unpaid[p] ? pay : 0); }
     else { int pay = 0; if (!spy_hired(p)) g_unpaid[p] = 0; for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == p && !hired(U(i))) pay += 3 * rank_of(U(i)); if (pay) { g_vet[p & 3] = !pact_pay(p, pay); LOG("spy: army %d %s its veterans %d LED", p, g_vet[p & 3] ? "cannot pay" : "pays", pay); if (p == me() && g_vet[p]) { sprintf(t, "You cannot pay your veterans %d LED. They may lose heart", pay); notice(t); } } else g_vet[p & 3] = 0;
-        market(p); if (p != me() && pact_stock(p, 0) > 5000 + hire_ask(p) && spy_hired(p) < 15 && war_any(100) < 50) spy_mercs(p, hire_ask(p), 40 + war_any(45)); }
+        market(p); if (!war_man(p) && pact_stock(p, 0) > 5000 + hire_ask(p) && spy_hired(p) < 15 && war_any(100) < 50) spy_mercs(p, hire_ask(p), 40 + war_any(45)); }
     if (army_share(p) < 100 && tick % 2400 < 1200 && pact_worn(p) < 85 && (b = barracks(p)) != 0) { for (i = k = 0; i < (army_share(p) > 60 ? 1 : army_share(p) ? 2 : 3); i++) k += spy_place(16, p, (s16)M16(b + 0xc4) / 32 + 2, (s16)M16(b + 0xc6) / 32 + 4); if (k) { LOG("spy: army %d calls up %d conscripts", p, k); if (p == me()) { sprintf(t, "%d conscripts report for duty", k); notice(t); } } }
 }
 static void enemy(int p, u32 tick) {                  /* the agents of the computer's armies */
@@ -251,12 +252,12 @@ void spy_frame(void) {                                /* once per tick of the ga
     if (tick % 100 == 60) for (i = 0; i < units(); i++) { u32 u = U(i); if (kind(u) == AGENT && lives(u) && dress(u) >= 0) hidden(u); }
     if (tick % 60 == 30) for (i = 0; i < units(); i++) { u32 u = U(i); if (kind(u) == AGENT && lives(u) && agent(u)->mission == BRIBE) bribe(u); }
     if (tick % 300 == 150 && tick > 900 && plays(p = (int)(tick / 300 % 4))) soldiers(p, tick);     /* each army once a minute */
-    if (tick > 1200 && tick % 100 == 80) { p = (int)(tick / 100 % 4); if (p != me() || M32(R(p)) == 1) if (plays(p)) enemy(p, tick); }
+    if (tick > 1200 && tick % 100 == 80) { p = (int)(tick / 100 % 4); if (war_cpu(p)) if (plays(p)) enemy(p, tick); }
 }
 static int chosen(void) { int i = (int)M32(0x458608); return i >= 0 && i < units() && lives(U(i)) && own(U(i)) == me() && kind(U(i)) == AGENT ? i : -1; }
 static int picked(void) { int i = (int)M32(0x458608); return M32(0x458604) != 2 && i >= 0 && i < units() && lives(U(i)) && own(U(i)) == me() && undercover(U(i)) ? i : -1; }
 void spy_uniform(int q) {                             /* a button: -1 his own */
-    int i = picked(); char b[120]; Agent *a; if (i < 0 || (q >= 0 && (!plays(q) || friends(me(), q)))) return; if (dress(U(i)) == q || !change(U(i), q)) return; a = agent(U(i)); if (q < 0 && kind(U(i)) == AGENT && (a->mission == HIDE || a->mission == BRIBE)) a->mission = REPORT;
+    int i = picked(); char b[120]; Agent *a; if (war_send(TO_SUIT, 0, q)) return; if (i < 0 || (q >= 0 && (!plays(q) || friends(me(), q)))) return; if (dress(U(i)) == q || !change(U(i), q)) return; a = agent(U(i)); if (q < 0 && kind(U(i)) == AGENT && (a->mission == HIDE || a->mission == BRIBE)) a->mission = REPORT;
     g_suits++; if (q < 0) strcpy(b, "He wears his own uniform again"); else sprintf(b, "He wears the uniform of %s now", pact_name(q)); notice(b);
 }
 int spy_wardrobe(int x, int y, int w) {               /* the row of buttons; -2: none under the mouse */
@@ -270,6 +271,7 @@ static void uniform_test(int m) {                     /* 300: his own, 301 on: t
     LOG("spy: uniform test %d: enemy %d, he %s, dress %d, strength %d, alarm %d", m, q, lives(u) ? "lives" : "is dead", dress(u), (s16)M16(u + 0x1e6), M32(0x4585cc) < g_alert[q & 3]);
 }
 void spy_mission(int m) {                             /* a button, or a test script */
+    if (war_send(TO_SPY, m, 0)) return;
     if (m >= 300 && m < 320 && getenv("LEDWARS_SCRIPT")) { uniform_test(m); return; }
     int i = chosen(), q; Agent *a; if (m >= 200 && m < 204) { if (i >= 0 && agent(U(i))->mission == 6) g_sent++; spy_send(m - 200); return; } if (m > 100 && m < 130 && getenv("LEDWARS_SCRIPT")) {     /* test scripts: 101 a stray shot at the player's agent, 102 an enemy aims at him, 110 + role: the player shoots an enemy agent in that role */
         int k, n = -1, s = -1; for (k = 0; k < units(); k++) { u32 v = U(k); if (!lives(v) || own(v) < 0 || own(v) > 3) continue; if (kind(v) == AGENT) { if (n < 0 && (own(v) == me()) == (m < 110)) n = k; } else if (s < 0 && (s16)M16(v + 0x1ea) > 0 && (own(v) == me()) == (m > 109)) s = k; }

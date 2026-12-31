@@ -6,7 +6,7 @@
 *by Larian Studios &amp; Ionos — decompiled for study, recompiled locally from your own copy.*
 
 <p>
-  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="docs/assets/badge_release.svg" alt="Release v0.2.0-alpha"></a>
+  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="docs/assets/badge_release.svg" alt="Release v0.3.0-alpha"></a>
   <img src="docs/assets/badge_platform.svg" alt="Platform Windows x64">
   <img src="docs/assets/badge_renderers.svg" alt="Renderers D3D11, D3D12, Vulkan 1.1, OpenGL 4.3">
   <img src="docs/assets/badge_files.svg" alt="No Game Files Included">
@@ -40,11 +40,11 @@ There is also a full decompiled version of the game, rewritten as readable C. It
 | Subsystem | Readout | Summary of Changes |
 |---|---|---|
 | **Core Engine** | `[▮▮▮▮▮▮▮▮▮▮]` | True 64-bit Windows binary — no compatibility mode, wrappers, VM, or 256-colour mode. All 14 missions, briefings, films, saves, victory/defeat, and credits work. |
-| **Rendering** | `[▮▮▮▮▮▮▮▮▮▮]` | **Direct3D 11**, **Direct3D 12**, **Vulkan 1.1**, or **OpenGL 4.3** in 16:9 / 16:10 / ultrawide, borderless fullscreen, multi-monitor, 4K, and 60–240 Hz / Steady max with smooth unit interpolation. |
+| **Rendering** | `[▮▮▮▮▮▮▮▮▮▮]` | **Direct3D 11**, **Direct3D 12**, **Vulkan 1.1**, or **OpenGL 4.3** in 16:9 / 16:10 / ultrawide up to 32:9, borderless fullscreen, multi-monitor, 4K, optional HDR, and 60–360 FPS / Steady max / Unlimited with smooth unit interpolation. |
 | **Art &amp; Lighting** | `[▮▮▮▮▮▮▮▮▮▯]` | Three art styles (Original, 3× pixel upscale, optional 5× AI HD for 4K screens) plus an **Original-to-Modern** slider with relief, soft shadows, metallic sheen, animated water, and dynamic fire lighting. |
 | **Controls &amp; UI** | `[▮▮▮▮▮▮▮▮▮▮]` | In-game **PC Settings** &amp; Help screens, modern LMB/RMB controls, number-key control groups, F-key bookmarks, double-click/quick-select keys, wheel/middle/side mouse buttons, and controller support. |
 | **Audio &amp; Video** | `[▮▮▮▮▮▮▮▮▮▯]` | Independent volume sliders, background mute, disc-free music files (`wav`/`mp3`/`flac`/`wma`), clean Smacker decoder (`src/smk.c`), and optional cleaned-up SFX / speech. |
-| **Multiplayer** | `[▮▮▮▮▮▮▮▮▯▯]` | LAN &amp; direct-address networking on TCP/UDP port `47621` replacing DirectPlay, with validated network packets (original lobby window retained). |
+| **Multiplayer** | `[▮▮▮▮▮▮▮▮▯▯]` | LAN, direct-address, and **join code** networking on TCP/UDP port `47621` replacing DirectPlay, with validated network packets (original lobby window retained). Untested between two real PCs. |
 | **Launcher &amp; Mods** | `[▮▮▮▮▮▮▮▮▮▮]` | Self-contained Windows launcher styled like the game's Options screen with your own copy's font, logo, metal buttons, gauges, pointer, and icon. Local builder, AI tool manager, `mods\` folder/zip loader, and crash reporter. |
 | **Base Mechanics** | `[▮▮▮▮▮▮▮▮▮▮]` | Building/tower **Repair**, **Repair all**, 3-tier **Fortify** walls, and 3-tier tower **Better guns** (War of Attrition) with visual badges and steel tinting (disabled in MP for lockstep). |
 | **War of Attrition** | `[▮▮▮▮▮▮▮▮▯▯]` | Optional new large-scale mode on **1000×1000** (~60× original max) or **248×248** maps: very different factions, branching stories, alliances, leaders, espionage, R&amp;D, mercenaries, debt, and smarter AI. |
@@ -87,7 +87,7 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 
 ### Option A — Single Installer *(Recommended)*
 
-1. Download **`ledwars-hd-remaster-setup.exe`** from the [**v0.2.0-alpha Release**](https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases).
+1. Download **`ledwars-hd-remaster-setup.exe`** from the [**v0.3.0-alpha Release**](https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases).
 2. Point it at the folder containing your **`LED.exe`** (`V1.15b`).
 3. Choose a renderer (**Direct3D 11**, **Direct3D 12**, **Vulkan 1.1**, or **OpenGL 4.3**) and whether to include **War of Attrition**.
 4. Missing **Python** (from python.org) or **MSVC Build Tools** (from Microsoft, several GB) are only downloaded if you explicitly approve.
@@ -141,9 +141,10 @@ An optional large-scale mode, set about **20 years after the campaign**: LED U.S
 * **Diplomacy and espionage:** alliances, truces, backstabs, spies, bounties and the Assassins Guild.
 * **Leaders and veterans:** your leader can command the whole army at once, and experienced soldiers, crews and pilots earn promotions.
 * **Stories or free war:** branching mercenary, zealot and rebel stories, or a war between sides you choose.
+* **Multiplayer *(untested)*:** wars for 2 to 4 armies, led by people or the computer. It works between copies on one PC, but hasn't been tested between two real PCs or over the internet.
 * **Its own look:** made-up flags and emblems for every faction, with a different set for each form of rule.
 
-The built-in tutorial explains the rest in 30 lessons. *War of Attrition is single-player for now. Multiplayer is planned for a later update and will be marked untested at first.*
+The built-in tutorial explains the rest in 30 lessons.
 
 ---
 
@@ -162,7 +163,8 @@ The built-in tutorial explains the rest in 30 lessons. *War of Attrition is sing
 * **Leaders are Led Men:** the strongest foot soldier of the original game, twice as tough as others of his type, with the abilities of a CEO, head of state, Director or Inquisitor (War of Attrition).
 * **Leaders carry a flag:** every CEO, head of state, Director, Inquisitor and rebel leader wears a waving flag on the back, in the colour and with the emblem of the army (War of Attrition).
 * **Weapon colours:** every shot gets a random bright colour, shared by its beam or missile, its trail, and its explosion. With **By army**, each side in War of Attrition fires in a colour of its own instead. With **By unit**, shots and explosions have the colour of the unit that fired: its paint, or the uniform of its army, in the campaign too. Needs AI HD art and the slider at the middle or further right.
-* **Graphics presets:** Low, Medium, High, Ultra, or **Automatic** (detects GPU &amp; monitor). Extras include scanlines, brightness, contrast, saturation, VSync, GPU picker, FPS counter, and 10 unit / 14 paint colours.
+* **Graphics presets:** Low, Medium, High, Ultra, or **Automatic** (detects GPU &amp; monitor). Extras include sharpening, scanlines, brightness, contrast, saturation, VSync, GPU picker, FPS counter, and 10 unit / 14 paint colours.
+* **HDR (optional):** fire, blasts, beams, and highlights shine brighter than the rest of the picture. Needs an HDR screen with HDR on in Windows, and Direct3D 11, Direct3D 12, or Vulkan. Off by default; checked by measurement, not yet by eye.
 * **Enhanced sound (optional):** non-AI cleanup for SFX and film speech; optional **Add AI voices** pass using UniverSR to synthesize high frequencies.
 
 > Optional AI tools are downloaded from their original sources **only after you tick and approve them** in the launcher's **AI upscaling** page (requires 64-bit Python 3.10–3.13; NVIDIA GPU strongly recommended).
@@ -177,7 +179,9 @@ The built-in tutorial explains the rest in 30 lessons. *War of Attrition is sing
 
 * **Music:** drop disc tracks as `music\track02.wav`, `track03.mp3`, etc. (`wav`/`mp3`/`flac`/`wma`), or insert the original disc.
 * **Mods:** place loose replacements in `mods\<name>\` (e.g., `mods\mymod\gfx\title.pcx`) or drop a `.zip` into `mods\` (executables inside zips are ignored).
-* **Multiplayer:** **New Game → Multiplayer** → Host / Local Network / By Address. Requires **TCP &amp; UDP port `47621`**, matching versions/mods/scenario, and a trusted network (no password or encryption). Network play was restored to replace the DirectPlay original, but it is **untested** between two real PCs, on a LAN or over the internet.
+* **Multiplayer:** **New Game → Multiplayer** → Host / Local Network / By Code or Address. Requires **TCP &amp; UDP port `47621`**, matching versions/mods/scenario, and a trusted network (no password or encryption). For War of Attrition, the host presses its button in the lobby.
+* **Join codes:** the host can ask for a code in the lobby and send it to friends. The code contains the host's internet address, so only share it with people you trust. The game asks your router for the address and opens the port only when you press the button. If the router can't tell the address, a second button asks a Google or Cloudflare server.
+* **Untested online:** network play works between copies on one PC. It is **untested** between two real PCs, with real routers, or over the internet.
 
 ---
 

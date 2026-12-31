@@ -21,7 +21,7 @@ void replay_note(void) {                              /* once a tick */
     for (i = 0; i < nu; i++) { u32 u = U(i); Man *m = &s->man[i]; m->x = M16(u + 0x222); m->y = M16(u + 0x224); m->z = M16(u + 0x25e); m->anim = M16(u + 0x1d2); m->d0 = M16(u + 0x1d4); m->d1 = M16(u + 0x1d6); m->f0 = M16(u + 0x218); m->f1 = M16(u + 0x21a); m->a0 = M16(u + 0x21c); m->a1 = M16(u + 0x21e); m->type = (s8)M16(u + 0x264); m->own = (s8)M16(u + 0x212); m->off = M16(M32(u + 0x1c) + 0x10); }
     memcpy(s->house, MEM(M32(0x4586b8)), nh * HOUSE); g_bytes += nu * sizeof(Man) + nh * HOUSE; g_n++;
 }
-int replay_on(void) { return g_on; } double replay_time(void) { return g_t; } int replay_speed(void) { return g_speed; } int replay_has(void) { return g_n > 20; }
+int replay_on(void) { return g_on; } double replay_time(void) { return g_t; } int replay_speed(void) { return g_speed; } int replay_has(void) { return !M32(0x4587d4) && g_n > 20; }     /* of a war over the network nothing is noted */
 void replay_start(void) { if (!replay_has()) return; g_on = 1; g_t = g_shot[0].tick; g_at = now_ms(); g_next = 0; if (M32(0x4585ec)) memset(MEM(M32(0x4585ec)), 1, M32(0x4585d4) * M32(0x4585d8)); M32(0x458608) = 0xffffffff; LOG("replay: starts, %d notes, %d hits, %u KB", g_n, g_nhit, g_bytes / 1024); }
 static void show(void) {
     int lo = 0, hi = g_n - 1, i, nu = (int)M32(0x4585fc), nh = (int)M32(0x4586bc); const Shot *a, *b; float k; while (lo < hi) { int m = (lo + hi + 1) / 2; if (g_shot[m].tick <= g_t) lo = m; else hi = m - 1; } a = &g_shot[lo]; b = &g_shot[min(lo + 1, g_n - 1)]; k = b->tick > a->tick ? (float)((g_t - a->tick) / (b->tick - a->tick)) : 0; k = min(max(k, 0), 1);

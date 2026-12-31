@@ -6,6 +6,7 @@
    The upper byte of the word with the mark of a band's first soldiers (band.c) says what he is, 0xea to 0xf1, so saved games keep him; bits 2 to 7 belong to cells.c */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define R(p) (0x477288 + (p) * 0x8e)
 #define WORD(u) (M32((u) + 0x1c) + 0x42)
 #define MARK 0xe9
@@ -18,7 +19,7 @@ enum { CEO = 1, PRESIDENT, DIRECTOR, INQUISITOR, EMPEROR, CHANCELLOR, CHAIRMAN, 
 static int me(void) { return (int)M32(0x4585b4); } static int units(void) { return min((int)M32(0x4585fc), MAXU); } static u32 U(int i) { return M32(0x4585f8) + i * 0x266; } static int own(u32 u) { return (s16)M16(u + 0x212); } static int kind(u32 u) { return (s16)M16(u + 0x264); }
 static int lives(u32 u) { return !(M8(u + 0x21c) & 2) && !M16(M32(u + 0x1c) + 0x10); } static int cx(u32 u) { return (s16)M16(u + 0x222) / 32; } static int cy(u32 u) { return (s16)M16(u + 0x224) / 32; } static int index_(u32 u) { return (int)((u - M32(0x4585f8)) / 0x266); }
 static int gap(u32 a, u32 b) { return max(abs((s16)M16(a + 0x222) - (s16)M16(b + 0x222)), abs((s16)M16(a + 0x224) - (s16)M16(b + 0x224))) / 32; } static int friends(int p, int q) { return p == q || (M16(R(p) + 0x8a) >> q & 1); }
-static int led(int p) { return max((int)M32(R(p) + 4), 0) + max((int)M32(R(p) + 0x40), 0); } static int computer(int p) { return p != me() || M32(R(p)) == 1; } static int foot(u32 u) { int k = kind(u); return k == 2 || k == 11 || k == 12 || k == 16 || k == 19; }
+static int led(int p) { return max((int)M32(R(p) + 4), 0) + max((int)M32(R(p) + 0x40), 0); } static int computer(int p) { return war_cpu(p); } static int foot(u32 u) { int k = kind(u); return k == 2 || k == 11 || k == 12 || k == 16 || k == 19; }
 static u32 g_gone[8], g_try[MAXU], g_tick, g_ready[8], g_mourn[8]; static u32 g_decree[8], g_push[8];     /* until then the whole army of an emperor, or everybody near a marshal, fights harder */
 static u8 g_had[8], g_want[8], g_near[MAXU], g_loaded, g_told[8]; static s16 g_who[8];
 static int rebels(int p) { return p < 4 ? army_rebel(p) : hire_rebels(p); } static int plays(int p) { return p < 4 ? M16(R(p) + 0x8c) && pact_size(p) > 0 : hire_rebels(p); }
@@ -96,7 +97,7 @@ void lead_frame(void) {                               /* once a second */
     for (p = 0; p < 8; p++) { int r; if (!plays(p) || g_who[p] >= 0 || (war_lesson() && p != me())) continue; r = rebels(p);     /* in the lessons the others sleep */ if (g_loaded && !r && !g_had[p]) { g_had[p] = 1; g_gone[p] = t + 1200; }
         if (!g_had[p]) { if (r) raise(p); else if (arrive(p) && p == me()) { sprintf(b, "Your %s has joined the army. Keep your soldiers close", title(p, fits(p))); notice(b); } continue; }
         if (!g_gone[p]) { g_gone[p] = t + (r ? 1200 : 3600); g_mourn[p] = t + 1200; LOG("lead: the leader of player %d is dead", p); if (r) notice(p == me() ? "Your leader has fallen. In a minute another one takes over" : "The leader of the rebels has fallen"); else { if (p == me()) sprintf(b, "Your %s has fallen. Your army fights worse for a minute", title(p, fits(p))); else sprintf(b, "The %s of %s has fallen. Its army wavers", title(p, fits(p)), pact_name(p)); notice(b); } }
-        else if (t >= g_gone[p]) { if (r) { g_gone[p] = 0; raise(p); } else if (computer(p)) { if (led(p) > PRICE + 1500 && arrive(p)) pact_pay(p, PRICE); } else if (!g_told[p]) { g_told[p] = 1; sprintf(b, "You can hire a new %s for %d LED. Press A", title(p, fits(p)), PRICE); notice(b); } } }
+        else if (t >= g_gone[p]) { if (r) { g_gone[p] = 0; raise(p); } else if (computer(p)) { if (led(p) > PRICE + 1500 && arrive(p)) pact_pay(p, PRICE); } else if (!g_told[p] && p == me()) { g_told[p] = 1; sprintf(b, "You can hire a new %s for %d LED. Press A", title(p, fits(p)), PRICE); notice(b); } } }
     g_loaded = 0; surround(t); for (p = 0; p < 8; p++) if (g_who[p] >= 0 && computer(p) && lives(U(g_who[p]))) think(p);
 }
 int lead_blow(u32 a, u32 u, int n, int assassin) {    /* the damage when one of the two is a leader */
@@ -109,9 +110,9 @@ const char *lead_button(void) {                       /* on the page of the alli
     static char b[60]; char c[16]; int p = me(); if (!large_on()) return NULL; if (mine() >= 0) { sprintf(b, "Find your %s", title(p, lead_kind(U(mine())))); return b; } if (rebels(p) || !g_had[p & 7]) return NULL; if (M32(0x4585cc) < g_gone[p]) { clock_(c, g_gone[p]); sprintf(b, "New %s in %s", title(p, fits(p)), c); } else sprintf(b, "New %s: %d LED", title(p, fits(p)), PRICE); return b;
 }
 void lead_do(int what) {                              /* 0: his deed; 1: find him, or hire another one */
-    int p = me(), i = mine(); char b[80]; if (what == 0) { if (i >= 0) act(p); return; }
+    int p = me(), i = mine(); char b[80]; if (war_acting() && what && i >= 0) return; if ((what == 0 || i < 0) && war_send(TO_LEAD, what, 0)) return; if (what == 0) { if (i >= 0) act(p); return; }
     if (i >= 0) { u32 u = U(i); M32(0x458604) = 0; M32(0x458608) = (u32)i; M32(0x45872c) = max((s16)M16(u + 0x222) - (int)M32(0x45859c) / 2, 0); M32(0x458730) = max((s16)M16(u + 0x224) - (int)M32(0x4585a0) / 2, 0); M32(0x45873c) = 1; ui_look((int)M32(0x45872c), (int)M32(0x458730)); return; }
-    if (rebels(p) || !g_had[p] || !g_gone[p] || M32(0x4585cc) < g_gone[p]) return; if (led(p) < PRICE) { sprintf(b, "A new %s costs %d LED", title(p, fits(p)), PRICE); notice(b); return; } if (!arrive(p)) { notice("There is no place for them to arrive"); return; } pact_pay(p, PRICE); sprintf(b, "Your new %s has joined the army", title(p, fits(p))); notice(b); lead_frame();
+    if (g_test) LOG("lead: player %d wants a new leader at tick %d: rebels %d, had %d, from %d, %d LED", p, M32(0x4585cc), rebels(p), g_had[p], g_gone[p], led(p)); if (rebels(p) || !g_had[p] || !g_gone[p] || M32(0x4585cc) < g_gone[p]) return; if (led(p) < PRICE) { sprintf(b, "A new %s costs %d LED", title(p, fits(p)), PRICE); notice(b); return; } if (!arrive(p)) { notice("There is no place for them to arrive"); return; } pact_pay(p, PRICE); sprintf(b, "Your new %s has joined the army", title(p, fits(p))); notice(b); lead_frame();
 }
 void lead_panel(void) {                               /* while he is selected */
     static const char *const text[] = {"", "Your units near the CEO do 15% more damage, for 5 LED each every 10 seconds. The takeover buys a nearby enemy building below 40% strength for twice its price.", "Soldiers nearby take 20% less damage. The call to arms brings 6 conscripts for 300 LED.",

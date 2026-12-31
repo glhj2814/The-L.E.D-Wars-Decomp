@@ -2,6 +2,7 @@
    slider knob, fonts and pointer, all read from the running game's memory. Nothing here is stored in the game's saves. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #include "banner.h"
 #include "hdart.h"
 #include <shellapi.h>
@@ -80,7 +81,7 @@ static const Row *rows(int *n) {
     for (i = 0; g_rows[g_page][i].type >= 0; i++); *n = i; return g_rows[g_page];
 }
 static int hi(int id) { int a, b; settings_range(id, &a, &b); if (id == S_MONITOR) b = monitor_count() - 1; if (id == S_WINSIZE) b = window_sizes(); if (id == S_DEVICE) b = video_adapters() + 1; return b; }
-static const char *why_not(int id) { return settings_why_not(id, monitor_count()); }
+static const char *why_not(int id) { if (id == S_HDR) hdr_look(video_hdr_not()); return settings_why_not(id, monitor_count()); }
 static void value(int id, char *o) {
     int v = g_set[id];
     if (id == S_MONITOR) sprintf(o, "%d of %d", v + 1, monitor_count()); else if (id == S_DEVICE && video_adapters() < 0) strcpy(o, "Chosen by Windows"); else if (id == S_DEVICE && v && v <= video_adapters()) clean(o, video_adapter(v - 1), 60); else settings_value(id, o);
@@ -88,7 +89,7 @@ static void value(int id, char *o) {
 static int usable(const Row *r) { return r->type == PICK || r->type == SLIDE || r->type == BUTTON || r->type == BIND; }
 static int restart_needed(void) { return g_booted && g_set[S_DEVICE] != g_boot[S_DEVICE]; }
 static int prompts(void) { return g_set[S_PROMPTS] == 2 ? 2 : g_set[S_PROMPTS] == 1 && g_device == 2 ? 1 : g_device; }
-void notice(const char *s) { strncpy(g_note, s, sizeof g_note - 1); g_note_t = now_ms() + 6000; }
+void notice(const char *s) { if (war_elsewhere()) return; strncpy(g_note, s, sizeof g_note - 1); g_note_t = now_ms() + 6000; }
 
 static void hint(int y) {
     static const char *l[3] = {"Left click: select   Right click: back   Wheel: scroll", "Enter: select   Esc: back   Arrows: change   Delete: default", "A: select   B: back   D-pad: change   X: default"}; const char *s = l[prompts()];
@@ -155,8 +156,8 @@ int preset_hd(void) { char p[MAX_PATH]; _snprintf(p, MAX_PATH - 1, "%s\\art.pack
 void preset_start(void) { char w[300]; preset_changed(S_PRESET); preset_why(w, sizeof w); LOG("graphics preset %d. Automatic: %s", g_set[S_PRESET], w); }
 static void set(int id, int v) { int a, b; settings_range(id, &a, &b); b = hi(id); v = v < a ? a : v > b ? b : v; if (why_not(id) || v == g_set[id]) return; g_set[id] = v; settings_changed(id); follow(id); dirty(); }
 static void step(const Row *r, int d, int wrap) {
-    int a, b; if (r->type == PICK) { int h = hi(r->id), v = g_set[r->id] + d; if (h == 1 || wrap) v = v < 0 ? h : v > h ? 0 : v; set(r->id, v); }
-    else if (r->type == SLIDE) { settings_range(r->id, &a, &b); set(r->id, g_set[r->id] + d * (b - a >= 50 ? 5 : 2)); }
+    int a, b; if (r->type == PICK) { set(r->id, settings_next(r->id, g_set[r->id], d, hi(r->id), wrap)); }
+    else if (r->type == SLIDE) { settings_range(r->id, &a, &b); set(r->id, g_set[r->id] + d * (b - a >= 300 ? (b - a) / 20 : b - a >= 50 ? 5 : 2)); }
 }
 void settings_leave(void) { g_open = g_quit = 0; }
 static void leave(void) { g_open = g_quit = 0; g_cap = g_ask = 0; g_drag = -1; settings_flush(1); }
@@ -289,7 +290,7 @@ static const Menu g_menus[8] = {
     {"New Game", 6 + WAR, {{C_TUTORIAL, "Tutorial", "Learn the game step by step."}, {129, "Easy", "The campaign, with weaker enemies."}, {130, "Medium", "The campaign, as it was meant to be."}, {131, "Hard", "The campaign, with stronger enemies."}, IF_WAR({C_LARGE, "War of Attrition", "One huge map, whole armies from the start."},) {C_MULTI, "Multiplayer", "Host or join a game with other people."}, {C_BACK, "Back", ""}}},
     {"Options", 4, {{C_MUSIC, "Music", "Play the music of the CD."}, {C_PRIO, "Priority", "Let the game go before other programs."}, {C_SETTINGS, "PC Settings", "Picture, sound, mouse, keys and controller."}, {C_BACK, "Back", ""}}},
     {"Help", 1, {{C_BACK, "Back", ""}}},
-    {"Multiplayer", 4, {{C_HOST, "Host Game", "Create a game that others can join."}, {C_LAN, "Local Network", "Look for a game on your own network."}, {C_ADDRESS, "By Address", "Join a game by the address of its host."}, {C_BACK, "Back", ""}}},
+    {"Multiplayer", 4, {{C_HOST, "Host Game", "Create a game that others can join."}, {C_LAN, "Local Network", "Look for a game on your own network."}, {C_ADDRESS, "By Code or Address", "Join a game with the code that its host sends you, or by its address."}, {C_BACK, "Back", ""}}},
     {"War of Attrition", 9, {{C_TALE, "Story", "Five long stories, or a free war. Your battles decide how they go on."}, {C_TWO, "2 Armies", "You against one enemy, 60 units each."}, {C_TWOBIG, "2 Big Armies", "You against one enemy, 150 units each."}, {C_FOUR, "4 Armies", "Everyone against everyone, 60 units each."}, {C_FOURBIG, "4 Big Armies", "Everyone against everyone, 150 units each. For fast PCs."}, {C_ZEAL, "Zealot Mission", "Leave a failing nation and take the land back, 60 against 450."}, {C_MAP, "Map", "Open Sea has fleets, Coast has landlocked countries."}, {C_LEAD, "You", "You are the first one. Victories help countries, companies pay."}, {C_BACK, "Back", ""}}},
     {"Tutorial", 2 + WAR, {{C_BASICS, "The Basics", "Your first base and battles, on a small map."}, IF_WAR({C_WARS, "War of Attrition", "Alliances, spies, ranks, zealots and the rest, one by one."},) {C_BACK, "Back", ""}}},
     {"War of Attrition", KINDS + 1, {{C_KIND, "Any War", "Chance decides who fights whom, and why."}, {C_KIND + 1, "Country - Country", "Two nations fight about land, LED and old debts."}, {C_KIND + 2, "Country - Company", "You lead a country against a company."}, {C_KIND + 3, "Company - Country", "You lead a company against a country."}, {C_KIND + 4, "Zealots - Mercs", "Faith in the nation against soldiers for money."}, {C_KIND + 5, "Mercs - Zealots", "Soldiers for money against faith in the nation."}, {C_KIND + 6, "Mercs - Country", "A small, strong band without a base takes on a country."}, {C_KIND + 7, "Company - Company", "Two companies fight for the top."},

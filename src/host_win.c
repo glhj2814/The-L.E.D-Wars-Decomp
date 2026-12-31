@@ -1,6 +1,7 @@
 /* USER32, GDI32 and KERNEL32 calls the game makes. Handles fit in 32 bits on Win64; structures are converted. */
 #include "settings.h"
 #include "tutorial.h"
+#include "net.h"
 #include "crash.h"
 #define H(n) static u32 n(Cpu *c, u32 *a)
 #define P(n, k, e) static u32 h_##n(Cpu *c, u32 *a) { return (u32)(uintptr_t)(e); }
@@ -130,6 +131,7 @@ static LRESULT CALLBACK main_wnd(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_ERASEBKGND: return 1;
     case WM_APP + 77: if (g_test) crash_test(1); return 0;
+    case WM_DISPLAYCHANGE: if (g_set[S_HDR]) hdr_look(video_hdr_not()); break;
     case WM_SIZE: if (g_frame) present(); apply_clip(); break;
     case WM_KILLFOCUS: input_key(m, 0, 0); apply_clip(); break; case WM_EXITSIZEMOVE: case WM_SETFOCUS: apply_clip(); break;
    
@@ -169,7 +171,7 @@ static u32 g_pending;
 static INT_PTR CALLBACK dlg_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     u32 p = (u32)(uintptr_t)GetPropA(h, "ledproc");
     if (!p) { if (!g_pending) return 0; p = g_pending; g_pending = 0; SetPropA(h, "ledproc", (HANDLE)(uintptr_t)p); }
-    if (m == WM_NCDESTROY) RemovePropA(h, "ledproc");
+    if (m == WM_NCDESTROY) RemovePropA(h, "ledproc"); if (invite_message(h, m, (uintptr_t)w)) return 1;
     if (m == WM_MEASUREITEM || m == WM_DRAWITEM || m == WM_NOTIFY || m == WM_GETMINMAXINFO || m == WM_WINDOWPOSCHANGED || m == WM_WINDOWPOSCHANGING || m == WM_NCCALCSIZE) return 0;
     return (INT_PTR)(s32)to_guest(p, h, m, w, l);
 }
@@ -211,7 +213,7 @@ H(h_CreateWindowExA) {
 H(h_DefWindowProcA) { int i = find_cur(HND(a[0]), a[1]); if (a[1] == WM_MOUSEMOVE) return 0; return (u32)(i >= 0 ? DefWindowProcA(g_cur[i].h, a[1], g_cur[i].w, g_cur[i].l) : DefWindowProcA(HND(a[0]), a[1], a[2], (s32)a[3])); }
 H(h_DefDlgProcA) { int i = find_cur(HND(a[0]), a[1]); return (u32)(i >= 0 ? DefDlgProcA(g_cur[i].h, a[1], g_cur[i].w, g_cur[i].l) : DefDlgProcA(HND(a[0]), a[1], a[2], (s32)a[3])); }
 extern void wipe_poll(void); H(h_PeekMessageA) { MSG m; static int first; script_poll(); mode_watch(); wipe_poll(); pad_poll(); wide_update(); clip_poll(); if (!first) { first = 1; if (!g_set[S_MUSIC]) M32(0x458758) = 0; } if (!a[2] && !a[3] && gather()) return 0; if (!PeekMessageA(&m, HND(a[1]), a[2], a[3], a[4])) return 0; put_msg(a[0], &m); return 1; }
-H(h_GetMessageA) { MSG m; BOOL r; if (g_test) { while (!PeekMessageA(&m, HND(a[1]), a[2], a[3], PM_REMOVE)) { script_poll(); Sleep(1); } r = m.message != WM_QUIT; } else r = GetMessageA(&m, HND(a[1]), a[2], a[3]); put_msg(a[0], &m); return r; }
+H(h_GetMessageA) { MSG m; BOOL r; if (g_test || M32(0x4587d0)) { int n = 0; while (!PeekMessageA(&m, HND(a[1]), a[2], a[3], PM_REMOVE)) { if (g_test) script_poll(); Sleep(1); if (M32(0x4587d0) && ++n > 20) { memset(&m, 0, sizeof m); break; } } r = m.message != WM_QUIT; }     /* in the lobby the original waited here for the mouse to move before it looked at the network again */ else r = GetMessageA(&m, HND(a[1]), a[2], a[3]); put_msg(a[0], &m); return r; }
 int g_titled; H(h_WaitMessage) { g_titled = 1; if (title_idle()) { if (g_test) { script_poll(); mode_watch(); } title_frame(); MsgWaitForMultipleObjects(0, NULL, FALSE, GetForegroundWindow() == g_hwnd || g_test ? 5 : 50, QS_ALLINPUT); } else if (g_test) { script_poll(); mode_watch(); Sleep(1); } else MsgWaitForMultipleObjects(0, NULL, FALSE, 50, QS_ALLINPUT); return 1; }
 H(h_TranslateMessage) { MSG m = get_msg(a[0]); return TranslateMessage(&m); }
 H(h_DispatchMessageA) { MSG m = get_msg(a[0]); return (u32)DispatchMessageA(&m); }
@@ -301,7 +303,7 @@ static CRITICAL_SECTION *cs(u32 p) { return &g_cs[M32(p) & 255]; }
 H(h_InitializeCriticalSection) { LONG k = InterlockedIncrement(&g_ncs); if (k > 255) { LOG("too many critical sections"); k = 255; } else InitializeCriticalSection(&g_cs[k]); memset(MEM(a[0]), 0, 24); M32(a[0]) = k; return 0; }
 H(h_EnterCriticalSection) { EnterCriticalSection(cs(a[0])); return 0; }
 H(h_LeaveCriticalSection) { LeaveCriticalSection(cs(a[0])); return 0; }
-H(h_ExitProcess) { LOG("game exited with code %u", a[0]); ClipCursor(NULL); ExitProcess(a[0]); }
+H(h_ExitProcess) { LOG("game exited with code %u", a[0]); ClipCursor(NULL); invite_end(); ExitProcess(a[0]); }
 H(h_DebugBreak) { LOG("DebugBreak at %08x ignored", M32(ESP)); return 0; }
 H(h_QueryPerformanceFrequency) { LARGE_INTEGER f; QueryPerformanceFrequency(&f); M64(a[0]) = f.QuadPart; return 1; }
 P(CloseHandle, 1, CloseHandle(HND(a[0]))) P(CreateEventA, 4, CreateEventA(NULL, a[1], a[2], NULL)) P(DeleteCriticalSection, 1, 0) P(DeleteFileA, 1, file_delete(GP(a[0]))) P(ExitThread, 1, (ExitThread(a[0]), 0))

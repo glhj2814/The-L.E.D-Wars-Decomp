@@ -9,7 +9,7 @@ SHADERS = [('shader', 'vs', 'vs'), ('shader', 'ps_pal', 'ps'), ('shader', 'ps_hd
            ('code', 'vs_art', 'vs'), ('code', 'vs_cell', 'vs'), ('code', 'vs_full', 'vs'),
            ('code', 'ps_art', 'ps'), ('code', 'ps_film', 'ps'), ('code', 'ps_over', 'ps'), ('code', 'ps_modern', 'ps')]
 CHANGES = [  # what Vulkan has to be told: the constants come with the commands, and the second colour of a pixel is for mixing
-    ('cbuffer C:register(b0){float4 a,m;};', 'struct K_{float4 a,m;};[[vk::push_constant]] K_ k_; static float4 a=k_.a,m=k_.m;'),
+    ('cbuffer C:register(b0){float4 a,m,h;};', 'struct K_{float4 a,m,h;};[[vk::push_constant]] K_ k_; static float4 a=k_.a,m=k_.m,h=k_.h;'),
     ('cbuffer C:register(b1){float2 size;uint base;uint scene;float3 gain;float look;};', 'struct K_{float2 size;uint base;uint scene;float3 gain;float look;};[[vk::push_constant]] K_ k_; static float2 size=k_.size; static uint base=k_.base,scene=k_.scene; static float3 gain=k_.gain; static float look=k_.look;'),
     ('struct O{float4 c:SV_Target0;float4 k:SV_Target1;};', 'struct O{[[vk::location(0),vk::index(0)]] float4 c:SV_Target0;[[vk::location(0),vk::index(1)]] float4 k:SV_Target1;};')]
 

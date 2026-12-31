@@ -42,7 +42,7 @@ static void put_out(u32 u, int x, int y, int hurt) { ai_ground(&x, &y); M16(X(u)
 static int takes(u32 b) { int t = (s16)M16(b + 0xde); return stands(b) && (s16)M16(b + 0xf8) < 1 && t != 16 && t != 11 && t != 13 && holder(b) >= 0 && holder(b) < 4; }
 static int fits(u32 u, u32 b) { return lives(u) && own(u) == holder(b) && on_foot(u) && !lead_kind(u) && !assassin(u) && kind(u) != 12 && (s16)M16(u + 0x1ea) > 0 && gap(ux(u), uy(u), bx(b) + 1, by(b) + 1) < 9; }
 int field_garrison(int h, int go) {                   /* soldiers who could go in now; go: they do */
-    int i, k, n = 0, room; u32 b = B(h); if (without(2) || !large_on() || war_lesson() || !takes(b) || M32(0x4587d4)) return 0; room = min(ROOM - inside(h), INSIDE - g_nin);
+    int i, k, n = 0, room; u32 b = B(h); if (without(2) || !large_on() || war_lesson() || !takes(b)) return 0; room = min(ROOM - inside(h), INSIDE - g_nin);
     for (i = 0; i < units() && n < room; i++) { u32 u = U(i); if (!fits(u, b)) continue; n++; if (!go) continue; game(0x437e14, u, 0, 0, 0); game(0x40acdc, ux(u), uy(u), u, 0); M16(X(u) + 0x10) = 0xffff; for (k = 0; k < units(); k++) if ((s16)M16(U(k) + 0x248) == i) M16(U(k) + 0x248) = 0xffff; g_in[g_nin].unit = (u16)i; g_in[g_nin].id = M16(X(u) + 0x26); g_in[g_nin++].house = (s16)h; } return n;
 }
 int field_inside(int h) { return inside(h); }
@@ -62,7 +62,7 @@ static int g_mark = 100; static u32 g_sold[4];
 static int rate(int p) { return g_mark * (army_company(p) || army_rebel(p) || army_zealot(p) ? 100 : 115) / 100; }     /* a state pays more for looking away */
 static u32 oil(int p) { return 0x477288 + p * 0x8e + 0x44; }
 int field_price(int what) { int r = rate(me()); return what == 0 ? 80000 / max(r, 1) : what == 1 ? 12 * r : 38 * r; }     /* 0 LED for 1000 oil, 1 LED that 1000 oil cost, 2 the tank */
-int field_open(void) { return large_on() && !war_lesson() && !war_even() && !without(8) && !M32(0x4587d4); }
+int field_open(void) { return large_on() && !war_lesson() && !war_even() && !without(8) && !g_netwar; }
 int field_trade(int p, int what) {
     int r = rate(p), led = what == 0 ? 80000 / max(r, 1) : what == 1 ? 12 * r : 38 * r, i; if (!field_open()) return 0;
     if (what == 0) { if ((int)M32(oil(p)) < 1000) return 0; M32(oil(p)) -= 1000; pact_pay(p, -led); g_mark = min(g_mark + 6, 170); } else if (what == 1) { if (!pact_pay(p, led)) return 0; M32(oil(p)) += 1000; g_mark = min(g_mark + 6, 170); }
@@ -77,10 +77,10 @@ static void market(u32 t) {
 static FILE *book(const char *how) { char b[MAX_PATH]; _snprintf(b, sizeof b - 1, "%s\\large\\VETERANS.TXT", user_dir()); b[sizeof b - 1] = 0; return fopen(b, how); }
 static int g_fresh, g_kept;
 void field_end(int won) {                             /* once at the end of a war */
-    int i, r, n = 0; FILE *f; if (g_kept++ || war_even() || !(f = book("w"))) return; if (won) for (r = 3; r > 0; r--) for (i = 0; i < units() && n < KEPT; i++) if (lives(U(i)) && own(U(i)) == me() && rank_of(U(i)) == r && (s16)M16(U(i) + 0x1ea) > 0 && !lead_kind(U(i)) && !assassin(U(i))) { fprintf(f, "%d %d\n", kind(U(i)), r); n++; } fclose(f); LOG("field: %d veterans go home", n);
+    int i, r, n = 0; FILE *f; if (g_netwar || g_kept++ || war_even() || !(f = book("w"))) return; if (won) for (r = 3; r > 0; r--) for (i = 0; i < units() && n < KEPT; i++) if (lives(U(i)) && own(U(i)) == me() && rank_of(U(i)) == r && (s16)M16(U(i) + 0x1ea) > 0 && !lead_kind(U(i)) && !assassin(U(i))) { fprintf(f, "%d %d\n", kind(U(i)), r); n++; } fclose(f); LOG("field: %d veterans go home", n);
 }
 static void welcome(void) {
-    int k, r, i, n = 0; char s[80]; FILE *f; if (war_even() || M32(0x4587d4) || !(f = book("r"))) return;
+    int k, r, i, n = 0; char s[80]; FILE *f; if (war_even() || g_netwar || !(f = book("r"))) return;
     while (n < KEPT && fscanf(f, "%d %d", &k, &r) == 2) { r = min(max(r, 1), 3); for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == me() && kind(U(i)) == k && !rank_of(U(i)) && !lead_kind(U(i))) { rank_set(U(i), r); n++; break; } } fclose(f);
     if (n) { LOG("field: %d veterans join", n); sprintf(s, n == 1 ? "A veteran of your last war marches with you" : "%d veterans of your last war march with you", n); notice(s); }
 }

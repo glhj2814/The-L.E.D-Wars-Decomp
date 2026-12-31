@@ -66,7 +66,12 @@ void trap(Cpu *c, u32 addr, const char *why);
 #define F64(a) (*(double *)MEM(a))
 #define PUSH(v) do { u32 v_ = (v); ESP -= 4; M32(ESP) = v_; } while (0)
 #define RET(n) do { c->eip = M32(ESP); ESP += 4 + (n); } while (0)
+#ifdef LEDWARS_POISON                         /* test program only: every call finds a pattern in the memory below the stack, so a number that the original never sets shows up as a difference between two patterns */
+extern u32 g_poison; extern int g_poison_on, g_poison_skip; void poison_stack(Cpu *c);
+#define ENTER(a) (c->trail[c->ntrail++ & 63] = (a), g_poison_on ? poison_stack(c) : (void)0)
+#else
 #define ENTER(a) (c->trail[c->ntrail++ & 63] = (a))
+#endif
 #define AFTER(a) do { if (c->eip != (a)) trap(c, (a), "unbalanced return"); } while (0)
 
 static __inline u32 parity8(u32 v) { v &= 0xff; v ^= v >> 4; return (0x9669u >> (v & 15)) & 1; }

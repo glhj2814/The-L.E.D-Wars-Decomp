@@ -4,6 +4,7 @@
    Hired mercenaries promote themselves, and the better they do the dearer the next ones get. The rank stands in bytes of UnitExtra that the game does not use. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 void sign_flag(int player, int x, int y, int front);              /* sign.c */
 #define RANKS 3
@@ -32,7 +33,7 @@ static int price(u32 u) { return (50 + max((s16)M16(M32(0x4585f0) + (s16)M16(u +
 static int promote(u32 u, int p, int pay) { int c = price(u), r = rank_of(u) + 1; char n[17]; if (pay && !pact_pay(p, c)) return 0; rank_set(u, r); memcpy(n, MEM(u), 16); n[16] = 0; LOG("rank: %s of army %d becomes %s after %d kills%s", n, p, rank_name(u, r), kills(u), pay ? "" : ", a mercenary"); return c; }
 static int selected(int i) { u32 u = U(i); if (!lives(u) || own(u) != me()) return 0; return M32(0x458604) == 2 ? M16(u + 0x236) >> me() & 1 : (int)M32(0x458608) == i; }
 void rank_do(int everybody) {                         /* the button: those selected, or all */
-    int i, n = 0, c = 0, k; char b[120]; for (i = 0; i < units(); i++) if (own(U(i)) == me() && ready(U(i)) && !spy_is_hired(U(i)) && (everybody || selected(i)) && (k = promote(U(i), me(), 1)) != 0) { n++; c += k; } if (n) sprintf(b, "%d promoted for %d LED", n, c); else strcpy(b, "Nobody to promote, or not enough LED"); notice(b);
+    int i, n = 0, c = 0, k; char b[120]; if (war_send(TO_RANK, everybody, 0)) return; for (i = 0; i < units(); i++) if (own(U(i)) == me() && ready(U(i)) && !spy_is_hired(U(i)) && (everybody || selected(i)) && (k = promote(U(i), me(), 1)) != 0) { n++; c += k; } if (n) sprintf(b, "%d promoted for %d LED", n, c); else strcpy(b, "Nobody to promote, or not enough LED"); notice(b);
 }
 int rank_waiting(int p, int *sum) { int i, n = 0; *sum = 0; for (i = 0; i < units(); i++) if (own(U(i)) == p && ready(U(i)) && !spy_is_hired(U(i))) { n++; *sum += price(U(i)); } return n; }
 void rank_frame(void) {
@@ -40,7 +41,7 @@ void rank_frame(void) {
     for (i = 0; i < units(); i++) if (M8(U(i) + 0x21c) & 2) { u32 x = M32(U(i) + 0x1c); M32(x + 0x40) = M32(x + 0x44) = M32(x + 0x48) = 0; }     /* the next unit in this place starts as a private */
     if (tick % 20 == 7 && large_on()) { static s16 hp[MAXU]; static u32 hit[MAXU]; unit_homes(); for (i = 0; i < units(); i++) { u32 u = U(i); s16 h = (s16)M16(u + 0x1e6); if (h < hp[i] || hit[i] > tick) hit[i] = tick; if (lives(u) && rank_of(u) && branch(u)) { crew(u); if (rank_of(u) == RANKS && !tower(u) && h > 0 && h < (s16)M16(u + 0x1e8) && tick - hit[i] >= 200 && tick % 80 < 20) M16(u + 0x1e6) = (u16)++h; } hp[i] = h; } }
     if (tick % 20 == 7) for (i = 0; i < units(); i++) if (spy_is_hired(U(i)) && ready(U(i))) promote(U(i), own(U(i)), 0);
-    if (tick % 300 == 250) { p = (int)(tick / 300 % 4); if (p != me() || M32(0x477288 + p * 0x8e) == 1) for (n = i = 0; i < units() && n < 8 && pact_stock(p, 0) > 5000; i++) if (own(U(i)) == p && ready(U(i)) && !spy_is_hired(U(i)) && promote(U(i), p, 1)) n++; }     /* the computer's armies */
+    if (tick % 300 == 250) { p = (int)(tick / 300 % 4); if (war_cpu(p)) for (n = i = 0; i < units() && n < 8 && pact_stock(p, 0) > 5000; i++) if (own(U(i)) == p && ready(U(i)) && !spy_is_hired(U(i)) && promote(U(i), p, 1)) n++; }     /* the computer's armies */
     if (tick % 200 == 170 && (!g_told || tick - g_told > 2400) && (n = rank_waiting(me(), &c)) != 0) { g_told = tick; if (n == 1) strcpy(b, "One of your units has earned a promotion. Press A, or select it"); else sprintf(b, "%d of your units have earned a promotion. Press A, or select them", n); notice(b); }
 }
 void rank_draw(int on) {                              /* where the units are drawn in this frame, for the chevrons */

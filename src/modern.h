@@ -28,9 +28,9 @@
 #define MODERN_LIGHT \
 "float H(float2 q,float h){ float t=P(q).a; return t>.95?h:clamp(t,h-.16,h+.16); }\n" \
 "float W(float4 c){ return (1.-smoothstep(.34,.44,c.a))*smoothstep(.02,.1,c.b-max(c.r,c.g*.96)); }\n" \
-"float3 modern(float2 p,uint scene,float k){\n" \
-"  float4 c=P(p); if(c.a>.95) return c.rgb;\n" \
-"  float h=c.a, up=smoothstep(.34,.44,h), hi=max(c.r,max(c.g,c.b)), T=inst[scene].d.y; float3 o=c.rgb, S=normalize(float3(-.5,-.6,.75)), R=normalize(S+float3(0.,0.,1.)); float2 w=p+inst[scene].uv*4.;\n" \
+"float4 modern(float2 p,uint scene,float k){\n"     /* the fourth channel: 1 a normal pixel, 0 one that shines as bright as an HDR screen may; in the picture before it .976 means fire */ \
+"  float4 c=P(p); if(c.a>.95) return float4(c.rgb,c.a<.99?1.-k*smoothstep(.5,1.,max(c.r,max(c.g,c.b))):1.);\n" \
+"  float h=c.a, up=smoothstep(.34,.44,h), hi=max(c.r,max(c.g,c.b)), T=inst[scene].d.y; float3 o=c.rgb, S=normalize(float3(-.5,-.6,.75)), R=normalize(S+float3(0.,0.,1.)); float2 w=p+inst[scene].uv*4.; float shine=0.;\n" \
 "  float2 g=float2(H(p-float2(1.5,0.),h)-H(p+float2(1.5,0.),h),H(p-float2(0.,1.5),h)-H(p+float2(0.,1.5),h))*2.3*(1.-.75*up);\n" \
 "  float water=W(c), shore=0.; if(water>0.){ for(int i=0;i<8;i++){ float a=float(i)*.7854; float2 e=float2(cos(a),sin(a)); shore+=(1.-W(P(p+e*9.)))*.07+(1.-W(P(p+e*26.)))*.055; } water*=1.-smoothstep(.5,.72,shore); }\n" \
 "  float occ=0., dark=0.; for(int i=0;i<8;i++){ float a=float(i)*.7854+.3, t=P(p+float2(cos(a),sin(a))*7.).a; if(t<.95) occ+=clamp(t-h-.05,0.,.25); }\n" \
@@ -47,13 +47,13 @@
 "    for(int i=0;i<7;i++){ float a=.5+float(i)*2.4, f=.028*pow(1.42,float(i)); float2 e=float2(cos(a),sin(a)); float s=sin(dot(q,e)*f+T*(.75+.33*float(i))); v+=e*s*abs(s)*(.27-.026*float(i)); } { float2 e=float2(q.x*.055+T*.35,q.y*.30-T*.2); v.y+=(ns(e)-ns(e+float2(0.,.5)))*.75; v.x+=(ns(e)-ns(e+float2(.5,0.)))*.25; }\n"     /* waves of seven lengths and directions */ \
 "    N=normalize(float3(v*.62,1.)); float4 b=P(p+N.xy*20.); float3 bed=W(b)>.3?b.rgb:c.rgb; float deep=1.-smoothstep(.02,.45,shore);\n" \
 "    float3 z=lerp(bed*float3(.92,1.02,1.),lerp(float3(.19,.27,.36),float3(.095,.145,.28),deep),.40+.28*deep)*.93*(.78+.42*max(dot(N,S),0.)/S.z);\n" \
-"    z+=sky(N)*(.06+.5*pow(1.-N.z,1.5)); z+=pow(max(dot(N,R),0.),110.)*float3(.86,.92,1.)*.30; z+=.045*float3(.6,.8,1.)*(1.-deep)*smoothstep(.55,.9,1.-abs(ns(q*.045+T*.3)-.5)*2.6);\n" \
+"    z+=sky(N)*(.06+.5*pow(1.-N.z,1.5)); z+=pow(max(dot(N,R),0.),110.)*float3(.86,.92,1.)*.30; shine=water*(1.-dark)*.3*pow(max(dot(N,R),0.),110.); z+=.045*float3(.6,.8,1.)*(1.-deep)*smoothstep(.55,.9,1.-abs(ns(q*.045+T*.3)-.5)*2.6);\n" \
 "    float rim=shore+.13*sin(T*.8+6.*ns(w*.016))-.04, foam=smoothstep(.30,.46,rim)*smoothstep(.42,.66,ns(w*.10+N.xy*3.)*.6+ns(w*.27-T*.25)*.4); z=lerp(z,float3(.68,.76,.84),foam*.5);\n" \
 "    o=lerp(o,z*(1.-.4*dark),water); }\n" \
 "  float3 fire=float3(0.,0.,0.); int n=int(inst[scene].d.x); for(int l=0;l<n;l++){ uint z=scene+1u+uint(l); float2 v=inst[z].d.xy-p; float r=inst[z].d.z, q=clamp(1.-length(v)/r,0.,1.); if(q<=0.) continue;\n" \
 "    float3 D=normalize(float3(v,r*.22)); fire+=inst[z].p.rgb*inst[z].d.w*q*q*(.35+.9*max(dot(N,D),0.)); }\n" \
 "  fire=fire*1.5/(1.+.9*max(fire.r,max(fire.g,fire.b))); o+=(o*.6+c.rgb*.4+.03)*fire;\n" \
-"  float y=dot(o,float3(.3,.59,.11)); o=lerp(float3(y,y,y),o,1.08); { float m=max(o.r,max(o.g,o.b)); if(m>.7) o*=(.7+.3*(1.-exp((.7-m)/.45)))/m; } return lerp(c.rgb,clamp(o,0.,1.),k); }\n"
+"  float y=dot(o,float3(.3,.59,.11)); o=lerp(float3(y,y,y),o,1.08); { float m=max(o.r,max(o.g,o.b)); shine=max(shine,.7*smoothstep(1.05,2.8,m)); if(m>.7) o*=(.7+.3*(1.-exp((.7-m)/.45)))/m; } return float4(lerp(c.rgb,clamp(o,0.,1.),k),1.-k*shine); }\n"
 #define MODERN_FX     /* blasts and shots: d the place in a box of size b, both in HD pixels; s: time, strength times 100 + a number of its own, width. Returns colour and cover; colour without cover shines */ \
 "float4 fx(float2 d,float2 b,int kind,float mg,float3 c,float3 s){\n" \
 "  float k=floor(s.y)*.01, id=frac(s.y); float3 o=float3(0.,0.,0.), white=float3(1.,.97,.9), S=normalize(float3(-.55,-.6,.6)); float al=0.;\n" \

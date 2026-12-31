@@ -3,6 +3,7 @@
    games and network games do not notice. The original mouse is still there (Mouse buttons on the Controls page). */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXSEL 1024
 static s32 g_list[MAXSEL]; static int g_n; static double g_mode2;     /* waiting for the network orders that mark the units */
 static u32 at(int i) { return M32(0x4585f8) + i * 0x266; }
@@ -16,10 +17,16 @@ static int several(void) { return M32(0x458604) == 2; }
 static int in_view(int i) { int x = (s16)M16(at(i) + 0x222) - (int)M32(0x458484), y = (s16)M16(at(i) + 0x224) - (int)M32(0x458488); return x > -8 && y > -8 && x < (int)M32(0x45859c) + 8 && y < (int)M32(0x4585a0) + 8; }
 static int building(int i) { return i >= 0 && i < (int)M32(0x4586bc) && !(M8(M32(0x4586b8) + i * 0x114 + 0xc8) & 2) && (s16)M16(M32(0x4586b8) + i * 0x114 + 0x92) == me(); }
 
-static u32 game(u32 fn, u32 a, u32 d, u32 b, u32 x, int n, u32 s) { Cpu *c = cur_cpu(); Reg sv[8]; u32 r; memcpy(sv, c->r, sizeof sv); EAX = a; EDX = d; EBX = b; ECX = x; r = guest_call(fn, n, s); memcpy(c->r, sv, sizeof sv); return r; }
+static u32 game(u32 fn, u32 a, u32 d, u32 b, u32 x, int n, u32 s) { Cpu *c = cur_cpu(); Reg sv[8]; u32 r; int t = war_out(); memcpy(sv, c->r, sizeof sv); EAX = a; EDX = d; EBX = b; ECX = x; r = guest_call(fn, n, s); war_back(t); memcpy(c->r, sv, sizeof sv); return r; }
 static void order(u32 code, u32 a, u32 b, u32 v) { game(0x425cac, code, a, b, me(), 1, v); }
-void rts_attack(int p, int unit, int target) { game(0x425cac, 0xc9, (u32)unit, 0xffff, (u32)p, 1, (u32)target); }     /* the order a player gives with the mouse */
-void rts_march(int p, int unit, u32 cell) { game(0x425cac, 200, (u32)unit, 0xffff, (u32)p, 1, cell); }
+/* An order out of the rules of a war over the network: every PC finds it by itself in the same step, so it is carried out at once and never sent */
+static int at_once(u32 fn, u32 code, int p, int unit, u32 v) {
+    Cpu *c = cur_cpu(); u32 s = (ESP - 256) & ~15u, was = ESP; if (!war_ruling()) return 0; memset(MEM(s), 0, 24); M32(s) = order_code(code, (u32)unit, 0xffff, v); M32(s + 4) = M32(0x4585cc); M16(s + 8) = (u16)unit; M16(s + 10) = 0xffff; M16(s + 12) = (u16)p; M16(s + 14) = (u16)v;
+    ESP = s - 64; game(fn, s, 0, 0, 0, 0, 0); ESP = was; return 1;
+}
+void rts_attack(int p, int unit, int target) { if (at_once(0x426694, 0xc9, p, unit, (u32)target)) return; game(0x425cac, 0xc9, (u32)unit, 0xffff, (u32)p, 1, (u32)target); }     /* the order a player gives with the mouse */
+void rts_storm(int p, int unit, int house) { at_once(0x426a04, 0xd3, p, unit, (u32)house); }
+void rts_march(int p, int unit, u32 cell) { if (at_once(0x426438, 200, p, unit, cell)) return; game(0x425cac, 200, (u32)unit, 0xffff, (u32)p, 1, cell); }
 void rts_goto(u32 cell) { order(200, M32(0x458608), 0xffff, cell); }     /* test scripts: the selected unit goes there */
 static void answer(int i) { u32 v = game(0x410174, (u32)(s32)(s16)M16(M32(at(i) + 0x1c) + 0x16), me(), 0, 0, 0, 0); if (v) game(0x411708, v, 0, 0, 0, 0, 0); }     /* the unit's voice */
 
@@ -85,4 +92,4 @@ void orig_0043CDF4(Cpu *c);
 void hook_0043CDF4(Cpu *c) { static u32 key; static double t; double now = now_ms(); int twice = key == EAX && now - t < 500; u32 s = M32(0x4586d0); key = EAX; t = now; if (g_set[S_MODERN] && !twice) M32(0x4586d0) = 1; orig_0043CDF4(c); M32(0x4586d0) = s; tutorial_group(); }
 void orig_0043CFD0(Cpu *c); void hook_0043CFD0(Cpu *c) { u32 f = M32(ESP + 4); if (f == 0x456f84 && spy_silent()) { RET(0); return; } /* "is accepting propaganda": here he was bought, or has gone his own way */ if (f == 0x457138 || f == 0x457148) M32(ESP + 8) += 1; if (f == 0x457028 && large_on()) { static u32 b; int p = (int)(M32(ESP + 8) - 0x4772e0) / 0x8e; if (!b) b = galloc(32); if (b && p >= 0 && p < 4) { strcpy((char *)MEM(b), army_name(p)); M32(ESP + 8) = b; } }     /* "Our friend ..." */
     orig_0043CFD0(c); }     /* messages: the group on key 1 was called group 0 */
-void orig_0043CF34(Cpu *c); void hook_0043CF34(Cpu *c) { orig_0043CF34(c); tutorial_frame(); large_frame(); if (large_on()) fort_frame();     /* fortifying belongs to War of Attrition: the campaign stays as it was */ uniform_frame(); rts_mouse(); }     /* the console text: the last thing before the clicks on the map */
+void orig_0043CF34(Cpu *c); void hook_0043CF34(Cpu *c) { orig_0043CF34(c); tutorial_frame(); large_frame(); uniform_frame(); rts_mouse(); }     /* the console text: the last thing before the clicks on the map */
