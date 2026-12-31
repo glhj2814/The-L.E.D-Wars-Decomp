@@ -1,5 +1,5 @@
 """Stops game files, translated game code and personal paths from reaching the repository: python tests/check_repo.py [--game GAMEFOLDER]
-Only the kinds of text file the project uses are let in, and nothing whose SHA-256 is in tests/game_hashes.txt (the files of the game; a hash says nothing
+Only the kinds of text file the project uses and the JPEG screenshots in docs/screenshots are let in, and nothing whose SHA-256 is in tests/game_hashes.txt (the files of the game; a hash says nothing
 about what is in them). With --game every file is also searched for pieces of your own copy, plain or written as hex or base64."""
 import base64, hashlib, os, re, subprocess, sys
 top = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(top); bad = []
@@ -25,9 +25,10 @@ if '--game' in sys.argv:
     print(len(game), 'game files to compare with')
 for f in files:
     d = open(f, 'rb').read(); say = lambda why: bad.append('%s: %s' % (f, why))
-    if f.lower().rsplit('.', 1)[-1] not in KINDS and os.path.basename(f) not in NAMES: say('this kind of file does not belong here')
+    shot = re.fullmatch(r'docs/screenshots/[a-z0-9_]+\.jpg', f.replace(os.sep, '/')) and d[:3] == b'\xff\xd8\xff'    # screenshots of the running game, for the README
+    if not shot and f.lower().rsplit('.', 1)[-1] not in KINDS and os.path.basename(f) not in NAMES: say('this kind of file does not belong here')
     if f.startswith('decomp'): say('the readable source code of the game is private')
-    if b'\0' in d: say('binary file')
+    if b'\0' in d and not shot: say('binary file')
     if len(d) > (2 << 20 if f.replace(os.sep, '/') == 'third_party/vulkan/vulkan_core.h' else 5 << 20 if (os.path.basename(f).startswith('world_') and f.endswith('.h') or f.replace(os.sep, '/') in ('src/emblems.h', 'src/banners.h')) else 1 << 20): say('larger than 1 MB')     # our own great maps and drawings are large, and so is the Khronos header
     if hashlib.sha256(d).digest() in game: say('is the game file ' + game[hashlib.sha256(d).digest()])
     if pieces:

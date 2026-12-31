@@ -25,6 +25,7 @@ gen/
 *.hdv
 *.png
 *.jpg
+!docs/screenshots/*.jpg
 *.bmp
 *.gif
 *.mp3

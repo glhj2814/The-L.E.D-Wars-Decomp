@@ -26,6 +26,26 @@
 > **No game files are included. You need your own copy of *The L.E.D. Wars*.**
 > The build translates machine code on your PC directly from your own `LED.exe` (`V1.15b`, **394,752 bytes**, SHA-256 `c816c3a9…1f0d`). The finished `ledwars.exe` contains that translated code — **do not share it.** This is an alpha fan project, unaffiliated with Larian Studios, Ionos, or Arrakis N.V.
 
+<p align="center">
+  <img src="docs/screenshots/attrition_battle.jpg" alt="War of Attrition: a base under attack, with coloured shots and explosions" width="100%">
+  <br><em>War of Attrition with AI HD art and modern lighting</em>
+</p>
+
+| Original art | AI HD art and modern lighting |
+|---|---|
+| <img src="docs/screenshots/mission_original.jpg" alt="Mission 13 with the original art"> | <img src="docs/screenshots/mission_remaster.jpg" alt="The same moment with AI HD art and modern lighting"> |
+
+<p align="center"><em>The same moment of mission 13, both running in the remaster</em></p>
+
+<details>
+<summary><b>▸ More screenshots: 32:9 ultrawide and PC Settings</b></summary>
+
+<img src="docs/screenshots/ultrawide_32x9.jpg" alt="A War of Attrition battle in 32:9" width="100%">
+
+<img src="docs/screenshots/pc_settings.jpg" alt="The Graphics page of the in-game PC Settings" width="100%">
+
+</details>
+
 ---
 
 <a id="what-we-built"></a>
