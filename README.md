@@ -207,7 +207,7 @@ The built-in tutorial explains the rest in 30 lessons.
 
 ---
 
-Credits and licences are in [LICENSE.md](LICENSE.md).
+Made by glhj2814 with [Claude](https://claude.com/claude-code), Anthropic's AI model, which wrote much of the code. Credits and licences are in [LICENSE.md](LICENSE.md).
 
 <div align="center">
   <img src="docs/assets/footer.svg" alt="End Transmission" width="100%">
