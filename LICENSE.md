@@ -43,7 +43,7 @@ None of these are included in this repository. Each stays under its own licence.
 | [NSIS](https://nsis.sourceforge.io/) | Nullsoft and contributors | zlib/libpng and others | making the setup program, which contains its installer code |
 | [NumPy](https://github.com/numpy/numpy) | NumPy developers | BSD-3-Clause and others | picture and sound tools |
 | [Pillow](https://github.com/python-pillow/Pillow) | Jeffrey A. Clark, Fredrik Lundh and contributors | MIT-CMU | picture tools, checking pictures |
-| [Claude Code](https://claude.com/claude-code) | Anthropic | Anthropic terms | writing and testing the remaster |
+| [Claude](https://claude.com/claude-code), an AI model | Anthropic | Anthropic terms | wrote much of the remaster's code, tests and documentation, directed and playtested by glhj2814 |
 | [checkout](https://github.com/actions/checkout), [setup-python](https://github.com/actions/setup-python), [upload-artifact](https://github.com/actions/upload-artifact), [download-artifact](https://github.com/actions/download-artifact) | GitHub | MIT | automatic builds |
 
 ## Optional AI tools
