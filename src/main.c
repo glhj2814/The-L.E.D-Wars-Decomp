@@ -105,7 +105,7 @@ static int load_image(const char *path, int exact) {
     FILE *f = fopen(path, "rb"); long n; u8 *d; IMAGE_NT_HEADERS32 *nt; IMAGE_SECTION_HEADER *s; int i; u32 base;
     if (!f) return 0;
     fseek(f, 0, SEEK_END); n = ftell(f); rewind(f); d = malloc(n); if (fread(d, 1, n, f) != (size_t)n) n = 0; fclose(f);
-    if (n < 4096 || exact && crc32(d, n) != g_led) { free(d); return 0; }
+    if (n < 4096 || exact && crc32(d, n) != g_led_crc) { free(d); return 0; }
     nt = (IMAGE_NT_HEADERS32 *)(d + ((IMAGE_DOS_HEADER *)d)->e_lfanew); base = nt->OptionalHeader.ImageBase;
     if (n != 394752 || base != 0x400000 || nt->OptionalHeader.AddressOfEntryPoint + base != g_entry) { free(d); return 0; }
     LOG("game data from %s%s", path, exact ? "" : ", which has changed since this program was built");

@@ -354,7 +354,7 @@ def recompile(pe, code, outdir, parts):
     for k, ch in enumerate(chunks): save('code%02d.c' % k, '#include "cpu.h"\n#include "funcs.h"\n' + '\n'.join(ch))
     save('hot.c', '#include "cpu.h"\n#include "hot.h"\n#include "funcs.h"\n' + '\n'.join(hots))
     save('funcs.h', ''.join('void f_%08X(Cpu*c);\n' % f for f in funcs))
-    save('table.c', '#include "cpu.h"\n#include "funcs.h"\nconst FuncEntry g_funcs[]={\n' + ''.join('{0x%xu,f_%08X},\n' % (f, f) for f in funcs) + '};\nconst int g_nfuncs=%d;\nconst u32 g_entry=0x%xu,g_led=0x%08xu;\n' % (len(funcs), pe.entry, zlib.crc32(pe.data)))
+    save('table.c', '#include "cpu.h"\n#include "funcs.h"\nconst FuncEntry g_funcs[]={\n' + ''.join('{0x%xu,f_%08X},\n' % (f, f) for f in funcs) + '};\nconst int g_nfuncs=%d;\nconst u32 g_entry=0x%xu,g_led_crc=0x%08xu;\n' % (len(funcs), pe.entry, zlib.crc32(pe.data)))
     save('imports.c', '#include "cpu.h"\nconst ImportEntry g_imports[]={\n' + ''.join('{0x%xu,"%s","%s"},\n' % (s, d, n) for s, (d, n) in sorted(pe.imports.items())) + '};\nconst int g_nimports=%d;\n' % len(pe.imports))
     print('functions %d, instructions %d, unsupported %s' % (len(funcs), sum(len(f.order) for f in funcs.values()), dict(unsup)))
     print('flags returned by functions:', {hex(k): v for k, v in retlive.items()}, 'flags taken:', {hex(k): v for k, v in inlive.items() if v})
