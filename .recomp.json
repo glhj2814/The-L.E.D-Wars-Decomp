@@ -1,0 +1,36 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "The L.E.D. Wars",
+  "wikidata": "Q136336688",
+  "system": "PC (Windows)",
+  "type": "recomp",
+  "original": {
+    "revision": "1.15b",
+    "files": [
+      {
+        "name": "LED.exe",
+        "size": 394752
+      }
+    ]
+  },
+  "project": "The L.E.D. Wars HD Remaster",
+  "status": "released",
+  "targets": [
+    "Windows"
+  ],
+  "approach": "x86 to C recompiler built on Capstone, run on the player's PC, with a new 64-bit Windows layer",
+  "maintainers": [
+    {
+      "name": "glhj2814",
+      "link": "https://github.com/glhj2814"
+    }
+  ],
+  "tags": [
+    "rts",
+    "hd-remaster",
+    "hdr",
+    "ultrawide",
+    "launcher"
+  ],
+  "notes": "Public alpha. All 14 missions, films and saves work. Direct3D 11, Direct3D 12, Vulkan or OpenGL, up to 4K and 32:9, optional HD art made on your PC, modern controls, tutorials, and War of Attrition, a new large-scale mode. LAN and join-code multiplayer is untested between two real PCs. Tested on one PC with an NVIDIA card. Needs your own copy."
+}
