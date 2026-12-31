@@ -83,7 +83,7 @@ else()
   list(APPEND RENDERER_NAMES LEDWARS_NO_ATTRITION)
 endif()
 set(LEDWARS_REPO "glhj2814/The-L.E.D-Wars-Decomp" CACHE STRING "owner/name of the GitHub repository with the releases, where crash reports go; empty for none")
-set(LEDWARS_VERSION "v0.3.2-alpha" CACHE STRING "Version of the remaster, the same as the name of its release")
+set(LEDWARS_VERSION "v0.3.3-alpha" CACHE STRING "Version of the remaster, the same as the name of its release")
 if(LEDWARS_REPO AND NOT LEDWARS_REPO MATCHES "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$")
   message(FATAL_ERROR "LEDWARS_REPO must look like owner/name")
 endif()
@@ -117,6 +117,8 @@ if(MSVC)
   target_compile_options(ledwars PRIVATE $<$<COMPILE_LANGUAGE:C>:/W2 /wd4996 /wd4244 /we4013 /Z7>)
   target_link_options(ledwars PRIVATE /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:ledwars.pdb)     # ledwars.pdb gives crash reports the names of functions
   target_compile_options(game_code PRIVATE /W2 /wd4996 /wd4244)
+  # Windows' own DLLs only: patches for the 1997 game put 32-bit ones (winmm, dsound, d3d11, dxgi ...) into its folder, and with one of those nothing would start
+  target_link_options(ledwars PRIVATE /DEPENDENTLOADFLAG:0x800)
 endif()
 
 # The launcher: settings, mods, HD files and Play. It shares the settings tables and file format with the game.
@@ -137,6 +139,7 @@ endforeach()
 if(MSVC)
   set_property(TARGET ledwars-launcher ledwars-smk PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   target_compile_options(ledwars-launcher PRIVATE $<$<COMPILE_LANGUAGE:C>:/W3>)
+  target_link_options(ledwars-launcher PRIVATE /DEPENDENTLOADFLAG:0x800)
 endif()
 # the launcher looks for the HD tools next to itself
 add_custom_command(TARGET ledwars-launcher POST_BUILD
@@ -201,4 +204,5 @@ if(LEDWARS_STANDIN)
     set_property(TARGET flow_test PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   endif()
   add_test(NAME translated_program COMMAND flow_test)
+  add_test(NAME patched_folder COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_SOURCE_DIR}/tests/patched_test.py" "${CMAKE_BINARY_DIR}/patched_test" $<TARGET_FILE:ledwars> $<TARGET_FILE:ledwars-launcher>)
 endif()

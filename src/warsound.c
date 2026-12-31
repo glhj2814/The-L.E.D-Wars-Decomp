@@ -18,7 +18,7 @@ static Clip g_clip[CLIPS]; static int g_fallen, g_last = -1; static volatile LON
 static int decode(const char *path, Clip *k) {     /* to 16 bits, stereo, 44100 */
     typedef HRESULT (WINAPI *Start)(ULONG, DWORD); typedef HRESULT (WINAPI *Type)(IMFMediaType **); typedef HRESULT (WINAPI *Open)(LPCWSTR, IMFAttributes *, IMFSourceReader **);
     static Open open_; static Type type_; WCHAR w[MAX_PATH]; IMFSourceReader *r = NULL; IMFMediaType *t = NULL; u8 *p = NULL; u32 n = 0; HRESULT h;
-    if (!open_) { HMODULE a = LoadLibraryA("mfplat.dll"), b = LoadLibraryA("mfreadwrite.dll"); Start s = a ? (Start)(void *)GetProcAddress(a, "MFStartup") : NULL;
+    if (!open_) { HMODULE a = LoadLibraryExA("mfplat.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32), b = LoadLibraryExA("mfreadwrite.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); Start s = a ? (Start)(void *)GetProcAddress(a, "MFStartup") : NULL;
         type_ = a ? (Type)(void *)GetProcAddress(a, "MFCreateMediaType") : NULL; if (!s || !type_ || !b || FAILED(s(MF_VERSION, MFSTARTUP_LITE))) { LOG("own sounds: this Windows has no Media Foundation"); return 0; } open_ = (Open)(void *)GetProcAddress(b, "MFCreateSourceReaderFromURL"); if (!open_) return 0; }
     if (!MultiByteToWideChar(CP_ACP, 0, path, -1, w, MAX_PATH) || FAILED(h = open_(w, NULL, &r))) { LOG("own sounds: cannot read %s", path); return 0; }
     if (SUCCEEDED(h = type_(&t))) {

@@ -128,10 +128,9 @@ def running(exe):
     return found
 
 def check_game(game):
-    exe = game / 'LED.exe'
-    if not exe.is_file(): raise Stop(f'There is no LED.exe in {game}.')
-    ok, _, text = led_exe.compare(exe.read_bytes())
-    if not ok: raise Stop(text)
+    if not game.is_dir(): raise Stop(f'There is no LED.exe in {game}.')
+    exe, text = led_exe.pick(game)
+    if not exe: raise Stop(text)
     if text: print(text, flush=True)
     if running(game / 'ledwars.exe'): raise Stop('The game is running. Close it first.')
     return exe
@@ -164,15 +163,17 @@ def clear(build):
     if not (build / MARK).is_file(): raise Stop(f'{build} holds something this tool did not make. Move it away first.')
     shutil.rmtree(build)
 
-def install(build, game):
-    """Puts the new files into the game folder. ledwars.exe goes last and in one step, so that it is the old or the new one, whole."""
+def install(build, game, led):
+    """Puts the new files into the game folder. ledwars.exe goes last and in one step, so that it is the old or the new one, whole.
+    led, the copy the game was built from, is kept too: the program runs with that one, whatever is done to LED.exe later."""
     for name in OUTPUT:
         if not (build / name).is_file(): raise Stop(f'The build did not make {name}.')
     if running(game / 'ledwars.exe'): raise Stop('The game is running. Close it, then build again.')
-    new = {name: game / (name + '.new') for name in OUTPUT}
+    new = {name: game / (name + '.new') for name in OUTPUT + (led_exe.KEPT,)}
     try:
         for name in OUTPUT: shutil.copyfile(build / name, new[name])
-        for name in ('ledwars.pdb', 'ledwars-smk.dll'):
+        shutil.copyfile(led, new[led_exe.KEPT])
+        for name in ('ledwars.pdb', 'ledwars-smk.dll', led_exe.KEPT):
             to = game / name
             if to.is_file() and to.read_bytes() == new[name].read_bytes(): continue
             os.replace(new[name], to)
@@ -226,7 +227,7 @@ def build_game(a):
         elif not first and re.search(r'(\berror [A-Z]+\d+|fatal error)', text): first.append(text.strip())
     if run(make, env, line): raise Stop('The build failed. ' + (first[0][-200:] if first else ''))
     say(96, 'Copying into the game folder...')
-    install(build, game)
+    install(build, game, led)
     say(100, 'Done. The game is built.')
 
 def main(argv=None):

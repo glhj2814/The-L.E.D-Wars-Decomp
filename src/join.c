@@ -141,7 +141,7 @@ static uint32_t gateway(void) {
 #endif
 #ifdef _WIN32
     struct { DWORD dest, mask, policy, next, rest[10]; } r;     /* MIB_IPFORWARDROW */
-    HMODULE m = LoadLibraryA("iphlpapi.dll");
+    HMODULE m = LoadLibraryExA("iphlpapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     DWORD (WINAPI *best)(DWORD, DWORD, void *) = m ? (DWORD (WINAPI *)(DWORD, DWORD, void *))(void *)GetProcAddress(m, "GetBestRoute") : NULL;
     return best && !best(htonl(0x08080808), 0, &r) ? ntohl(r.next) : 0;
 #else
