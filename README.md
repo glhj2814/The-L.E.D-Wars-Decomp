@@ -26,6 +26,8 @@
 > **No game files are included. You need your own copy of *The L.E.D. Wars*.**
 > The build translates machine code on your PC directly from your own `LED.exe` (`V1.15b`, **394,752 bytes**, SHA-256 `c816c3a9…1f0d`). The finished `ledwars.exe` contains that translated code — **do not share it.** This is an alpha fan project, unaffiliated with Larian Studios, Ionos, or Arrakis N.V.
 
+**Coming in the future: Linux and Steam Deck.** The remaster runs on Windows for now.
+
 <p align="center">
   <img src="docs/screenshots/attrition_battle.jpg" alt="War of Attrition: a base under attack, with coloured shots and explosions" width="100%">
   <br><em>War of Attrition with AI HD art and modern lighting</em>
