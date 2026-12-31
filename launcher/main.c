@@ -273,7 +273,7 @@ static void page_crash(void) {
     if (*LEDWARS_REPO) { t = button(A_CR_SEND, 0, "Opens your browser with the report filled in. You decide there whether to submit it.", L"Send to GitHub..."); t->off = !*what; }
     button(A_CR_DEL, 0, "Deletes this report from your PC.", L"Delete report"); button(A_CR_DIR, 0, "Shows the folder with the reports.", L"Open folder");
     HEADER(L"What is in a report");
-    NOTE(L"The error, where in the program it happened, the mission, your changed settings, the Windows version, the graphics card and the game's log. Your name, the PC's name, folder names, names of saved games and mods, and network addresses are taken out.");
+    NOTE(L"The error, where in the program it happened, the mission, your changed settings, your PC's specs (processor, graphics card, memory and Windows version) and the game's log. Your name, the PC's name, folder names, names of saved games and mods, and network addresses are taken out.");
     if (*LEDWARS_REPO) NOTE(L"Reports on GitHub are public, and you need a free GitHub account. Nothing is posted until you press the button to submit it there.");
 }
 /* ---- building the game ---- */

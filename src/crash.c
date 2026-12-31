@@ -15,7 +15,8 @@
 static char g_first[FIRST][WIDE], g_last[LAST][WIDE]; static volatile LONG g_lines; static char g_who[2][64];
 static HANDLE g_go, g_written, g_ask, g_asked; static volatile LONG g_busy; static DWORD g_worker, g_started;
 static struct { Cpu *c; const char *why; u32 at; EXCEPTION_RECORD rec; CONTEXT ctx; int hasrec; DWORD thread; } g_bad;
-static char g_path[MAX_PATH], g_exedir[MAX_PATH];
+static char g_path[MAX_PATH], g_exedir[MAX_PATH]; static const char *g_specs = "";
+void crash_specs(const char *lines) { g_specs = lines; }
 
 /* ---- what may be in a report ---- */
 static void hide_word(char *s, const char *w) {      /* without regard to case, whole words only */
@@ -69,7 +70,7 @@ static void write_report(void) {
     if (g_f == INVALID_HANDLE_VALUE) { g_path[0] = 0; return; }
     if (ver) ver(&v); GlobalMemoryStatusEx(&mem);
     out("L.E.D. Wars remaster, crash report\r\nWhat: %s at %08X\r\nProgram: version %s, build %08x\r\nWhen: %04d-%02d-%02d %02d:%02d, %lu seconds after the start\r\n", g_bad.why, g_bad.at, LEDWARS_VERSION, build_id(), t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, (GetTickCount() - g_started) / 1000);
-    out("Windows: %lu.%lu.%lu, %llu GB memory, %llu GB free\r\n", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, (mem.ullTotalPhys + (1 << 29)) >> 30, mem.ullAvailPhys >> 30);
+    out("%sWindows: %s%lu.%lu.%lu\r\nMemory: %llu GB, %llu GB free\r\n", g_specs, v.dwMajorVersion != 10 ? "" : v.dwBuildNumber >= 22000 ? "11, " : "10, ", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber, (mem.ullTotalPhys + (1 << 29)) >> 30, mem.ullAvailPhys >> 30);
     if (g_mem) __try { out("Game: mission %d, step %u, %s, %s, %d units, %d buildings, picture %d wide\r\n", (int)M32(0x45881c), M32(0x4585cc), M32(0x458778) ? "briefing" : M32(0x45856c) ? "playing" : "menus", M32(0x4587d4) ? "network" : "single player", (int)M32(0x4585fc), (int)M32(0x4586bc), g_w); } __except (EXCEPTION_EXECUTE_HANDLER) { }
     for (n = i = 0; i < S_COUNT; i++) if (g_set[i] != g_defs[i].def) out("%s%s=%d", n++ ? ", " : "Settings changed: ", g_defs[i].name, g_set[i]); out(n ? "\r\n" : "Settings changed: none\r\n");
     if (g_bad.hasrec) { ULONG_PTR *a = g_bad.rec.ExceptionInformation; out("Exception: %08lx", g_bad.rec.ExceptionCode); if (g_bad.rec.NumberParameters > 1) out(", %s %016llx", a[0] == 0 ? "reading" : a[0] == 1 ? "writing" : "running", (unsigned long long)a[1]); out("\r\n"); }

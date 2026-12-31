@@ -8,6 +8,7 @@ static int bad;
 static void check(const char *what, int ok) { printf("%s %s\n", ok ? "ok  " : "FAIL", what); bad += !ok; }
 static void on(const char *pc, int art, int fps, int smooth) { char b[400]; _putenv_s("LEDWARS_PRESET_PC", pc); settings_defaults(); preset_changed(S_PRESET); preset_why(b, sizeof b); printf("     %s\n", b); check(pc, g_set[S_PRESET] == P_AUTO && g_set[S_FILTER] == art && g_set[S_FPS] == fps && g_set[S_SMOOTH] == smooth); }
 int main(void) {
+    const char *s = pc_specs(); printf("%s", s); check("the PC's specs", !strncmp(s, "Processor: ", 11) && !strstr(s, "unknown") && strstr(s, "Graphics card: "));
     on("NVIDIA GeForce RTX 3080|10053|2560|1440|239|1", 4, 3, 1); on("NVIDIA GeForce RTX 3080|10053|3840|2160|60|1", 4, 0, 1); on("NVIDIA GeForce RTX 3080|10053|2560|1440|165|0", 3, 2, 1);
     on("Intel(R) UHD Graphics 630|128|1920|1080|144|1", 3, 0, 1); on("NVIDIA GeForce GTX 1050|2010|1920|1080|144|1", 4, 1, 1); on("AMD Radeon RX 580|4060|3840|2160|144|1", 4, 1, 1); on("AMD Radeon RX 580|4060|1920|1080|75|1", 4, 0, 1);
     on(" |0|1024|768|60|1", 3, 0, 1);

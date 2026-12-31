@@ -6,7 +6,7 @@
 *by Larian Studios &amp; Ionos — decompiled for study, recompiled locally from your own copy.*
 
 <p>
-  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="docs/assets/badge_release.svg" alt="Release v0.3.3-alpha"></a>
+  <a href="https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases"><img src="docs/assets/badge_release.svg" alt="Release v0.3.4-alpha"></a>
   <img src="docs/assets/badge_platform.svg" alt="Platform Windows x64">
   <img src="docs/assets/badge_renderers.svg" alt="Renderers D3D11, D3D12, Vulkan 1.1, OpenGL 4.3">
   <img src="docs/assets/badge_files.svg" alt="No Game Files Included">
@@ -109,7 +109,7 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 
 ### Option A — Single Installer *(Recommended)*
 
-1. Download **`ledwars-hd-remaster-setup.exe`** from the [**v0.3.3-alpha Release**](https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases).
+1. Download **`ledwars-hd-remaster-setup.exe`** from the [**v0.3.4-alpha Release**](https://github.com/glhj2814/The-L.E.D-Wars-Decomp/releases).
 2. Point it at the folder containing your **`LED.exe`** (`V1.15b`). The two official patches, 1.14b and then 1.15b, bring an unpatched game to that version. If another patch replaced `LED.exe`, keep the 1.15b file there too, under any other name.
 3. Choose a renderer (**Direct3D 11**, **Direct3D 12**, **Vulkan 1.1**, or **OpenGL 4.3**) and whether to include **War of Attrition**.
 4. Missing **Python** (from python.org) or **MSVC Build Tools** (from Microsoft, several GB) are only downloaded if you explicitly approve.
@@ -117,6 +117,8 @@ Original files are never touched: saves, settings, logs (`ledwars.log`), mod cac
 > *The installer is unsigned, so Windows may show an unknown-publisher prompt. Uninstalling keeps your saves, game folder, Python, and compiler.*
 >
 > *This is an alpha, tested on one PC with an NVIDIA graphics card. AMD and Intel graphics are untested.*
+>
+> *After a crash, open **Crash reports** in the launcher and press **Send to GitHub**. The report lists your PC's specs: processor, graphics card, memory, and Windows version. If you write an issue by hand, please include all four. Never attach game files or the built `ledwars.exe`.*
 
 ### Option B — Build from the Launcher
 
