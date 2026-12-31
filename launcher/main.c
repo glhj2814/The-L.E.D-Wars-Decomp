@@ -93,7 +93,7 @@ static void page_game(void) {
     wchar_t exe[PATHN]; Item *t;
     HEADER(L"Your copy of L.E.D. Wars");
     t = item(I_INFO, 0, 0, NULL, L"Game folder"); val(t, L"%s", *g_gamedir ? g_gamedir : L"Not chosen");
-    t = item(I_INFO, 0, 0, NULL, L"Status"); val(t, L"%s", g_gameok ? L"Found. LED.exe 1.15b and the game files are in order." : g_gamewhy); t->id = g_gameok ? 1 : 2;
+    t = item(I_INFO, 0, 0, NULL, L"Status"); val(t, L"%s", g_gameok && !*g_gamewhy ? L"Found. LED.exe 1.15b and the game files are in order." : g_gamewhy); t->id = g_gameok ? 1 : 2;
     button(A_BROWSE, 0, "Choose the folder that holds LED.exe. The launcher only reads from it.", L"Choose game folder...");
     button(A_FIND, 0, "Looks next to the launcher for a folder with LED.exe.", L"Look again");
     if (g_gameok) button(A_GAMEDIR, 0, "Shows the game folder in Explorer.", L"Open game folder");

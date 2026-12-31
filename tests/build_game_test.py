@@ -1,11 +1,11 @@
 """Tests tools/build_game.py: python tests/build_game_test.py OUTDIR. Needs no game files and builds nothing.
-A small file of our own stands for LED.exe (the expected SHA-256 is changed for it)."""
-import contextlib, hashlib, io, os, shutil, sys
+A file of our own stands for LED.exe (the expected checksums are changed for it)."""
+import contextlib, io, os, shutil, sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 source = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(source / 'tools'))
-import build_game as bg
+import build_game as bg, led_exe
 
 out = Path(sys.argv[1]).resolve() / 'with spaces'
 shutil.rmtree(out, ignore_errors=True)
@@ -32,8 +32,23 @@ code, text = run('--game', str(game), '--dry-run')
 check('no LED.exe is said', code == 1 and 'error: There is no LED.exe' in text, text)
 (game / 'LED.exe').write_bytes(b'not the game')
 code, text = run('--game', str(game), '--dry-run')
-check('another LED.exe is refused', code == 1 and 'different version' in text, text)
-bg.SHA256 = hashlib.sha256(b'not the game').hexdigest()
+check('another LED.exe is refused', code == 1 and 'another version (12 bytes)' in text, text)
+
+# a made-up program of the right size: only what the build needs counts
+led = bytearray(i * 7 >> 3 & 255 for i in range(led_exe.SIZE)); led[:2] = b'MZ'; led[60:64] = (128).to_bytes(4, 'little'); led[128:132] = b'PE\0\0'
+want = led_exe.sums(led, 0x5e400); led_exe.known = lambda: want
+def changed(*at):
+    d = bytearray(led)
+    for i in at: d[i] ^= 1
+    return led_exe.compare(d)
+check('the same LED.exe is accepted without a word', changed() == (True, [], ''))
+check('another date, checksum or icon does not matter', changed(136, 128 + 88, 0x5e400, led_exe.SIZE - 1) == (True, [], ''))
+ok, parts, text = changed(0x400, 0x5ff, 0x9000)
+check('a small patch is accepted and said', ok and parts == [0x400, 0x9000] and 'small changes (2 of 752 parts)' in text, text)
+ok, parts, text = changed(*range(0x400, 0x400 + 512 * 41, 512))
+check('many changes are refused', not ok and '41 of its 752 parts differ' in text, text)
+check('another layout is refused', not changed(128 + 24 + 16)[0])
+(game / 'LED.exe').write_bytes(led)
 
 for name in ('d3d12', 'vulkan', 'd3d11;d3d12;vulkan;opengl'):
     check('renderer %s is accepted' % name, bg.renderers(name) == name)
