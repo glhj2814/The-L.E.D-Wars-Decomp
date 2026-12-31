@@ -3,6 +3,7 @@
    own damage, panels and saved games need nothing new; how far a vehicle is improved follows from comparing it with its type. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 #define CENTRE 8
 #define STEPS 3
@@ -60,20 +61,21 @@ static int all(int p, int pay, int *sum) {            /* those that are there: h
     int i, n = 0; *sum = 0; for (i = 0; i < units(); i++) { u32 u = U(i); int c; if (own(u) != p || !vehicle(u) || !missing(u, p)) continue; c = cost(u, p, 30); if (pay) { if (!pact_pay(p, c)) continue; improve(u, p); } n++; *sum += c; } if (pay && n) LOG("rnd: army %d improves %d vehicles for %d LED", p, n, *sum); return n;
 }
 void rnd_do(int what) {                               /* the buttons: 0 armour, 1 weapons, 2 new vehicles, 3 those that are there */
-    int r, s; char b[120]; if (what < 2) { r = start(me(), what); notice(r == 0 ? "The engineers are at work" : r == 1 ? "Not enough LED" : r == 2 ? "You need a Research centre" : r == 3 ? "The engineers are busy" : "There is nothing better"); }
+    int r, s; char b[120]; if (war_send(TO_RND, what, 0)) return; if (what < 2) { r = start(me(), what); notice(r == 0 ? "The engineers are at work" : r == 1 ? "Not enough LED" : r == 2 ? "You need a Research centre" : r == 3 ? "The engineers are busy" : "There is nothing better"); }
     else if (what == 2) g_off = !g_off; else if (what == 3) { r = all(me(), 1, &s); if (r) sprintf(b, "%d vehicles improved for %d LED", r, s); else strcpy(b, "Nothing to improve, or not enough LED"); notice(b); }
 }
 int rnd_wants(int p) { int s = min(g_level[p & 3][0], g_level[p & 3][1]); return !centre(p & 3) || g_work[p & 3] || s >= STEPS || army_rebel(p & 3) ? 0 : g_price[s] + 3000; }     /* LED to save for the next step of research */
 int rnd_busy(int p) { return g_work[p & 3] || g_level[p & 3][0] || g_level[p & 3][1]; }
 void rnd_free(void) { int i; for (i = 0; i < units(); i++) if (!g_known[i] || g_seen[i] != M16(M32(U(i) + 0x1c) + 0x26)) g_gift[i] = 1; }     /* those who came without being built: nothing to give back */
+void rnd_mine(void) { g_off = 0; MINE(g_off); }
 void rnd_frame(void) {                                /* once per tick */
     u32 tick = M32(0x4585cc); int i, p, s; char b[120]; if (tick == g_tick) return; g_tick = tick; if (g_fresh) { g_fresh = 0; memset(g_gift, 0, sizeof g_gift); for (i = 0; i < units(); i++) g_gift[i] = 1; } combat_frame(); claim_frame(); econ_frame(); field_frame();
     for (p = 0; p < 4; p++) if (g_work[p]) { int k = g_work[p] - 1; if (!centre(p)) { g_work[p] = 0; if (p == me()) notice("The Research centre is lost, and the work with it"); } else if (tick >= g_done[p]) { g_level[p][k]++; g_work[p] = 0; file_(p); LOG("rnd: army %d has %s %d", p, g_what[k], g_level[p][k]); if (p == me()) { sprintf(b, "Research: %s level %d is ready", g_what[k], g_level[p][k]); notice(b); } } }
     if (tick % 5 == 1) mended();
-    if (tick % 300 == 120) { p = (int)(tick / 300 % 4); if ((p != me() || M32(0x477288 + p * 0x8e) == 1) && pact_stock(p, 0) > 12000 && !army_rebel(p)) for (i = 0; i < (int)M32(0x4586bc); i++) { u32 b = M32(0x4586b8) + i * 0x114; if ((s16)M16(b + 0x92) == p && workshop(b) && rnd_shop(b, 1, NULL)) break; } }     /* a rich computer army */
+    if (tick % 300 == 120) { p = (int)(tick / 300 % 4); if ((war_cpu(p)) && pact_stock(p, 0) > 12000 && !army_rebel(p)) for (i = 0; i < (int)M32(0x4586bc); i++) { u32 b = M32(0x4586b8) + i * 0x114; if ((s16)M16(b + 0x92) == p && workshop(b) && rnd_shop(b, 1, NULL)) break; } }     /* a rich computer army */
     if (tick % 10 == 3) for (i = 0; i < units(); i++) { u32 u = U(i); u16 id = M16(M32(u + 0x1c) + 0x26); if (g_known[i] && g_seen[i] == id) continue; g_known[i] = 1; g_seen[i] = id; p = own(u); s = g_gift[i]; g_gift[i] = 0; if (!s && !spy_is_hired(u) && !(M8(u + 0x21c) & 2)) claim_built(p, T(u)); if (!s && (army_country(p) || army_mix(p)) && !spy_is_hired(u) && !(M8(u + 0x21c) & 2)) { s = max((s16)M16(T(u) + 0x1dc), 0) * (100 - army_share(p)) / 500; if (s) { pact_pay(p, -s); if (!g_saved[p & 3]) LOG("rnd: army %d is a country and pays less for its units, %d LED on the first one", p, s); g_saved[p & 3] += s; } }     /* a new one leaves the factory */
-        if (p < 0 || p > 3 || !vehicle(u) || (p == me() && g_off) || !missing(u, p)) continue; s = cost(u, p, 20); if (pact_pay(p, s)) { improve(u, p); LOG("rnd: army %d builds an improved vehicle, type %d, for %d LED more", p, (s16)M16(u + 0x264), s); } }
-    if (tick > 900 && tick % 300 == 200) { p = (int)(tick / 300 % 4); if ((p != me() || M32(0x477288 + p * 0x8e) == 1) && centre(p) && !army_rebel(p)) { int k = g_level[p][1] < g_level[p][0] || (g_level[p][0] == g_level[p][1] && war_any(2)); if (!g_work[p] && g_level[p][k] < STEPS && pact_stock(p, 0) > g_price[g_level[p][k]] + 3000) start(p, k); else if (pact_stock(p, 0) > 10000) all(p, 1, &s); } }     /* the computer's armies */
+        if (p < 0 || p > 3 || !vehicle(u) || (war_man(p) && OF(p, g_off)) || !missing(u, p)) continue; s = cost(u, p, 20); if (pact_pay(p, s)) { improve(u, p); LOG("rnd: army %d builds an improved vehicle, type %d, for %d LED more", p, (s16)M16(u + 0x264), s); } }
+    if (tick > 900 && tick % 300 == 200) { p = (int)(tick / 300 % 4); if ((war_cpu(p)) && centre(p) && !army_rebel(p)) { int k = g_level[p][1] < g_level[p][0] || (g_level[p][0] == g_level[p][1] && war_any(2)); if (!g_work[p] && g_level[p][k] < STEPS && pact_stock(p, 0) > g_price[g_level[p][k]] + 3000) start(p, k); else if (pact_stock(p, 0) > 10000) all(p, 1, &s); } }     /* the computer's armies */
 }
 static int chosen(void) { int i = (int)M32(0x4586c4); u32 b; if (i < 0 || i >= (int)M32(0x4586bc) || (int)M32(0x458608) >= 0) return 0; b = M32(0x4586b8) + i * 0x114; return !(M8(b + 0xc8) & 2) && (s16)M16(b + 0x92) == me() && M16(b + 0xde) == CENTRE && (s16)M16(b + 0xf8) < 1; }
 void rnd_panel(void) {                                /* while the Research centre is selected */

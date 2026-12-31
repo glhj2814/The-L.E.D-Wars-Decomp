@@ -3,6 +3,7 @@
    A plan is not kept in a saved game. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 enum { NOTHING, GATHER, GO, GUARD };
 #define MANY 60                                       /* per cent of the attackers at the meeting point */
 static int g_kind, g_foe = -1, g_page, g_tx, g_ty, g_mx, g_my, g_told, g_in, g_place, g_out; static u32 g_since, g_tick; static char g_word[160];
@@ -14,9 +15,11 @@ int plan_on(void) { return g_kind; } int plan_page(void) { return g_page; } int 
 static void say(const char *s) { snprintf(g_word, sizeof g_word, "%s", s); LOG("plan: %s", s); if (!g_page) notice(s); }
 static int home(int *x, int *y) { int i; for (i = 0; i < houses(); i++) if (!(M8(B(i) + 0xc8) & 2) && (s16)M16(B(i) + 0x92) == me()) { *x = (s16)M16(B(i) + 0xc4) / 32; *y = (s16)M16(B(i) + 0xc6) / 32; return 1; } return band_camp(me(), x, y); }
 /* what army p has to do: 0 what it wants, else the enemy, the target and the meeting point */
-int plan_for(int p, int *q, int *tx, int *ty, int *mx, int *my) { if (!g_kind || !ally(p) || !(g_in >> p & 1)) return 0; *q = g_foe; *tx = g_tx; *ty = g_ty; *mx = g_mx; *my = g_my; return g_kind; }
+static int plan_for_(int p, int *q, int *tx, int *ty, int *mx, int *my) { if (!g_kind || !ally(p) || !(g_in >> p & 1)) return 0; *q = g_foe; *tx = g_tx; *ty = g_ty; *mx = g_mx; *my = g_my; return g_kind; }
+int plan_for(int p, int *q, int *tx, int *ty, int *mx, int *my) { int m, k, r; if (!g_netwar) return plan_for_(p, q, tx, ty, mx, my); for (m = 0; m < 4; m++) if (m != p && war_man(m) && OF(m, g_kind)) { k = war_as(m); r = plan_for_(p, q, tx, ty, mx, my); war_as(k); if (r) return r; } return 0; }
+void plan_mine(void) { plan_new_map(); g_tx = g_ty = g_mx = g_my = 0; g_since = g_tick = 0; MINE(g_kind); MINE(g_foe); MINE(g_tx); MINE(g_ty); MINE(g_mx); MINE(g_my); MINE(g_told); MINE(g_in); MINE(g_place); MINE(g_out); MINE(g_since); MINE(g_tick); VIEW(g_page); VIEW(g_word); }
 static int target(void) {                             /* the building of the enemy that is worth most, or the place the player looks at */
-    int x, y; if (!home(&x, &y)) { x = (int)M32(0x4585d4) / 2; y = (int)M32(0x4585d8) / 2; } if (g_place) { g_tx = ((int)M32(0x458484) + (int)M32(0x45859c) / 2) / 32; g_ty = ((int)M32(0x458488) + (int)M32(0x4585a0) / 2) / 32; }
+    int x, y; if (!home(&x, &y)) { x = (int)M32(0x4585d4) / 2; y = (int)M32(0x4585d8) / 2; } if (g_place) { if (!war_view(&g_tx, &g_ty)) { g_tx = ((int)M32(0x458484) + (int)M32(0x45859c) / 2) / 32; g_ty = ((int)M32(0x458488) + (int)M32(0x4585a0) / 2) / 32; } }
     else if (!ai_target(me(), g_foe, x, y, &g_tx, &g_ty)) return 0; g_mx = x + (g_tx - x) * 2 / 5; g_my = y + (g_ty - y) * 2 / 5; ai_ground(&g_mx, &g_my); return 1;
 }
 static void call(int kind) {                          /* who comes along */
@@ -26,8 +29,8 @@ static void call(int kind) {                          /* who comes along */
 }
 static void end(const char *s) { g_kind = NOTHING; g_in = 0; say(s); }
 void plan_do(int what, int q) {                       /* 1 open or close the page, 2 the enemy, 3 the place in view or his weak spot, 4 gather, 5 attack, 6 guard, 7 as they like */
-    int x, y; switch (what) {
-    case 1: g_page = !g_page; g_word[0] = 0; if (!foe(g_foe)) for (g_foe = 0; g_foe < 4 && !foe(g_foe); g_foe++); return;
+    int x, y; if (what != 1 && war_send(TO_PLAN, what, q)) return; switch (what) {
+    case 1: g_page = !g_page; g_word[0] = 0; if (g_netwar) { if (g_page && !foe(g_foe)) for (x = 0; x < 4; x++) if (foe(x)) { war_send(TO_PLAN, 2, x); break; } return; } if (!foe(g_foe)) for (g_foe = 0; g_foe < 4 && !foe(g_foe); g_foe++); return;
     case 2: if (foe(q)) { g_foe = q; if (g_kind == GATHER) { target(); call(GATHER); } } return;
     case 3: g_place = !g_place; if (g_kind == GATHER && foe(g_foe)) { target(); call(GATHER); } return;
     case 4: case 5: if (!plan_allies()) { say("You have no allies"); return; } if (!foe(g_foe)) { say("Choose an enemy first"); return; } if ((what == 4 || g_kind != GATHER) && !target()) { say("That enemy has no base left"); return; } call(what == 4 ? GATHER : GO); return;
@@ -43,7 +46,8 @@ void plan_frame(void) {
     if (g_kind == GO && (t - g_since > 3600 || (t - g_since > 200 && !g_place && ai_gone(g_tx, g_ty, g_foe)))) { if (t - g_since <= 3600 && ai_target(me(), g_foe, g_tx, g_ty, &g_tx, &g_ty)) { LOG("plan: next target %d,%d", g_tx, g_ty); g_since = t; for (p = 0; p < 4; p++) if (g_in >> p & 1) ai_obey(p); } else end("The planned attack is over"); }
     if (g_kind == GUARD && t - g_since > 3600) end("Your allies go back to their own war");
 }
-void plan_lost(int p) { char b[160]; if (g_kind != GO || !(g_in >> p & 1)) return; g_in &= ~(1 << p); sprintf(b, "%s is beaten back and leaves the attack", pact_name(p)); say(b); }
+static void lost(int p) { char b[160]; if (g_kind != GO || !(g_in >> p & 1)) return; g_in &= ~(1 << p); sprintf(b, "%s is beaten back and leaves the attack", pact_name(p)); say(b); }
+void plan_lost(int p) { int m, k; if (!g_netwar) { lost(p); return; } for (m = 0; m < 4; m++) if (war_man(m)) { k = war_as(m); lost(p); war_as(k); } }
 void plan_mark(void) { if (g_kind == GATHER || g_kind == GUARD) lesson_mark(g_mx * 32 - 48, g_my * 32 - 48, 128); else if (g_kind == GO && (g_place || intel_knows(g_foe))) lesson_mark(g_tx * 32 - 16, g_ty * 32 - 16, 96); }
 void plan_draw(int x, int y, int w, int click) {
     int p, at = x + 28, Y = y + 42, near_, all; char b[200]; const char *s; ui_text(x + 28, y + 16, 1, "Plan with allies"); s = g_kind == GATHER ? "They gather" : g_kind == GO ? "They attack" : g_kind == GUARD ? "They guard your base" : "No plan"; ui_text(x + w - 28 - ui_width(s), y + 16, g_kind ? 2 : 4, s);

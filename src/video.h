@@ -12,5 +12,7 @@ typedef struct {
     const char *(*current)(void);
 } Video;
 extern const Video video_d3d11, video_d3d12, video_vulkan, video_opengl;
+int hdr_wanted(void);                               /* HDR is on, and renderer and screen can */
+void frame_extra(float *k, int lit);                 /* the last four constants of the frame: sharpening, white and peak in nits (0: no HDR), whether the fourth channel says what shines */
 void shot_write(const char *path, const u8 *rgba, int pitch, int w, int h);
 #endif

@@ -58,7 +58,7 @@ static BOOL CALLBACK mon_cb(HMONITOR h, HDC d, LPRECT r, LPARAM p) { MONITORINFO
 static int monitors(void) { g_nmons = 0; EnumDisplayMonitors(NULL, NULL, mon_cb, 0); return g_nmons ? g_nmons : 1; }
 static int window_sizes(void) {
     MONITORINFO mi = {sizeof mi}; int k = 1, w = GW, n = monitors(); GetMonitorInfoW(g_mons[g_set[S_MONITOR] < n ? g_set[S_MONITOR] : 0], &mi);
-    if (g_set[S_WIDE]) { w = (mi.rcMonitor.right - mi.rcMonitor.left) * GH / max(1, mi.rcMonitor.bottom - mi.rcMonitor.top); w = (w + 16) / 32 * 32; w = w < GW ? GW : w > 1152 ? 1152 : w; }
+    if (g_set[S_WIDE]) { w = (mi.rcMonitor.right - mi.rcMonitor.left) * GH / max(1, mi.rcMonitor.bottom - mi.rcMonitor.top); w = (w + 16) / 32 * 32; w = w < GW ? GW : w > 1728 ? 1728 : w; }
     while (k < 8 && w * (k + 1) <= mi.rcWork.right - mi.rcWork.left - 16 && GH * (k + 1) <= mi.rcWork.bottom - mi.rcWork.top - 40) k++; return k;
 }
 static wchar_t g_ad[16][128]; static int g_nad = -1;
@@ -105,7 +105,7 @@ static void page_game(void) {
     NOTE(L"The launcher and the remaster never write into the game's own files. Saves, settings and upscaled files go into the folder above.");
 }
 static void page_rows(int page) {
-    const Row *r; wchar_t v[128]; Item *t;
+    const Row *r; wchar_t v[128]; Item *t; if (page == P_DISPLAY) { wchar_t exe[PATHN]; hdr_look(installed_renderers(exe) == 1 << R_OPENGL); }
     for (r = g_rows[page]; r->type >= 0; r++) {
         if (r->type == HDR) { if (r->label && *r->label) item(I_HDR, 0, 0, NULL, L"%hs", r->label); }
         else if (r->type == PICK || r->type == SLIDE) {
@@ -409,8 +409,8 @@ static void set_value(int id, int v) {
 }
 static void step(int id, int d, int wrap) {
     int a, b, h; load(); settings_range(id, &a, &b); h = top_of(id);
-    if (g_it[g_sel].type == I_SLIDE) set_value(id, g_set[id] + d * (b - a >= 50 ? 5 : 2));
-    else { int v = g_set[id] + d; if (h == 1 || wrap) v = v < a ? h : v > h ? a : v; set_value(id, v); }
+    if (g_it[g_sel].type == I_SLIDE) set_value(id, g_set[id] + d * (b - a >= 300 ? (b - a) / 20 : b - a >= 50 ? 5 : 2));
+    else set_value(id, settings_next(id, g_set[id], d, h, wrap));
 }
 static void bind_change(int a, int col, int code, int def) {
     if (!begin()) return; if (def) bind_default(a, col); else bind_set(a, col, code); commit();

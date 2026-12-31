@@ -3,6 +3,7 @@
    What is going on stands in bytes of the building that the game does not use, so saved games keep it. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define LEVELS 3
 #define EACH 10                                       /* ticks between two steps */
 #define WORK 20                                       /* steps to fortify: ten seconds */
@@ -39,16 +40,16 @@ static void computer(int p, u32 tick) {               /* repairs what is badly h
     for (i = 0; i < houses(); i++) { u32 b = B(i); if (!stands(b) || owner(b) != p) continue; if (!mending(b) && hp(b) * 4 < full(b) * 3 && pact_stock(p, 0) > 1500) mend(b, 1); v = (kind(b) < 28 ? first[kind(b)] : 1) * 4 - level(b) * 6 + war_any(6); if (fits(b) && v > top) { top = v; best = b; } }
     if (tick % 400 < 160 && best && pact_stock(p, 0) > 7000 + price(best)) fortify(best, p);
 }
-static int single(void) { return playing() && !M32(0x4587d4) && !M32(0x458840) && !M32(0x45847c); }
+static int single(void) { return g_netwar ? large_on() : playing() && !M32(0x4587d4) && !M32(0x458840) && !M32(0x45847c); }
 void fort_frame(void) {
     u32 tick = M32(0x4585cc); int i, p; if (!single() || tick == g_tick) return; g_tick = tick;
     tower_frame(); if (tick % EACH == 4) for (i = 0; i < houses(); i++) if (stands(B(i)) && (work(B(i)) || mending(B(i)))) step(B(i));
-    if (large_on() && tick > 200 && tick % 40 == 31) { p = (int)(tick / 40 % 4); if (p != me() || M32(0x477288 + p * 0x8e) == 1) computer(p, tick); }
+    if (large_on() && tick > 200 && tick % 40 == 31) { p = (int)(tick / 40 % 4); if (war_cpu(p)) computer(p, tick); }
 }
 static u32 chosen(void) { int i = (int)M32(0x4586c4); u32 b; if (i < 0 || i >= houses() || (int)M32(0x458608) >= 0) return 0; b = B(i); return stands(b) && owner(b) == me() ? b : 0; }
 static int all(int go) { int i, sum = 0; for (i = 0; i < houses(); i++) if (stands(B(i)) && owner(B(i)) == me() && hp(B(i)) < full(B(i)) && !mending(B(i))) { sum += max(bill(B(i), hp(B(i))), 1); if (go) mend(B(i), 1); } return sum + tower_mend(go); }
 void fort_do(int what) {                              /* 0 repair or stop, 1 fortify, 2 repair everything */
-    u32 b = chosen(); if (what == 2) { if (all(1)) notice("Repairs have begun everywhere"); return; } if (!b) return;
+    u32 b = chosen(); if (war_send(TO_FORT, what, 0)) return; if (what > 9) { fort_shop(what - 9); return; } if (what == 5 || what == 6) { int id; if (!b) return; id = (int)((b - M32(0x4586b8)) / 0x114); if (what == 6) field_out(id, 0); else if (field_garrison(id, 1)) notice("They shoot from the windows, and the building takes less damage"); return; } if (what == 2) { if (all(1)) notice("Repairs have begun everywhere"); return; } if (!b) return;
     if (what == 0) mend(b, !mending(b)); else if (fits(b) && !fortify(b, me())) { char t[80]; sprintf(t, "You need %d LED to fortify this, and have %d", price(b), pact_stock(me(), 0)); notice(t); }
 }
 static struct { s16 x, y; int level; } g_badge[128]; static int g_badges;
@@ -64,7 +65,7 @@ void fort_note(void) {                                /* where the buildings wit
 }
 static struct { int x, y, size, level, i; } g_plate[128]; static int g_plates, g_cx, g_cy; int fort_houses;     /* between the ground and the units: the buildings are being drawn */
 int fort_ground(int x, int y) {                       /* the ground is about to be drawn from this point: which fortified buildings are in view */
-    int i; fort_houses = g_plates = 0; g_cx = x; g_cy = y; if (!playing() || M32(0x4587d4)) return 0;
+    int i; fort_houses = g_plates = 0; g_cx = x; g_cy = y; if (!playing() || war_away()) return 0;
     for (i = 0; i < houses() && g_plates < 128; i++) { u32 b = B(i); int l = level(b), s = (s16)M16(b + 0x20), X = (s16)M16(b + 0xc4), Y = (s16)M16(b + 0xc6); if (!l || !stands(b) || X + s * 32 <= x || Y + s * 32 <= y || X >= x + g_w || Y >= y + GH) continue; g_plate[g_plates].x = X / 32; g_plate[g_plates].y = Y / 32; g_plate[g_plates].size = s; g_plate[g_plates].i = i; g_plate[g_plates++].level = l; }
     return fort_houses = g_plates;
 }
@@ -85,7 +86,7 @@ void fort_panel(void) { tower_panel();                               /* a cross 
     sprintf(s, "Level %d of %d", level(b), LEVELS); ui_text(x + w - 28 - ui_width(s), y + 63, 3, s);
     if (shop) { sprintf(s, "Upgrade a vehicle: %d LED", led[1]); if (ui_button(x + 28, y + 88, ui_width(s) + 20, s)) hit = 10; if (shop > 1) { sprintf(s, "All %d here: %d LED", shop, led[0]); if (ui_button(x + w - 48 - ui_width(s), y + 88, ui_width(s) + 20, s)) hit = 11; } }
     if (room + in) { int Y = y + 88 + 26 * !!shop; if (room) { sprintf(s, "Garrison: %d go in", room); if (ui_button(x + 28, Y, ui_width(s) + 20, s)) hit = 5; } if (in) { sprintf(s, "%d inside: send them out", in); if (ui_button(x + w - 48 - ui_width(s), Y, ui_width(s) + 20, s)) hit = 6; } }
-    ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && began && hit >= 0) { if (hit == 5) { if (field_garrison(id, 1)) notice("They shoot from the windows, and the building takes less damage"); } else if (hit == 6) field_out(id, 0); else if (hit > 9) fort_shop(hit - 9); else fort_do(hit); } M32(0x48822c) = 0; }
+    ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && began && hit >= 0) { fort_do(hit); } M32(0x48822c) = 0; }
 }
 void fort_harm(int percent) { int i; for (i = 0; i < houses(); i++) if (stands(B(i))) { M16(B(i) + 0x64) = (u16)max(full(B(i)) * percent / 100, 1); look(B(i)); } }     /* for the tests */
 void fort_tell(void) { int i; for (i = 0; i < houses(); i++) if (stands(B(i)) && owner(B(i)) == me()) LOG("fort: mine: type %d strength %d of %d level %d stage %d repair %d worth %d", kind(B(i)), hp(B(i)), full(B(i)), level(B(i)), (s16)M16(B(i) + 0xca), mending(B(i)), worth(B(i))); }

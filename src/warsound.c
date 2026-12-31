@@ -4,6 +4,7 @@
 #define COBJMACROS
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #include "warsound.h"
 #include <mmsystem.h>
 #include <mfapi.h>
@@ -52,7 +53,7 @@ static int play(int i, int vol, int pan) {
     IDirectSoundBuffer_SetVolume(k->b, sound_volume(vol)); IDirectSoundBuffer_SetPan(k->b, pan); IDirectSoundBuffer_SetCurrentPosition(k->b, 0); IDirectSoundBuffer_Play(k->b, 0, 0, 0); return 1;
 }
 static int effects(void) { return (s32)M32(0x4588f8) >= 5 && M32(0x458824) && M32(0x458820); }     /* as the original asks */
-void warsound_defeat(void) { int i = (int)M32(0x4588f8) / 12 - 1; if (!large_on() || !effects() || i < 1 || !ready()) return; if (play(0, (s32)M32(0x457ef8 + i * 4), 0)) LOG("own sounds: an enemy is defeated"); }
+void warsound_defeat(void) { int i = (int)M32(0x4588f8) / 12 - 1; if (war_elsewhere() || !large_on() || !effects() || i < 1 || !ready()) return; if (play(0, (s32)M32(0x457ef8 + i * 4), 0)) LOG("own sounds: an enemy is defeated"); }
 static int fallen(int vol, int pan) {     /* never twice the same in a row, and in a large battle not all at once */
     int i, n = 0, k; double now = now_ms(); if (!ready() || !g_fallen) return 0; for (i = 1; i <= g_fallen; i++) n += busy(&g_clip[i]); if (now < g_next || n >= 3) return 1;
     k = rand() % g_fallen; if (k == g_last) k = (k + 1) % g_fallen; for (i = 0; i < g_fallen && busy(&g_clip[1 + k]); i++) k = (k + 1) % g_fallen; if (i == g_fallen) return 1;

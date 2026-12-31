@@ -27,7 +27,7 @@ void settings_flush(int now); void settings_booted(void); void preset_start(void
 void overlay(u8 *out);                                /* frame counter and notices, drawn over the finished frame */
 
 /* provided by the other files */
-void window_apply(void); int monitor_count(void); int window_sizes(void); void clip_apply(void);
+int video_hdr_not(void); void window_apply(void); int monitor_count(void); int window_sizes(void); void clip_apply(void);
 void guest_message(UINT m, WPARAM w, LPARAM l); void game_post_mouse(UINT m); void pointer_move(int dx, int dy);
 void sound_apply(void); void music_volume(void); void music_stop(void);
 int video_adapters(void); const char *video_adapter(int i); const char *video_current(void);

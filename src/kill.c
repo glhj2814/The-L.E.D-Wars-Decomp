@@ -5,6 +5,7 @@
    from his kills. How many of them were vehicles stands in the upper six bits of +0x40, above his rank. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define TAG 0x5341u
 #define FULL 20
 #define GRACE 4     /* the faith of an army must be higher than this for the Blessings of the Faithful */
@@ -53,8 +54,11 @@ static void bless(u32 t) {
 void assassin_frame(void) {
     u32 t = M32(0x4585cc); int i, n; if (t == g_tick) return; if (t < g_tick) g_told = 0; g_tick = t; bless(t);
     if (g_left > 0 && g_foe >= 0) { int a = lives(U(g_test)), b = lives(U(g_foe)); if (!a || !b || !--g_left) { LOG("assassin: test over after %d ticks: he %s with %d, the other %s with %d", 600 - g_left, a ? "lives" : "is dead", (s16)M16(U(g_test) + 0x1e6), b ? "lives" : "is dead", (s16)M16(U(g_foe) + 0x1e6)); g_left = 0; g_foe = -1; } }
-    if (t % 200 != 130) return; for (n = i = 0; i < units(); i++) if (assassin_ready(U(i))) { int p = own(U(i)); if (p != me() || M32(0x477288 + p * 0x8e) == 1) { if (pact_stock(p, 0) > assassin_price() + 3000) assassin_make(U(i), 1); } else n++; }
+    if (t % 200 != 130) return; for (n = i = 0; i < units(); i++) if (assassin_ready(U(i))) { int p = own(U(i)); if (war_cpu(p)) { if (pact_stock(p, 0) > assassin_price() + 3000) assassin_make(U(i), 1); } else n++; }
     if (n && (!g_told || t - g_told > 2400)) { g_told = t; notice(n == 1 ? "One of your mercenaries has earned the rank of assassin. Select him" : "Some of your mercenaries have earned the rank of assassin. Select one of them"); }
+}
+void assassin_do(void) {                              /* the button: the soldier who is selected becomes one */
+    int i = (int)M32(0x458608); u32 u; if (war_send(TO_KILL, 0, 0)) return; if (i < 0 || i >= units() || !lives(u = U(i)) || own(u) != me() || lead_kind(u) || !assassin_ready(u)) return; assassin_make(u, 1);
 }
 void assassin_panel(void) {                           /* while one is selected alone, or a man who can become one */
     static int was, began; int held = M32(0x48823c) & 1, i = (int)M32(0x458608), w = 440, x, y = 30, over, on = 0, r, suit = -2; u32 u; char b[160]; if (M32(0x458604) == 2 || i < 0 || i >= units() || !lives(u = U(i)) || own(u) != me() || lead_kind(u) || (!(r = assassin_ready(u)) && !assassin(u) && (!hire_zealot(u) || rank_ready(u) || (s16)M16(u + 0x264) == 12))) { was = held; return; }     /* an agent has a panel of his own in the same place */
@@ -62,5 +66,5 @@ void assassin_panel(void) {                           /* while one is selected a
     if (r) { sprintf(b, "%d kills, %d vehicles: he can become an assassin", kills(u), rolled(u)); ui_text(x + 28, y + 12, 1, b); sprintf(b, "Make him an assassin: %d LED", assassin_price()); on = ui_button(x + 28, y + 36, ui_width(b) + 20, b); }
     else if (!assassin(u)) { int p = own(u), g = blessed(u); if (faith_lost(p)) strcpy(b, "A zealot who has lost his faith"); else sprintf(b, "Zealot, faith %d of 9", faith(p)); ui_text(x + 28, y + 12, 1, b); if (g) sprintf(b, "Blessings of the Faithful: damage +%d, harm -%d", 6 * g, 3 * g); else sprintf(b, "Blessings of the Faithful from faith %d on", GRACE + 1); ui_text(x + 28, y + 36, g ? 4 : 2, b); }
     else { sprintf(b, "Assassin with %d kills", kills(u)); ui_text(x + 28, y + 12, 1, b); sprintf(b, in_bloodlust(u) ? "In bloodlust: twice the damage" : "Bloodlust %d of 100: %d per cent more damage", bloodlust(u), bloodlust(u)); ui_text(x + 28, y + 36, bloodlust(u) ? 4 : 2, b); suit = spy_wardrobe(x + 28, y + 58, w - 52); }
-    ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && on && began) assassin_make(u, 1); if (M32(0x48822c) == 1 && suit > -2 && began) spy_uniform(suit); M32(0x48822c) = 0; }
+    ui_end(); if (M32(0x48822c) && over) { if (M32(0x48822c) == 1 && on && began) assassin_do(); if (M32(0x48822c) == 1 && suit > -2 && began) spy_uniform(suit); M32(0x48822c) = 0; }
 }

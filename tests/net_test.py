@@ -1,12 +1,18 @@
 """Network test on one PC: starts a host and one or more joining copies on 127.0.0.1 and compares their game state tick by tick.
-python tests/net_test.py EXE GAMEDIR OUTDIR [--clients N] [--map 2ISLAND.MAP] [--ms 60000] [--play 40] [--evil TICK] [--leave MS] [--hostleave MS] [--address] [--kill MS] [--stall FROM_MS FOR_MS] [--fuzz] [--pictures] [--wait N: the host expects N more players, so the lobby stays open for 40 s] [--first 129] [--ai N] [--speed 10] [--hd DIR] [--extra SCRIPTFILE]"""
+python tests/net_test.py EXE GAMEDIR OUTDIR [--clients N] [--map 2ISLAND.MAP] [--ms 60000] [--play 40] [--evil TICK] [--leave MS] [--hostleave MS] [--address] [--code: join with a code] [--ask: with it, the router says nothing and the host presses the second button; pretended] [--kill MS] [--stall FROM_MS FOR_MS] [--fuzz] [--pictures] [--wait N: the host expects N more players, so the lobby stays open for 40 s] [--first 129] [--ai N] [--speed 10] [--hd DIR] [--extra SCRIPTFILE]"""
 import argparse, os, re, subprocess, sys, time
 p = argparse.ArgumentParser(); p.add_argument('exe'); p.add_argument('game'); p.add_argument('out')
 p.add_argument('--clients', type=int, default=1); p.add_argument('--map', default='2ISLAND.MAP'); p.add_argument('--ms', type=int, default=60000); p.add_argument('--play', type=int, default=40)
-p.add_argument('--evil', type=int); p.add_argument('--leave', type=int); p.add_argument('--hostleave', type=int); p.add_argument('--address', action='store_true'); p.add_argument('--extra'); p.add_argument('--first', default=''); p.add_argument('--port', default='47621'); p.add_argument('--hd'); p.add_argument('--pictures', action='store_true'); p.add_argument('--wait', type=int, default=0); p.add_argument('--stall', nargs=2, type=int); p.add_argument('--fuzz', action='store_true'); p.add_argument('--dump', type=int); p.add_argument('--kill', type=int); p.add_argument('--ai', type=int, default=0); p.add_argument('--speed', type=int)
+p.add_argument('--evil', type=int); p.add_argument('--leave', type=int); p.add_argument('--hostleave', type=int); p.add_argument('--address', action='store_true'); p.add_argument('--code', action='store_true'); p.add_argument('--ask', action='store_true'); p.add_argument('--extra'); p.add_argument('--trace', action='store_true'); p.add_argument('--poison', action='store_true'); p.add_argument('--junk', action='store_true'); p.add_argument('--first', default=''); p.add_argument('--port', default='47621'); p.add_argument('--hd'); p.add_argument('--pictures', action='store_true'); p.add_argument('--wait', type=int, default=0); p.add_argument('--stall', nargs=2, type=int); p.add_argument('--fuzz', action='store_true'); p.add_argument('--dump', type=int); p.add_argument('--kill', type=int); p.add_argument('--ai', type=int, default=0); p.add_argument('--speed', type=int)
 o = p.parse_args(); out = os.path.abspath(o.out); os.makedirs(out, exist_ok=True)
 look = [(60, 0, 640), (240, 4, 1152), (0, 3, 864), (144, 1, 768), (60, 2, 640), (30, 0, 640), (240, 3, 640), (120, 4, 640)]   # frame limit, art style, width
 procs = []
+def join_code(ip, port):                             # written from the description in src/join.c, not from its code: both must agree
+    b = bytes([1] + [int(x) for x in ip.split('.')] + [port >> 8, port & 255]); c = 0x5a
+    for x in b:
+        c ^= x
+        for _ in range(8): c = (c << 1 ^ 7) & 255 if c & 128 else c << 1
+    v = int.from_bytes(b + bytes([c]), 'big'); t = ''.join('0123456789ABCDEFGHJKMNPQRSTVWXYZ'[v >> 55 - 5 * i & 31] for i in range(12)); return '-'.join((t[:4], t[4:8], t[8:]))
 for i in range(o.clients + 1):
     d = os.path.join(out, 'pc%d' % i); os.makedirs(d, exist_ok=True); fps, style, width = look[i]
     s = ['100 hold 27 1', '2500 hold 27 0', '2600 set 5=%d' % style, '2600 set 28=1']
@@ -22,10 +28,15 @@ for i in range(o.clients + 1):
     e = dict(os.environ, LEDWARS_USERDIR=d, LEDWARS_DIR=os.path.abspath(o.game), LEDWARS_SCRIPT=os.path.join(d, 'script.txt'), LEDWARS_LOG=os.path.join(d, 'log.txt'), LEDWARS_FPS=str(fps), LEDWARS_WIDTH=str(width), LEDWARS_NETBIND='127.0.0.1', LEDWARS_NETPORT=o.port, LEDWARS_NETHASH='1', LEDWARS_NETPLAY=str(o.play), LEDWARS_NETADDR='127.0.0.1')
     if o.pictures: e['LEDWARS_NETSHOTS'] = d
     if o.address: e['LEDWARS_NETASK'] = '127.0.0.1'
-    e['LEDWARS_NETTEST'] = 'host %d %s' % (o.clients + o.wait, o.map) if i == 0 else 'address' if o.address else 'join'
+    if o.code: e['LEDWARS_NETASK'] = join_code('127.0.0.1', int(o.port)); e['LEDWARS_NETINVITE'] = '2' if o.ask else '1'
+    e['LEDWARS_NETTEST'] = 'host %d %s' % (o.clients + o.wait, o.map) if i == 0 else 'address' if o.address or o.code else 'join'
     if o.ai: e['LEDWARS_NETAI'] = str(o.ai)
     if o.speed: e['LEDWARS_NETSPEED'] = str(o.speed)
     if o.dump is not None: e['LEDWARS_NETDUMP'] = '%d %s' % (o.dump, os.path.join(d, 'units.bin'))
+    e['LEDWARS_NETMEM'] = os.path.join(d, 'memory.bin')
+    if o.junk: e['LEDWARS_NETORDERS'] = '101'
+    if o.poison: e['LEDWARS_POISON'] = ('a5c3f017', '5a3c0fe8', '00000001', 'ffffffff')[i]
+    if o.trace: e['LEDWARS_TRACE'] = os.path.join(d, 'trace.bin')
     if o.hd: e['LEDWARS_HDDIR'] = os.path.abspath(o.hd)
     if o.evil and i == o.clients: e['LEDWARS_NETEVIL'] = str(o.evil)
     procs.append(subprocess.Popen([os.path.abspath(o.exe)], env=e)); time.sleep(0.3)

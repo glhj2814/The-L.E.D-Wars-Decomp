@@ -18,7 +18,7 @@ MODERN_SKIN
 MODERN_FX
 "O ps_art(V v){\n"
 "  I i=inst[v.i]; O o; float T=1; uint m=i.mode&15; int2 d=int2(v.p.xy)-int2(i.d.xy*Z); if(i.mode&16) d.x=int(i.d.z)*Zi-1-d.x; if(i.mode&256) d.y=int(i.d.w)*Zi-1-d.y; float2 dc=(float2(d)+.5)*R4, dd=dc-.5;\n"
-"  if(m==12){ float4 f=fx(dc,i.d.zw*4,int(i.uv.x),i.uv.y,i.p.rgb,i.q.rgb); o.c=f; o.k=(1-f.a).xxxx; o.c.a=f.a>.5?1:0; o.k.a=1-o.c.a; return o; }\n"
+"  if(m==12){ float4 f=fx(dc,i.d.zw*4,int(i.uv.x),i.uv.y,i.p.rgb,i.q.rgb); o.c=f; o.k=(1-f.a).xxxx; o.c.a=f.a>.5?.976:0; o.k.a=f.a>.5?0:1; return o; }\n"
 "  if(m==5){o.c=float4(0,0,0,1);o.k=0;return o;}\n"                                       /* the unexplored black */
 "  if(m==9&&(i.mode&2048)){ int R=int(i.mode>>12&3); float2 q=dc-float2(24,24); float x=abs(q.x), g0=q.y<4?20:20*sqrt(max(0,1-(q.y-4)*(q.y-4)/440)), e=(i.mode&33280)==512?21-max(x*.866+abs(q.y)*.5,abs(q.y)):min(g0-x,q.y+22), al=smoothstep(-1,1,e); float3 M=R==1?float3(.86,.52,.26):R==2?float3(.86,.9,.95):float3(1,.8,.18);\n"      /* the badge of a rank: a shield with chevrons or a star, red for mercenaries; for the crew of a vehicle a hexagon with bars or a star */
 "    if((i.mode&32768)!=0){ int wall=(i.mode&17920)==16896?1:0; float3 F=wall?float3(.13,.1,.08):(i.mode&1536)==1536?(R==1?float3(.62,.02,.04):R==2?float3(.96,.92,.8):R==3?float3(.72,.27,.02):float3(.055,.045,.055)):(i.mode&512)!=0?float3(.93,.89,.8):(i.mode&1024)!=0?float3(.2,.2,.22):(i.mode&16384)!=0?R>0?float3(.07,.17,.23):float3(.5,.04,.05):R==0?float3(.5,.2,.03):R==1?float3(.17,.07,.28):R==2?float3(.06,.25,.6):float3(.04,.28,.14), S=float3(.8,.84,.9); float3 v=e<4?S*(q.x+q.y<0?1.1:.7):F;\n"
@@ -54,7 +54,7 @@ MODERN_FX
 "    if(i.mode&128){ float3 l=0; float n=0; [unroll] for(int j=0;j<4;j++){int2 z=int2(j&1,j>>1); float2 h=z?f:1-f; int id=int(A1(b+z,i).a*255+.5); if(id>0){n+=h.x*h.y;l+=h.x*h.y*pal.Load(int3(0xb5+id,0,0)).rgb;}}\n"
 "    if(n>0) c.rgb=lerp(c.rgb,l/n,smoothstep(.3,.6,n)); }}\n"                                /* the five blinking colours come from the palette of now */
 "  if(m==4) c.rgb=1-(1-c.rgb*(1-i.p.x))*(1-i.p.y);\n"
-"  if((i.mode&2097152)!=0){ float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)), hot=smoothstep(.18,.45,(hi-lo)/max(hi,.02))*smoothstep(.12,.3,hi), core=max(hot,smoothstep(.8,.95,lo)); c.rgb=lerp(c.rgb,lerp(i.q.rgb*(.25+hi),float3(1.,1.,1.),smoothstep(.45,.95,lo+.25*hi)),core); }\n"     /* fire in the colour of its army */
+"  if((i.mode&2097152)!=0){ float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)), hot=smoothstep(.18,.45,(hi-lo)/max(hi,.02))*smoothstep(.12,.3,hi), core=max(hot,smoothstep(.8,.95,lo)); c.rgb=lerp(c.rgb,lerp(i.q.rgb*(.25+hi),float3(1.,1.,1.),smoothstep(.45,.95,lo+.25*hi)),core); T=.976; }\n"     /* fire in the colour of its army */
 "  if(i.mode&65536){ float y=dot(c.rgb,float3(.3,.59,.11)); if(m==0) T=(i.mode&131072)?.42+.3*y:.04+.24*y; else { float d2=0; [unroll] for(int j=0;j<16;j++){ float w=j*.7854+(j>7?.4:0); int2 z=clamp(s+int2(float2(cos(w),sin(w))*(j>7?12:5)*Z*.25),int2(0,0),int2(i.sz)*Zi-1); d2+=col.Load(int4(int2(i.at*Z)+z,i.page,0)).a; } int made=int(i.mode>>18&7); if(made>0&&made<7&&a>.02){ J=i; c.rgb=lerp(c.rgb,skin(c.rgb,float2(s)*R4,made,m==2?k.r:0),look); } T=made==7?.04+.24*y:.27+.42*saturate(d2/8-1)+.14*y; } }\n  float F=1-float(i.mode>>23&31)/31; if(m==0){o.c=float4(c.rgb*a,T)*F;o.k=1-F;return o;}\n"
 "  o.c=float4(c.rgb*a+light*(1-a),T*a)*F; o.k=1-(1-float4(((1-dark)*(1-light)*(1-a)).xxx,1-a))*F; return o;}\n"
 "O ps_film(V v){O o;I i=inst[v.i];if(i.p.z<.5){o.c=float4(film.SampleLevel(lin,v.t,0).rgb,1);o.k=0;return o;}\n"     /* else a sign that turns: p cell, width of a cell, how much of its height; q cosine and sine */
@@ -80,4 +80,4 @@ MODERN_FX
 "V vs_full(uint v:SV_VertexID){V o;o.t=float2((v<<1)&2,v&2);o.p=float4(o.t*float2(2,-2)+float2(-1,1),0,1);o.i=0;return o;}\n"
 "float4 P(float2 q){return film.Load(int3(clamp(int2(q*Z*.25),int2(0,0),int2(size)*Zi-1),0));}\n"
 MODERN_LIGHT
-"float4 ps_modern(V v):SV_Target{return float4(modern(v.p.xy*R4,scene&0xffffff,look),1);}\n";
+"float4 ps_modern(V v):SV_Target{return modern(v.p.xy*R4,scene&0xffffff,look);}\n";

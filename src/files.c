@@ -3,6 +3,7 @@
 #include "host.h"
 #include "settings_table.h"
 #include "unzip.h"
+#include "tutorial.h"
 static char g_game[MAX_PATH], g_user[MAX_PATH], g_mods[32][MAX_PATH]; static int g_nmods;
 static int exists(const char *p) { DWORD a = GetFileAttributesA(p); return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY); }
 static int cmp(const void *a, const void *b) { return _stricmp(a, b); }
@@ -53,6 +54,7 @@ const char *file_path(const char *in, int mode, char *out) {
     char full[MAX_PATH], t[MAX_PATH * 2]; const char *rel, *q = strstr(in, "~led"); int i; DWORD n;
     if (!_stricmp(in, "trace.000")) return strcpy(out, "NUL");     /* a log of the developers: the game empties this file on every turn, 20 times a second, and never reads it */
     if (q && q[4] >= '0' && q[4] < '8' && g_alias[q[4] - '0'][0]) { _snprintf(out, MAX_PATH - 1, "%s%s", g_alias[q[4] - '0'], q + 5); out[MAX_PATH - 1] = 0; return out; }
+    { const char *b = strrchr(in, '\\'), *e; b = b ? b + 1 : in; if (!strncmp(b, "WOA-", 4) && (e = strrchr(b, '.')) != NULL && !mode) { char m[64]; _snprintf(m, sizeof m - 1, "%.*s.map", (int)min(e - b, 40), b); m[sizeof m - 1] = 0; large_net(m); return strcpy(out, large_net_file(!_stricmp(e, ".map"))); } }     /* a war for the network, large.c */
     n = GetFullPathNameA(in, MAX_PATH, full, NULL);
     if (!n || n >= MAX_PATH || inside(full, g_user) || !(rel = inside(full, g_game))) return strncpy(out, in, MAX_PATH - 1), out[MAX_PATH - 1] = 0, out;
     _snprintf(t, sizeof t - 1, "%s\\%s", g_user, rel); t[sizeof t - 1] = 0; if (strlen(t) >= MAX_PATH) return strcpy(out, full);

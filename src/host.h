@@ -31,7 +31,7 @@ void logf_(const char *fmt, ...);
 /* display */
 #define GW 640
 #define GH 480
-#define GWMAX 1152
+#define GWMAX 1728                                     /* 32:9 and a little more */
 extern int g_w;                                     /* width of the picture now: 640, or more during a mission */
 extern HWND g_hwnd; extern u32 g_frame;             /* guest address of the 8-bit frame */
 void uniform_palette(u32 *pal);                       /* src/uniform.c */

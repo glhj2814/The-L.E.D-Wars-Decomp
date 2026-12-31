@@ -6,15 +6,16 @@
 #include <stdio.h>
 enum { S_FULLSCREEN, S_MONITOR, S_WINSIZE, S_SHAPE, S_VSYNC, S_FILTER, S_SCANLINES, S_BRIGHTNESS, S_CONTRAST, S_COLOUR, S_DEVICE,
        S_FPS, S_SHOWFPS, S_PAUSE, S_MASTER, S_SFX, S_VIDEOVOL, S_MUSICVOL, S_MUSIC, S_MUTEBG, S_SCROLL, S_EDGE, S_CLIP,
-       S_PAD, S_PADSPEED, S_DEADZONE, S_PROMPTS, S_SKIPINTRO, S_WIDE, S_HDSOUND, S_SMOOTH, S_MODERN, S_CTLVER, S_PRESET, S_SMART, S_UNITCOL, S_LOOK, S_PAINTV, S_PAINTB, S_PAINTS, S_WEAPON, S_COUNT };
+       S_PAD, S_PADSPEED, S_DEADZONE, S_PROMPTS, S_SKIPINTRO, S_WIDE, S_HDSOUND, S_SMOOTH, S_MODERN, S_CTLVER, S_PRESET, S_SMART, S_UNITCOL, S_LOOK, S_PAINTV, S_PAINTB, S_PAINTS, S_WEAPON, S_SHARP, S_HDR, S_HDRWHITE, S_HDRPEAK, S_COUNT };
 extern int g_set[S_COUNT];
+extern int g_hdr_no;                                 /* why HDR cannot be had: 0 it can, 1 this renderer has none, 2 this screen has none or it is off in Windows */
 #ifndef GW
 #define GW 640                                        /* the original picture */
 #define GH 480
 #endif
 typedef struct { const char *name; int def, lo, hi; } Setting;
 extern const Setting g_defs[S_COUNT];
-void settings_range(int id, int *lo, int *hi); void settings_default(int id);
+void settings_range(int id, int *lo, int *hi); int settings_next(int id, int v, int d, int top, int wrap); void settings_default(int id);
 const char *settings_why_not(int id, int monitors);               /* why a setting is greyed out, or NULL */
 void settings_value(int id, char *out);                           /* text of the value; not for monitor and graphics card */
 
@@ -24,7 +25,7 @@ enum { B_PAGE = 100, B_ALL, B_KEYS, B_FOLDER, I_GPU, I_FILE, I_VER };
 typedef struct { int type, id; const char *label, *help; } Row;
 #define NPAGE 8
 extern const char *const g_title[NPAGE];                          /* 0 is the list of pages, 6 is built from g_act */
-extern const Row g_rows[NPAGE][16];                               /* each page ends with type -1 */
+extern const Row g_rows[NPAGE][20];                               /* each page ends with type -1 */
 
 /* actions that can be moved to another key or button */
 typedef struct { const char *name, *id; int kind, code, key, pad, mouse; } Action;     /* kind: 0 character, 1 key release, 2 scroll, 3 mouse, 4 section header, 5 drag the map, 6 src/rts.c */

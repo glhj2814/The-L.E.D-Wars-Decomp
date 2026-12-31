@@ -151,7 +151,10 @@ all units together. An unfinished search is saved and resumed by the same unit
 
 `src/net.c` stands in for DirectPlay: the host listens on TCP port 47621 and relays, a UDP answer on the same port lets games be found. Messages are checked for
 size, sender and range on arrival (`well_formed`), and orders against the map in the tick they run (`order_fits`), equally on every PC. `tests/net_test.py` runs
-two or more copies on 127.0.0.1 and compares their state at every tick; `tests/net_fuzz.py` sends damaged traffic.
+two or more copies on 127.0.0.1 and compares their state at every tick; `tests/net_fuzz.py` sends damaged traffic. `src/invite.c` adds the lines for
+friends outside the own network to the host's lobby: a button asks the router to open the TCP port (`src/join.c`, UPnP or NAT-PMP), then a code with the
+public address and port is shown, and `read_typed` takes it instead of an address. The port is closed when the network thread ends. Only when the router
+does not tell the address, a second button lets the host ask a STUN server of Google, else Cloudflare (`join_ask`); never by itself. `tests/join_test.py` checks this against a pretend router and server; it is untested with real ones.
 
 Each tick sends this player's orders and a ready message, then waits for the others in
 0x428c50 (3 s timeout, then resend). Results: 0 lost, 1 waiting, 2 tick done. A checksum
@@ -407,7 +410,7 @@ tiles.
 * Hooks: `HOOKS` in `tools/recomp/recomp.py` lists functions wrapped by `src/settings_ui.c` (0x43d748 Options screen, 0x43f730 game input,
   0x43f544 HUD, 0x43143c pointer animation). `PATCH` lists the five instructions that assumed a width of 640.
 * Widescreen: `wide_update` in `src/host_win.c` swaps the back buffer 0x4585a4 and sets 0x45859c, 0x457eec and 0x4584a4.
-  The width is a multiple of 32, 640 to 1152. Options and settings pages are drawn 640 wide in the middle.
+  The width is a multiple of 32, 640 to 1728 (`GWMAX` in `src/host.h`, enough for 32:9; the smallest map of the original is 64 cells = 2048 wide). Options and settings pages are drawn 640 wide in the middle.
   Title, briefing, results and credits too: `page()` in `src/settings_ui.c` moves the back buffer and the pointer for the length of the call, and `sides()`
   fills the rest just before the picture is shown (hooks 0x40fdd0 and 0x40fec0). `page_copy` replaces their picture copies (PATCH 0x4342dc, 0x40c3a9).
 * Big films are 640x360. `film_view()` makes `layout()` enlarge them until they fill the window; the empty bands stay outside.
@@ -491,6 +494,17 @@ difficulty is 0 after a load; movement paths, selection, groups, camera, tick co
 * `src/pact.c` also keeps `large\HISTORY.TXT`: who betrayed whom, one line "who|whom|how often".
 * `src/war.c`: causes of war. `war_begin` rolls the cause before the map is written; `war_choose` weighs the reasons to attack each rival by leader. `LEDWARS_WAR=cause,seed` fixes both for tests, `-1` is an even start. Leaders and grudges are drawn anew after loading a saved game.
 * `src/uniform.c`: the armies' colours, 4 palette numbers each at 0x49303c. Teal is palette 92 to 95, a filler that no battlefield picture uses. The HD shaders draw a second tone from `HdOp.q`.
+* Network games of War of Attrition: the host's button (`src/invite.c`, `net_war_choice` in `src/net.c`) picks a map name `WOA-armies-size-map-sides-seed.map`; every PC makes the same war from it. A button on one of the mode's
+  pages becomes an order of kind 0xde (`src/people.c`): the original stores and sorts it like its own and does nothing with it. `war_people` carries it out on every PC in the same step, as the person who sent it (`war_as` swaps
+  what `war_mine` lists as belonging to one person). The rules run in `war_step` (`src/large.c`) right after each step of the game, not with the picture. On maps of more than 65,536 cells bits 16 to 27 of an order's kind hold the
+  upper bits of its cells (`order_code` in `src/cells.c`, `keep_high` in `src/net.c`). Who leaves is played on by the computer (`war_left`); saves, goals and the black market stay out.
+* Leftovers of an earlier mission made network games drift apart. Between `g_beginning` and the end of `begin_net_game` 0x42a3b4, `src/net_test.c` clears the armies (0x45a060, 0x458918), the list of shots, a mark in the unit types and
+  puts closed rows below the region map 0x4584d8, which `find_building_site` 0x41ffdc reads past its end. `stack_clean` gives routines that read a number they never set a 0. Missions keep what the original does.
+  `LEDWARS_NETMEM=FILE` writes the original's memory as a game begins, `LEDWARS_TRACE=FILE` every random number with its caller, `LEDWARS_MISSIONHASH=N` check sums in missions. A test program made with
+  `LEDWARS_POISON_BUILD=1` and `/DLEDWARS_POISON` fills unset memory with `LEDWARS_POISON=HEX`; two copies with different patterns must stay equal.
+* Sharpening, HDR: `frame_extra` in `src/video.c` hands four numbers to the last shader (`ps_out`). Sharpening compares each pixel with its four neighbours in the window. HDR10 (`hdr_wanted`, `hdr_look` in `src/preset.c`; Direct3D
+  and Vulkan): the finished picture stays in 8 bits, and the fourth channel of the modern light says how much a pixel shines, from white up to the chosen peak. In the picture before the light 0.976 there marks fire, 1 menus and letters.
+* The frame rate setting keeps the numbers of older versions; `settings_next` puts 165 and 360 in their place in the list. Unlimited skips `steady`.
 * Test script command `pact WHAT,ARMY` presses a button of the panel (numbers in `pact_do`).
 * Test script commands: `lesson N`, `view X,Y` (cells), `give TYPE` and `house TYPE` (placed at the last `view`).
 * `src/preset.c` (game and launcher): the graphics presets and what Automatic picks from card memory, monitor and refresh rate. They set only art style, frame rate limit and smooth movement; `preset_changed` turns the preset to Custom when one of these is changed by hand. A settings file without `graphics_preset` counts as Custom. `LEDWARS_PRESET_PC` (`name|MB|width|height|Hz|HD art`) pretends to be another PC.

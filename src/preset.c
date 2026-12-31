@@ -5,7 +5,7 @@
 #endif
 #define COBJMACROS
 #include "settings_table.h"
-#include <dxgi.h>
+#include <dxgi1_6.h>
 #include <stdlib.h>
 #include <string.h>
 typedef struct { char gpu[80]; unsigned mb; int w, h, hz, hd; } Pc;     /* mb: the card's own memory */
@@ -28,6 +28,18 @@ typedef struct { int n; HMONITOR m[16]; } Mons;
 static BOOL CALLBACK mon(HMONITOR h, HDC d, LPRECT r, LPARAM p) {     /* the primary one first, as the "Monitor" setting counts */
     Mons *s = (Mons *)p; MONITORINFO mi = {sizeof mi}; (void)d; (void)r; GetMonitorInfoA(h, &mi); if (s->n > 15) return TRUE;
     if (mi.dwFlags & MONITORINFOF_PRIMARY) { memmove(s->m + 1, s->m, s->n * sizeof *s->m); s->m[0] = h; } else s->m[s->n] = h; s->n++; return TRUE;
+}
+/* Does the screen of the "Monitor" setting show HDR right now? Windows tells it only to those who ask with a fresh list of the screens */
+void hdr_look(int opengl) {
+    static const GUID iid = {0x7b7166ec, 0x21c7, 0x44ae, {0xb2, 0x1a, 0xc9, 0xae, 0x32, 0x1a, 0xe3, 0x69}}, six = {0x068346e8, 0xaaec, 0x4b84, {0xad, 0xd7, 0x13, 0x7f, 0x51, 0x3f, 0x77, 0xa1}}; static DWORD at; static int found; const char *e = getenv("LEDWARS_HDR_SCREEN");
+    HMODULE m; HRESULT(WINAPI *make)(REFIID, void **); IDXGIFactory *f; IDXGIAdapter *a; IDXGIOutput *o; IDXGIOutput6 *o6; DXGI_OUTPUT_DESC1 d; Mons s = {0}; HMONITOR want; int i, k;
+    if (e) { g_hdr_no = opengl ? 1 : atoi(e) ? 0 : 2; return; } if (at && GetTickCount() - at < 2000) { g_hdr_no = opengl ? 1 : found ? 0 : 2; return; } at = GetTickCount() | 1; found = 0;
+    m = LoadLibraryExA("dxgi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32); make = m ? (void *)GetProcAddress(m, "CreateDXGIFactory1") : NULL; EnumDisplayMonitors(NULL, NULL, mon, (LPARAM)&s); want = s.n ? s.m[g_set[S_MONITOR] < s.n ? g_set[S_MONITOR] : 0] : NULL;
+    if (make && SUCCEEDED(make(&iid, (void **)&f))) {
+        for (i = 0; i < 16 && SUCCEEDED(IDXGIFactory_EnumAdapters(f, i, &a)); i++) { for (k = 0; k < 16 && SUCCEEDED(IDXGIAdapter_EnumOutputs(a, k, &o)); k++) {
+            if (SUCCEEDED(IDXGIOutput_QueryInterface(o, &six, (void **)&o6))) { if (SUCCEEDED(IDXGIOutput6_GetDesc1(o6, &d)) && d.Monitor == want && d.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020) found = 1; IDXGIOutput6_Release(o6); } IDXGIOutput_Release(o); } IDXGIAdapter_Release(a); }
+        IDXGIFactory_Release(f); }
+    g_hdr_no = opengl ? 1 : found ? 0 : 2;
 }
 static const Pc *pc(int fresh) {
     static Pc p; static DWORD at; Mons s = {0}; MONITORINFOEXA mi; DEVMODEA d = {0}; int k = g_set[S_DEVICE]; const char *e = getenv("LEDWARS_PRESET_PC");

@@ -70,7 +70,7 @@ static const char ps_hd[] = SRC EDGE
 "  for(int k=0;k<4;k++){ ivec2 q=ivec2((k&1)!=0?-1:1,(k&2)!=0?-1:1); vec2 p=.5+(f-.5)*vec2(q);\n" EDGES
 "    o=mix(o,D(E,F)<=D(E,H)?F:H,con*smoothstep(-.17,.17,l)); }\n"
 "  o_=vec4(o,1);}\n";
-static const char ps_out[] = SRC
+static const char ps_out[] = SRC "layout(location=4) uniform float sharp;\n"
 "vec3 cubic(vec2 t,ivec2 z){ vec2 b=floor(t-.5),f=t-.5-b,f2=f*f,f3=f2*f; const float B=.28,Cc=.36;\n"
 "  vec2 w0=(-B/6.-Cc)*f3+(B/2.+2.*Cc)*f2+(-B/2.-Cc)*f+B/6., w1=(2.-1.5*B-Cc)*f3+(-3.+2.*B+Cc)*f2+1.-B/3., w3=(B/6.+Cc)*f3-Cc*f2, w2=1.-w0-w1-w3;\n"
 "  vec2 w[4]=vec2[4](w0,w1,w2,w3); vec3 o=vec3(0); for(int y=0;y<4;y++) for(int x=0;x<4;x++) o+=S(ivec2(b)+ivec2(x-1,y-1),z)*w[x].x*w[y].y; return saturate(o);}\n"
@@ -80,6 +80,8 @@ static const char ps_out[] = SRC
 "  if(m.x==4.) o=canvas(t*s*m.w,ivec2(s)*int(m.w)); else if(m.x==3.) o=cubic(t*s*3.,ivec2(s)*3); else {\n"
 "    vec2 w=max(fwidth(r),vec2(1e-5)),b=floor(r-.5),g=r-.5-b,f=saturate((g-.5)/min(w,vec2(1))+.5); if(m.x==1.)f=g; if(m.x==2.)f=step(vec2(.5),g); ivec2 c=ivec2(b),z=ivec2(s);\n"
 "    o=mix(mix(S(c,z),S(c+ivec2(1,0),z),f.x),mix(S(c+ivec2(0,1),z),S(c+ivec2(1,1),z),f.x),f.y); }\n"
+"  vec2 e=abs(fwidth(t)); if(sharp>0.){ vec3 n=textureLod(src,t-vec2(0,e.y),0.).rgb,q=textureLod(src,t+vec2(0,e.y),0.).rgb,l=textureLod(src,t-vec2(e.x,0),0.).rgb,u=textureLod(src,t+vec2(e.x,0),0.).rgb;\n"     /* as in hlsl_frame.h */
+"    vec3 lo=min(o,min(min(n,q),min(l,u))),hi=max(o,max(max(n,q),max(l,u))),w=-.2*sharp*sqrt(saturate(min(lo,1.-hi)/max(hi,vec3(1e-4)))); o=saturate((o+(n+q+l+u)*w)/(1.+4.*w)); }\n"
 "  o=mix(vec3(dot(o,vec3(.299,.587,.114))),o,a.z); o=(o-.5)*a.y+.5; o*=a.x; o*=1.-a.w*(.5+.5*cos(6.2831853*r.y));\n"
 "  o_=vec4(saturate(o),1);}\n";
 #define ART "layout(location=0) uniform vec2 size; layout(location=1) uniform uint base; layout(location=2) uniform vec4 gain; layout(location=4) uniform uint scene; layout(location=5) uniform int Zi;\n#define Z float(Zi)\n#define R4 (4./float(Zi))\n" \
@@ -163,7 +165,7 @@ static const char ps_modern[] = ART "#define float2 vec2\n#define float3 vec3\n#
 "layout(binding=8) uniform sampler2D film; out vec4 o_;\n"
 "float4 P(float2 q){return texelFetch(film,clamp(ivec2(q*Z*.25),ivec2(0),ivec2(size)*Zi-1),0);}\n"
 MODERN_NOISE MODERN_LIGHT
-"void main(){o_=vec4(modern(gl_FragCoord.xy*R4,scene,gain.w),1);}\n";
+"void main(){o_=vec4(modern(gl_FragCoord.xy*R4,scene,gain.w).rgb,1);}\n";
 
 /* ---- the window and its context ---- */
 static HWND win; static HDC dc; static char g_now[80] = "-"; static int g_ready, g_width;
@@ -250,7 +252,7 @@ static GLuint art(void) {
 
 /* ---- the frame ---- */
 static void pass(GLuint to, GLuint prog, GLuint from, int x, int y, int w, int h, const float *k, float flip) {
-    glBindFramebuffer(GL_FRAMEBUFFER, to); glViewport(x, y, w, h); glUseProgram(prog); glUniform1f(3, flip); if (prog != p_pal) { glUniform4fv(0, 1, k); glUniform4fv(1, 1, k + 4); use(2, GL_TEXTURE_2D, from); } glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindFramebuffer(GL_FRAMEBUFFER, to); glViewport(x, y, w, h); glUseProgram(prog); glUniform1f(3, flip); if (prog != p_pal) { glUniform4fv(0, 1, k); glUniform4fv(1, 1, k + 4); use(2, GL_TEXTURE_2D, from); if (prog == p_out) glUniform1f(4, g_set[S_FILTER] >= 3 ? g_set[S_SHARP] / 100.f : 0); } glDrawArrays(GL_TRIANGLES, 0, 3);
 }
 static GLuint g_art;                                 /* the HD art picture in the window, if the last one was */
 static GLuint picture(const u8 *px, const u32 *pal, int again, float *k) {     /* the finished frame in full colour, enlarged when HD is on */

@@ -5,6 +5,7 @@
    A claim stands in a word of its owner's buildings that the game does not use, +0x5c: 0x8000 | x / 4 << 7 | y / 4 (an eighth on maps wider than 508), so saved games keep it, and an army without a building has none. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MOST 3
 #define REACH 11                                      /* cells to each side */
 #define PAPERS 200                                    /* ticks the envoy needs */
@@ -49,11 +50,12 @@ static void sell(int p, int q, int k, int led) {      /* army p buys the claim o
     if (p == me()) { sprintf(b, "%s takes your %d LED. The claim is yours", pact_name(q), led); pact_news(b); } else if (q == me()) { sprintf(b, "%s pays you %d LED for your claim", pact_name(p), led); pact_news(b); }
 }
 static int g_buyer = -1, g_sale, g_led; void claim_answer(int yes) { int p = g_buyer, k = g_sale; g_buyer = -1; if (p < 0 || !yes || !plays(p) || k >= g_n[me()]) { if (p >= 0) g_no[p] = M32(0x4585cc) + 2400; return; } sell(p, me(), k, g_led); }
+void claim_mine(void) { g_buyer = -1; g_sale = g_led = 0; MINE(g_buyer); MINE(g_sale); MINE(g_led); }
 static int bad(int p, int x, int y) { int i; for (i = 0; i < min(g_bads[p], 8); i++) if (abs(g_bad[p][i].x - x) < 6 && abs(g_bad[p][i].y - y) < 6) return 1; return 0; }
 static int free_(int x, int y) { return !(M8(M32(0x4585e8) + (y * M32(0x488248) + x) * 0x1a) & 0x31); }
 int claim_go(u32 u) {                                 /* to the nearest LED or oil that nobody claims, or whose claim he can buy; 0: there is none, 1: he is there, 2: on his way */
     int p = own(u), X = ux(u), Y = uy(u), x, y, i, j, k, q, d, best = 1 << 30, bx = 0, by = 0, w = (int)M32(0x4585d4), h = (int)M32(0x4585d8); q = find(X, Y, 0, &k); if (fields(X, Y) >= 12 && (q >= 0 ? !friends(p, q) : find(X, Y, REACH, &k) < 0)) return 1;
-    for (y = 8; y < h - 8; y += 5) for (x = 8; x < w - 8; x += 5) { d = max(abs(x - X), abs(y - Y)); if (d >= best || bad(p, x, y) || (p == me() && !M8(M32(0x4585ec) + y * w + x))) continue; if ((q = find(x, y, 0, &k)) >= 0) { if (friends(p, q) || pact_stock(p, 0) < offer_(q) + 2000) continue; d += 60; if (d >= best) continue; } else if (find(x, y, REACH, &k) >= 0 || g_n[p] >= MOST) continue; if (fields(x, y) < 20) continue;
+    for (y = 8; y < h - 8; y += 5) for (x = 8; x < w - 8; x += 5) { d = max(abs(x - X), abs(y - Y)); if (d >= best || bad(p, x, y) || (!g_netwar && p == me() && !M8(M32(0x4585ec) + y * w + x))) continue; if ((q = find(x, y, 0, &k)) >= 0) { if (friends(p, q) || pact_stock(p, 0) < offer_(q) + 2000) continue; d += 60; if (d >= best) continue; } else if (find(x, y, REACH, &k) >= 0 || g_n[p] >= MOST) continue; if (fields(x, y) < 20) continue;
         for (j = -3; j < 4; j++) for (i = -3; i < 4; i++) if (free_(x + i, y + j) && fields(x + i, y + j) >= 16) { best = d; bx = x + i; by = y + j; i = j = 9; } }
     if (best == 1 << 30) { g_to[p][0] = 0; return 0; } g_to[p][0] = bx; g_to[p][1] = by; game(0x437e14, u, 0, 0, 0); game(0x401fd4, u, bx, by, 0); LOG("claim: a diplomat of army %d goes from %d,%d to %d,%d", p, X, Y, bx, by); return 2;
 }
@@ -71,7 +73,7 @@ void claim_start(int p, int x, int y) { if (g_n[p] < MOST) { add(p, x, y); LOG("
 int claim_lay(u32 u) {                                /* the papers are ready; 1: it is settled, one way or the other */
     int p = own(u), x = ux(u), y = uy(u), k, q = find(x, y, 0, &k), led; char b[180]; if (!claim_army(p)) return 1;
     if (q >= 0 && friends(p, q)) { word(p, q == p ? "You have a claim to this land already" : "Your ally has a claim to this land already"); return 1; }
-    if (q >= 0) { led = offer_(q); if (pact_stock(p, 0) < led) { word(p, "You cannot pay for that counteroffer"); return 1; } if (q == me() && M32(0x477288 + q * 0x8e) != 1) { if (g_buyer < 0 && M32(0x4585cc) >= g_no[p]) { g_buyer = p; g_sale = k; g_led = led; pact_deal(p); LOG("claim: army %d offers the player %d LED for a claim", p, led); } return 1; }
+    if (q >= 0) { led = offer_(q); if (pact_stock(p, 0) < led) { word(p, "You cannot pay for that counteroffer"); return 1; } if (!war_cpu(q)) { int w = war_as(q); if (g_buyer < 0 && M32(0x4585cc) >= g_no[p]) { g_buyer = p; g_sale = k; g_led = led; pact_deal(p); LOG("claim: army %d offers the player %d LED for a claim", p, led); } war_as(w); return 1; }
         war_hurt(q, p, 5); if (war_any(100) < min(max(75 - war_grudge(q, p) / 6 + (pact_stock(q, 0) < 3000 ? 20 : 0), 15), 95)) sell(p, q, k, led); else { g_up[q] = min(g_up[q] + 1, 4); LOG("claim: army %d refuses the counteroffer of army %d", q, p); sprintf(b, "%s refuses your counteroffer and wants %d LED now", pact_name(q), offer_(q)); word(p, b); } return 1; }
     if (find(x, y, REACH, &k) >= 0) { word(p, "Too close to other claimed land. Go a little further away"); return 1; }
     if (fields(x, y) < 12) { if (astray(u, p)) return 0; word(p, "There is no LED or oil here that a claim would be worth"); return 1; } if (g_n[p] >= MOST) { word(p, "Three claims are all that a court accepts"); return 1; }
@@ -81,7 +83,7 @@ int claim_lay(u32 u) {                                /* the papers are ready; 1
 }
 void claim_talks(int p, int q) {                      /* an envoy of army p has spoken with army q */
     char b[200]; int k, ally = 0; u32 t = M32(0x4585cc); if (!claim_army(p) || !plays(q)) return;
-    if (!army_company(p)) { for (k = 0; k < 4; k++) ally |= k != p && plays(k) && friends(p, k); if (!friends(p, q) || !ally) return; g_trade[p] = t + DEAL; pact_calm(q); LOG("claim: army %d has a trade treaty with army %d", p, q); if (p == me()) { sprintf(b, "Trade treaty with %s: for three minutes a tenth of all costs comes back, and it trusts you more", pact_name(q)); pact_news(b); } return; }
+    if (!army_company(p)) { for (k = 0; k < 4; k++) ally |= k != p && plays(k) && friends(p, k); if (!friends(p, q) || !ally) return; g_trade[p] = t + DEAL; pact_calm(q, p); LOG("claim: army %d has a trade treaty with army %d", p, q); if (p == me()) { sprintf(b, "Trade treaty with %s: for three minutes a tenth of all costs comes back, and it trusts you more", pact_name(q)); pact_news(b); } return; }
     if (!friends(p, q) && war_any(100) >= min(max(60 - war_grudge(q, p) / 6, 15), 60)) { LOG("claim: army %d, no agreement with army %d", p, q); if (p == me()) { sprintf(b, "%s signs nothing. Your lawyer can try again", pact_name(q)); pact_news(b); } return; }
     g_deal[p] = t + DEAL; LOG("claim: army %d has an agreement with army %d", p, q); if (!friends(p, q)) intel_report(p, q);     /* its books are a part of the files */
     if (p == me()) { sprintf(b, "%s signs. For three minutes mercenaries cost you a quarter less%s", pact_name(q), friends(p, q) ? "" : ", and its books are open to you"); pact_news(b); } else if (spy_hired(p) < 20 && pact_stock(p, 0) > hire_ask(p) + 5000) spy_mercs(p, hire_ask(p), 60);

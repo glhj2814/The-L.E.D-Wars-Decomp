@@ -3,6 +3,7 @@
    the employer's name and how far the group can be trusted decide what it asks and what it accepts, and who pays less than was asked gets men who are quicker to leave. */
 #include "settings.h"
 #include "tutorial.h"
+#include "people.h"
 #define MAXU 4096
 #define LOYAL 0x4c00
 #define LINES 8
@@ -39,14 +40,16 @@ int hire_zeal(u32 u) { if (hire_firm(u)) return 100; int k = M16(M32(u + 0x1c) +
 #define GOAL 0x4700
 static const char *const g_level[4] = {"Loyalty: Natural", "Loyalty: Low", "Loyalty: High", "Loyalty: Extreme"}; static const u8 g_goal[4] = {0, 35, 80, 96}; static int g_want = -1;
 static void keep(void) { int i; for (i = 0; i < (int)M32(0x4586bc); i++) { u32 b = M32(0x4586b8) + i * 0x114; if ((s16)M16(b + 0x92) == me()) M16(b + 0x58) = (u16)(GOAL | g_want); } }
-static int want(void) { int i; if (g_want < 0) { g_want = 0; for (i = 0; i < (int)M32(0x4586bc); i++) { u32 b = M32(0x4586b8) + i * 0x114; if ((s16)M16(b + 0x92) == me() && !(M8(b + 0xc8) & 2) && (M16(b + 0x58) & 0xff00) == GOAL) { g_want = M8(b + 0x58) & 3; break; } } } return g_want; }
+static int want(void) { int i; if (g_want < 0 && g_netwar && !war_ruling()) return 0; if (g_want < 0) { g_want = 0; for (i = 0; i < (int)M32(0x4586bc); i++) { u32 b = M32(0x4586b8) + i * 0x114; if ((s16)M16(b + 0x92) == me() && !(M8(b + 0xc8) & 2) && (M16(b + 0x58) & 0xff00) == GOAL) { g_want = M8(b + 0x58) & 3; break; } } } return g_want; }
 const char *hire_level(void) { return g_level[want()]; }
 static void drill(int by) {                           /* the player's troops come so much nearer to it; not who fights for money */
     int i, g = g_goal[want()]; if (!g) return; for (i = 0; i < units(); i++) { u32 u = U(i); int l, d, m, e; if (!lives(u) || own(u) != me() || hire_zealot(u) || hire_firm(u)) continue; l = hire_loyal(u); d = by; m = g > 80 ? 24 : 16; e = g - M16(M32(u + 0x1c) + 0x26) * 7 % m + (g < 50 ? m : 0); if (abs(l - e) > 1) hire_set(u, l < e ? min(l + d, e) : max(l - d, e)); }     /* e: every man has his own limit, so Extreme makes fanatics of one in three */
 }
 int hire_rebels(int p); int hire_count(int p) { int i, n = 0; for (i = 0; i < units(); i++) n += own(U(i)) == p && lives(U(i)) && hire_devoted(U(i)); return n; }
 static u32 g_truce[4];
-void hire_frame(void) { int p, i; u32 t = M32(0x4585cc); for (p = 0; p < 4; p++) if (g_truce[p] && (t >= g_truce[p] || t + 600 < g_truce[p])) { g_truce[p] = 0; if (!hire_rebels(4 + p)) continue; M16(0x477288 + (4 + p) * 0x8e + 0x8a) &= ~(1 << p); M16(0x477288 + p * 0x8e + 0x8a) &= ~(16 << p); for (i = 0; i < units(); i++) if (own(U(i)) == 4 + p) M16(M32(U(i) + 0x1c) + 0x24) = M16(0x477288 + (4 + p) * 0x8e + 0x8a); LOG("hire: the rebels of player %d spare nobody now", 4 + p); } }
+static void ready(void); static void fresh(void) { ready(); want(); }
+void hire_mine(void) { g_rely = g_refused = g_up = g_page = 0; g_since = g_gone = g_said = 0; g_want = -1; g_word[0] = 0; MINE(g_rely); MINE(g_refused); MINE(g_up); MINE(g_since); MINE(g_gone); MINE(g_want); VIEW(g_page); VIEW(g_said); VIEW(g_word); }
+void hire_frame(void) { int p, i; u32 t = M32(0x4585cc); if (g_netwar) war_each(fresh); for (p = 0; p < 4; p++) if (g_truce[p] && (t >= g_truce[p] || t + 600 < g_truce[p])) { g_truce[p] = 0; if (!hire_rebels(4 + p)) continue; M16(0x477288 + (4 + p) * 0x8e + 0x8a) &= ~(1 << p); M16(0x477288 + p * 0x8e + 0x8a) &= ~(16 << p); for (i = 0; i < units(); i++) if (own(U(i)) == 4 + p) M16(M32(U(i) + 0x1c) + 0x24) = M16(0x477288 + (4 + p) * 0x8e + 0x8a); LOG("hire: the rebels of player %d spare nobody now", 4 + p); } }
 #define REC(p) (0x477288 + (p) * 0x8e)
 int hire_rebels(int p) { return p > 3 && p < 8 && !strcmp((char *)MEM(REC(p) + 0x58), "Rebels"); }
 int hire_rise(int p, int most) {                      /* the devoted of army p leave it; how many */
@@ -61,7 +64,7 @@ int hire_rise(int p, int most) {                      /* the devoted of army p l
 }
 void hire_hearts(int p) {                             /* once a minute: how loyal are those who do not fight for money, and who has had enough of losing */
     int i, w = war(p), n; if (p < 0 || p > 3 || army_zealot(p)) return;     /* zealots among themselves never waver */ for (i = 0; i < units(); i++) { u32 u = U(i); int l; if (!lives(u) || own(u) != p || hire_firm(u)) continue; l = hire_loyal(u); if ((M16(M32(u + 0x1c) + 0x44) & 0xff00) != LOYAL) l = war_any(100) < 8 ? 92 : 40 + war_any(45); hire_set(u, l + 2 * rank_of(u) + (w > 0 ? 2 : w < 0 && l < 70 ? -3 : 0)); }
-    if (p == me()) { drill(6); keep(); }
+    if (war_man(p)) { int k = war_as(p); drill(6); keep(); war_as(k); }
     { int z = hire_zealots(p), top = pact_size(p) / 15 + 1; for (i = 0; i < units() && z < top; i++) { u32 u = U(i); if (!lives(u) || own(u) != p || !hire_devoted(u) || hire_zealot(u) || (s16)M16(u + 0x1ea) <= 0 || war_any(100) >= 5 + faith(p)) continue; ordain(u); z++; LOG("hire: a zealot in army %d, %d now", p, z); if (p == me()) notice("One of your troops has become a zealot. He fights hardest, and others listen to him"); } }
     { static int dry[4]; int led = pact_stock(p, 0); char b[140]; if (led >= 800) dry[p] = 0; else if (!dry[p]) { dry[p] = 1; if (p == me()) strcpy(b, "You are running out of LED. Send your harvesters to the fields"); else sprintf(b, "%s is running out of LED", pact_name(p)); LOG("hire: army %d runs out of LED", p); if (intel_knows(p)) notice(b); } }     /* what every war is about */
     n = hire_count(p); LOG("hire: army %d has %d devoted soldiers", p, n); if (!army_rebel(p) && (n - hire_zealots(p) > 3 || (n && pact_failing(p) && !war_any(4))) && w < 0 && (pact_worn(p) < 65 || pact_failing(p)) && war_any(100) < (pact_failing(p) ? 60 : 30) + min(n * 60 / max(pact_size(p), 1), 30)) hire_rise(p, max(n * 2 / 3, 4));
@@ -72,15 +75,15 @@ static int worst(int p) { int i, m = 0; for (i = 0; i < units(); i++) if (lives(
 static int row(int p) { int i, n = 0, s = 0; for (i = 0; i < units(); i++) if (lives(U(i)) && own(U(i)) == p && hire_firm(U(i))) { n++; s += paid(U(i)); } return n ? s / n : 0; }     /* on average */
 static void why(int *all, int pct, const char *s) { if (!pct || g_whys >= LINES) return; *all += pct; g_why[g_whys].pct = pct; strcpy(g_why[g_whys++].s, s); }
 int hire_ask(int p) {                                 /* what the next five want from army p */
-    int all = 100, w = war(p), q = richest(p), t = pact_treason(p), mean, risk, pay, n = count(p, &mean, &risk, &pay), y = p == me() ? g_rely : 55; g_whys = 0;
+    int all = 100, w = war(p), q = richest(p), t = pact_treason(p), mean, risk, pay, n = count(p, &mean, &risk, &pay), y = war_man(p) ? OF(p, g_rely) : 55; g_whys = 0;
     why(&all, (y - 55) / 2, y > 55 ? "They have a good name" : "Few would trust them"); why(&all, w < 0 ? 30 : w > 0 ? -15 : 0, w < 0 ? "You are losing the war" : "You are winning the war");
     why(&all, spy_unpaid(p) ? 30 : 0, "You have missed a payday"); why(&all, min(10 * t, 30), "You have broken your word before"); why(&all, q >= 0 && pact_stock(q, 0) > pact_stock(p, 0) * 3 / 2 ? 10 : 0, "Somebody else may pay more");
-    if (n > 2) why(&all, mean >= 78 ? -10 : mean < 40 ? 15 : 0, mean >= 78 ? "Your mercenaries speak well of you" : "Your mercenaries complain about you"); if (p == me()) why(&all, g_up, "You offered too little"); why(&all, claim_deal(p) ? -25 : 0, "Your lawyer has an agreement"); return max(spy_price() * all / 100 / 50 * 50, 1000);
+    if (n > 2) why(&all, mean >= 78 ? -10 : mean < 40 ? 15 : 0, mean >= 78 ? "Your mercenaries speak well of you" : "Your mercenaries complain about you"); if (war_man(p)) why(&all, OF(p, g_up), "You offered too little"); why(&all, claim_deal(p) ? -25 : 0, "Your lawyer has an agreement"); return max(spy_price() * all / 100 / 50 * 50, 1000);
 }
 static int luck(int d) { int p = me(), w = war(p); return min(max(100 - 2 * d + 15 * w - 5 * (w < 0) - 25 * (spy_unpaid(p) != 0) - 5 * min(pact_treason(p), 3) + (g_rely < 45 ? 15 : g_rely > 70 ? -10 : 0) - 10 * g_refused, 5), 95); }     /* per cent: they accept d per cent less */
 static void next(void) { g_rely = 20 + war_any(71); g_refused = g_up = 0; g_since = M32(0x4585cc); }
 void hire_new_map(void) { int p; g_want = -1; for (p = 0; p < 4; p++) g_truce[p] = 1; /* a saved game: over */ for (p = 0; p < 4; p++) g_rate[p] = 1; memset(g_restless, 0, sizeof g_restless); g_rely = 0; g_refused = g_up = g_page = 0; g_since = g_gone = g_told = g_said = 0; g_word[0] = 0; }
-static void ready(void) { u32 t = M32(0x4585cc); if (!g_rely || t < g_since || (!g_page && t - g_since > 3600)) next(); }
+static void ready(void) { u32 t = M32(0x4585cc); if (g_netwar && !war_ruling()) return;     /* chance only within a step */ if (!g_rely || t < g_since || ((g_netwar || !g_page) && t - g_since > 3600)) next(); }
 static void say(const char *s) { snprintf(g_word, sizeof g_word, "%s", s); g_said = M32(0x4585cc); if (!g_page) notice(s); LOG("hire: %s", s); }
 static void take(int d) {                             /* the player pays d per cent less than they ask, or more when d < 0 */
     int m = me(), ask, n, led, l; char b[160]; ready(); if (M32(0x4585cc) < g_gone) { say("They have left. Others will come by in a minute"); return; } ask = hire_ask(m); led = ask * (100 - d) / 100 / 50 * 50; l = g_rely - (d > 0 ? d * 3 / 5 : d * 3 / 5);
@@ -90,7 +93,7 @@ static void take(int d) {                             /* the player pays d per c
 }
 static int bonus(int p, int pay) { int i, sum = 0; for (i = 0; i < units(); i++) { u32 u = U(i); if (!lives(u) || own(u) != p || !hire_firm(u)) continue; sum += (spy_is_hired(u) ? 40 : 10) * (rank_of(u) + 1); if (pay) record(u, paid(u) + 3, missed(u) - 1); } return sum; }
 void hire_do(int what, int n) {                       /* 1 pay what they ask, 2 and 3 offer less, 4 pay more, 5 a bonus, 6 the wages, 7 open or close the page; 8 and 9 for test scripts: how loyal all are, rebels */
-    int m = me(), i, sum; char b[120];
+    int m = me(), i, sum; char b[120]; if (g_netwar && what != 7 && !war_acting()) { war_send(TO_HIRE, what, 0); return; }
     switch (what) {
     case 1: take(0); break; case 2: take(20); break; case 3: take(35); break; case 4: take(-25); break;
     case 5: sum = bonus(m, 0); if (!sum) say("You have no mercenaries"); else if (!pact_pay(m, sum)) say("You cannot pay that many LED"); else { bonus(m, 1); sprintf(b, "Your mercenaries thank you for %d LED", sum); say(b); } break;
@@ -112,8 +115,8 @@ void hire_minute(int p, int paid_) {                   /* after payday */
         if (q >= 0 && war_any(100) < 60 && spy_over(u, q)) gone++; else { LOG("hire: unit %d of army %d leaves the war after %d missed paydays", i, p, m); game(0x43822c, u, 0, 0, 0); left++; } }
     if (gone + left) { LOG("hire: army %d has not paid: %d mercenaries go over to army %d, %d leave the war", p, gone, q, left); if (p == me()) { if (gone) sprintf(b, "Too many missed paydays. %d mercenaries join %s, %d leave the war", gone, pact_name(q), left); else sprintf(b, "Too many missed paydays. %d of your mercenaries leave the war", left); notice(b); } else if (gone && q == me()) { sprintf(b, "%s cannot pay. %d of its mercenaries come over to you", pact_name(p), gone); notice(b); } }
     n = count(p, &mean, &risk, &pay); if (n) LOG("hire: army %d has %d mercenaries, loyalty %d, %d at risk, wages %d, rate %d", p, n, mean, risk, pay, g_rate[p]);
-    if (p != me() || M32(0x477288 + p * 0x8e) == 1) g_rate[p] = pact_stock(p, 0) < 800 ? 0 : mean < 50 && pact_stock(p, 0) > 6000 ? 2 : 1;     /* the computer */
-    else if (n && !gone && !left && risk * 4 > n && (!g_told || M32(0x4585cc) - g_told > 2400)) { g_told = M32(0x4585cc); notice("Your mercenaries wait for their pay. Press A to talk about it"); }
+    if (war_cpu(p)) g_rate[p] = pact_stock(p, 0) < 800 ? 0 : mean < 50 && pact_stock(p, 0) > 6000 ? 2 : 1;     /* the computer */
+    else if (p == me() && n && !gone && !left && risk * 4 > n && (!g_told || M32(0x4585cc) - g_told > 2400)) { g_told = M32(0x4585cc); notice("Your mercenaries wait for their pay. Press A to talk about it"); }
 }
 int hire_page(void) { return g_page; }
 static int button(int x, int *at, int y, const char *s) { int w = ui_width(s) + 20, over = ui_button(x + *at, y, w, s); *at += w + 8; return over; }
