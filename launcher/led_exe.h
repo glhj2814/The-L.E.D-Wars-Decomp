@@ -1,5 +1,6 @@
 #pragma once
 #define LED_SIZE 394752
+#define LED_OLD 392704          /* the game as sold, and 1.14b */
 #define LED_PARTS 752
 #define LED_LIMIT 40            /* with more parts changed it is another version or a damaged file */
 #define LED_KEPT L"ledwars-original.dat"       /* the copy the game was built from (tools/build_game.py) */

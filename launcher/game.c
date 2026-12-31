@@ -39,6 +39,7 @@ static void config_load(wchar_t *game) {
 static int led_check(const wchar_t *path, int *changed, wchar_t *why, int room) {
     WIN32_FILE_ATTRIBUTE_DATA a; unsigned char *d; FILE *f; int ok, code; wchar_t none[1]; if (!why) { why = none; room = 1; }
     if (!GetFileAttributesExW(path, GetFileExInfoStandard, &a)) { _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
+    if (!a.nFileSizeHigh && a.nFileSizeLow == LED_OLD) { _snwprintf(why, room - 1, L"This LED.exe is older than version 1.15b. Install the two official patches, 1.14b and then 1.15b, and look again."); return 0; }
     if (a.nFileSizeHigh || a.nFileSizeLow != LED_SIZE) { _snwprintf(why, room - 1, L"This LED.exe is another version (%llu bytes). The remaster needs version 1.15b, 394,752 bytes.", (unsigned long long)a.nFileSizeHigh << 32 | a.nFileSizeLow); return 0; }
     f = _wfopen(path, L"rb"); d = malloc(LED_SIZE); ok = f && d && fread(d, 1, LED_SIZE, f) == LED_SIZE; if (f) fclose(f);
     if (!ok) { free(d); _snwprintf(why, room - 1, L"LED.exe cannot be read."); return 0; }
@@ -66,7 +67,7 @@ int game_check(const wchar_t *dir, wchar_t *why, int room) {
     join(p, dir, L"LED.exe");
     if (!file_exists(p)) _snwprintf(why, room - 1, L"There is no LED.exe in this folder. Choose the folder where L.E.D. Wars is installed.");
     if (*why || !led_check(p, &changed, why, room)) {
-        if (!led_other(dir, other)) { if (file_exists(p) && (int)wcslen(why) < room - 140) wcscat(why, L" If you installed a patch, put the LED.exe from before it into this folder too, under any other name."); return 0; }
+        if (!led_other(dir, other)) { if (file_exists(p) && (int)wcslen(why) < room - 140) wcscat(why, L" If you installed another patch, put the LED.exe from before it into this folder too, under any other name."); return 0; }
         why[0] = 0;
     }
     for (i = 0; i < (int)(sizeof need / sizeof *need); i++) { join(p, dir, need[i]); if (!file_exists(p)) { if (n++ < 6) { if (*missing) wcscat(missing, L", "); wcscat(missing, need[i]); } } }
